@@ -109,3 +109,16 @@ def test_filter_check_and_line(monkeypatch):
     f2 = extras.filter_check("SOL", "SOL_USDT", "LONG", 80, {})
     assert not f2["pass"] and f2["fails"] == ["F&G"]
     assert "Fear & Greed 80 ✗" in scan.filter_line(f2)
+
+
+def test_export_handles_numpy(tmp_path):
+    import numpy as np
+    from datetime import datetime, timezone
+    import scanner.export as X
+    X.DATA = tmp_path
+    p = {"side": "LONG", "count": 3, "fired": ["RSI"], "entry": 1.0, "stop": 0.9, "stop_pct": 0.1, "tp1": 1.2, "tp2": 1.3,
+         "leverage": 6, "liq": 0.85, "notional": 100.0, "margin": 16.0, "above_200": True, "rsi": 50.0,
+         "filters": {"oi_chg": np.float64(2.0), "checks": {"OI": np.bool_(True)}, "pass": np.bool_(True)}}
+    X.write_setups([{"score": 40, "sym": "X", "tf": "1D", "agree": [], "bt": None, "p": p}],
+                   datetime.now(timezone.utc), ["1D"], tmp_path / "none.csv", {})
+    assert (tmp_path / "setups.json").exists()

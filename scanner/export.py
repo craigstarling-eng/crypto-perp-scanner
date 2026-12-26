@@ -15,6 +15,11 @@ DATA = ROOT / "docs" / "data"
 APP_URL = os.getenv("APP_URL", "https://craigstarling-eng.github.io/crypto-perp-scanner/")
 
 
+def _plain(o):
+    """json default: turn numpy scalars (bool_, float64, int64) into plain Python values."""
+    return o.item() if hasattr(o, "item") else str(o)
+
+
 def _num(x):
     x = float(x)
     return None if math.isnan(x) or math.isinf(x) else x
@@ -38,7 +43,7 @@ def write_state(tf, coins, frame):
             "t": int(last["time"]),
         })
     DATA.mkdir(parents=True, exist_ok=True)
-    (DATA / f"state_{tf}.json").write_text(json.dumps({"tf": tf, "coins": out}, separators=(",", ":")))
+    (DATA / f"state_{tf}.json").write_text(json.dumps({"tf": tf, "coins": out}, separators=(",", ":"), default=_plain))
 
 
 def write_setups(found, now, tfs, history_csv: Path, stats):
@@ -67,7 +72,7 @@ def write_setups(found, now, tfs, history_csv: Path, stats):
                      "ntfy": os.getenv("NTFY_TOPIC", "")},
         "latest": latest, "recent": recent, "stats": stats,
     }
-    f.write_text(json.dumps(payload, separators=(",", ":")))
+    f.write_text(json.dumps(payload, separators=(",", ":"), default=_plain))
 
 
 def send_ntfy(found, tfs):
