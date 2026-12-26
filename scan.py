@@ -131,7 +131,7 @@ def main():
     btc = next((c for c in coins if c["symbol"] == "BTC"), None)
     stats = load_stats()
     found, rows = [], []
-    for tf in tfs:
+    for tf in [t for t in tfs if t in C.ALERT_TFS]:
         btc_note, btc_up = "", None
         if btc is not None:
             b = frame(btc, tf)

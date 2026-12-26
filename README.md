@@ -23,8 +23,8 @@ Sizing assumes 1% risk on a $1,000 account (change `ACCOUNT_SIZE` / `RISK_PCT` i
 1D at 00:03 UTC (11:03am Sydney in summer, 10:03am in winter). Hourly runs with nothing found stay quiet;
 the daily run always reports.
 
-**Where alerts go.** Telegram, once the repo has two secrets: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
-(Settings > Secrets and variables > Actions). Every alert is also saved in `signals/`.
+**Where alerts go.** Telegram (@Trappycryptoalert_bot), once the repo has the secret `TELEGRAM_BOT_TOKEN`
+(Settings > Secrets and variables > Actions). The chat ID is already set. Every alert is also saved in `signals/`.
 
 **Backtest.** Actions > Backtest > Run workflow. Results land in `backtest/results.md`.
 
