@@ -1,0 +1,82 @@
+{
+ "coins": 200,
+ "cut": "2025-12-26",
+ "rows": [
+  {
+   "test": "Top 100 (what runs now)",
+   "first": {
+    "trades": 185,
+    "win%": 36.8,
+    "avg%": 0.444,
+    "end": 1924,
+    "profit": 924,
+    "worst_drop%": -10.8
+   },
+   "held_back": {
+    "trades": 89,
+    "win%": 32.6,
+    "avg%": 0.402,
+    "end": 1358,
+    "profit": 358,
+    "worst_drop%": -7.5
+   }
+  },
+  {
+   "test": "Coins 101-200 alone, normal costs",
+   "first": {
+    "trades": 180,
+    "win%": 31.1,
+    "avg%": -0.008,
+    "end": 979,
+    "profit": -21,
+    "worst_drop%": -16.1
+   },
+   "held_back": {
+    "trades": 120,
+    "win%": 25.8,
+    "avg%": -0.093,
+    "end": 888,
+    "profit": -112,
+    "worst_drop%": -17.9
+   }
+  },
+  {
+   "test": "Coins 101-200 alone, double costs",
+   "first": {
+    "trades": 180,
+    "win%": 31.1,
+    "avg%": -0.018,
+    "end": 962,
+    "profit": -38,
+    "worst_drop%": -16.5
+   },
+   "held_back": {
+    "trades": 120,
+    "win%": 25.8,
+    "avg%": -0.102,
+    "end": 879,
+    "profit": -121,
+    "worst_drop%": -18.5
+   }
+  },
+  {
+   "test": "Top 200, double costs on 101-200",
+   "first": {
+    "trades": 210,
+    "win%": 36.7,
+    "avg%": 0.354,
+    "end": 1799,
+    "profit": 799,
+    "worst_drop%": -9.6
+   },
+   "held_back": {
+    "trades": 138,
+    "win%": 26.8,
+    "avg%": 0.086,
+    "end": 1087,
+    "profit": 87,
+    "worst_drop%": -13.1
+   }
+  }
+ ]
+}
