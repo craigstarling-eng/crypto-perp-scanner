@@ -34,18 +34,27 @@ def _cross_down(a, b):
     return (a < b) & (_prev(a) >= _prev(b))
 
 
-def compute(df: pd.DataFrame, window: int = C.WINDOW, min_signals: int = C.MIN_SIGNALS) -> pd.DataFrame:
+PROFILES = {
+    # matched sets: every indicator uses a similar lookback within a profile
+    "fast": {"ema": (9, 21), "rsi": 9, "macd": (8, 17, 9), "bb": 14, "vol": 14},
+    "standard": {"ema": (20, 50), "rsi": 14, "macd": (12, 26, 9), "bb": 20, "vol": 20},
+    "slow": {"ema": (50, 200), "rsi": 21, "macd": (19, 39, 9), "bb": 30, "vol": 30},
+}
+
+
+def compute(df: pd.DataFrame, window: int = C.WINDOW, min_signals: int = C.MIN_SIGNALS, profile: str = "standard") -> pd.DataFrame:
     """Adds indicator columns, per-indicator active flags, counts and fresh-signal flags."""
+    P = PROFILES[profile]
     df = df.copy()
     c, o, v = df["close"], df["open"], df["volume"]
 
-    r = rsi(c)
-    m, ms = macd(c)
-    e20, e50, e200 = ema(c, 20), ema(c, 50), ema(c, 200)
-    lo, mid, up = bollinger(c)
+    r = rsi(c, P["rsi"])
+    m, ms = macd(c, *P["macd"])
+    e20, e50, e200 = ema(c, P["ema"][0]), ema(c, P["ema"][1]), ema(c, 200)
+    lo, mid, up = bollinger(c, P["bb"])
     bw = (up - lo) / mid
     squeeze = (bw <= bw.rolling(120, min_periods=60).quantile(0.2)).shift(1, fill_value=False)
-    vol_ma = v.rolling(20).mean().shift(1)
+    vol_ma = v.rolling(P["vol"]).mean().shift(1)
     spike = v > 1.5 * vol_ma
 
     fire = {
