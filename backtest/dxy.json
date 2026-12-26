@@ -1,0 +1,120 @@
+{
+ "source": "DXY (Yahoo)",
+ "cut": "2025-12-26",
+ "rows": [
+  {
+   "test": "1. Daily flip: dollar up, short BTC; dollar down, long",
+   "first": {
+    "trades": 633,
+    "win%": 38.9,
+    "avg%": -0.015,
+    "end": 902,
+    "profit": -98,
+    "worst_drop%": -17.0
+   },
+   "held_back": {
+    "trades": 248,
+    "win%": 37.5,
+    "avg%": -0.005,
+    "end": 985,
+    "profit": -15,
+    "worst_drop%": -11.6
+   }
+  },
+  {
+   "test": "2. Slow: long BTC while the dollar is under its 50-day average, short above",
+   "first": {
+    "trades": 85,
+    "win%": 34.1,
+    "avg%": -0.024,
+    "end": 971,
+    "profit": -29,
+    "worst_drop%": -17.7
+   },
+   "held_back": {
+    "trades": 21,
+    "win%": 42.9,
+    "avg%": 0.761,
+    "end": 1164,
+    "profit": 164,
+    "worst_drop%": -4.4
+   }
+  },
+  {
+   "test": "3. BTC: scanner signals as they are",
+   "first": {
+    "trades": 4,
+    "win%": 75.0,
+    "avg%": 1.847,
+    "end": 1074,
+    "profit": 74,
+    "worst_drop%": -1.0
+   },
+   "held_back": {
+    "trades": 2,
+    "win%": 50.0,
+    "avg%": 1.323,
+    "end": 1026,
+    "profit": 26,
+    "worst_drop%": -1.0
+   }
+  },
+  {
+   "test": "3. BTC: with the dollar filter",
+   "first": {
+    "trades": 4,
+    "win%": 75.0,
+    "avg%": 1.847,
+    "end": 1074,
+    "profit": 74,
+    "worst_drop%": -1.0
+   },
+   "held_back": {
+    "trades": 2,
+    "win%": 50.0,
+    "avg%": 1.323,
+    "end": 1026,
+    "profit": 26,
+    "worst_drop%": -1.0
+   }
+  },
+  {
+   "test": "3. top 100: scanner signals as they are",
+   "first": {
+    "trades": 185,
+    "win%": 36.8,
+    "avg%": 0.444,
+    "end": 1924,
+    "profit": 924,
+    "worst_drop%": -10.8
+   },
+   "held_back": {
+    "trades": 89,
+    "win%": 32.6,
+    "avg%": 0.402,
+    "end": 1358,
+    "profit": 358,
+    "worst_drop%": -7.5
+   }
+  },
+  {
+   "test": "3. top 100: with the dollar filter",
+   "first": {
+    "trades": 185,
+    "win%": 36.8,
+    "avg%": 0.444,
+    "end": 1924,
+    "profit": 924,
+    "worst_drop%": -10.8
+   },
+   "held_back": {
+    "trades": 89,
+    "win%": 32.6,
+    "avg%": 0.402,
+    "end": 1358,
+    "profit": 358,
+    "worst_drop%": -7.5
+   }
+  }
+ ]
+}
