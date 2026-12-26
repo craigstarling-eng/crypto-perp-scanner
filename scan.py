@@ -204,7 +204,7 @@ def main():
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).
     send_ntfy(found, tfs)
     tg = [x for x in top if x["tf"] in C.TELEGRAM_TFS]
-    if tg or "1D" in tfs:
+    if C.TELEGRAM_ON and (tg or "1D" in tfs):
         tg_alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(tg, 1)]
         tg_body = (header + (f"\n{len(tg)} setup(s)\n\n" + "\n\n".join(tg_alerts) if tg else "\nNo 3-of-5 setups on " + "/".join(C.TELEGRAM_TFS) + ".")
                    + "\n\nSignals only, not advice. You place every trade yourself.")

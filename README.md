@@ -23,8 +23,8 @@ Sizing assumes 1% risk on a $1,000 account (change `ACCOUNT_SIZE` / `RISK_PCT` i
 1D at 00:03 UTC (11:03am Sydney in summer, 10:03am in winter). Hourly runs with nothing found stay quiet;
 the daily run always reports.
 
-**Where alerts go.** Telegram (@Trappycryptoalert_bot), once the repo has the secret `TELEGRAM_BOT_TOKEN`
-(Settings > Secrets and variables > Actions). The chat ID is already set. Every alert is also saved in `signals/`.
+**Where alerts go.** Push notifications through ntfy, one topic per timeframe (turn them on from the app's settings).
+Telegram is switched off for now. To bring it back: set `TELEGRAM_ON=1` in the Scan workflow and add the secret `TELEGRAM_BOT_TOKEN`. Every alert is also saved in `signals/`.
 
 **Backtest.** Actions > Backtest > Run workflow. Results land in `backtest/results.md`.
 

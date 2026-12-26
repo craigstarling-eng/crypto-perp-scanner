@@ -7,6 +7,7 @@ TIMEFRAMES = ["1D", "4H", "1H"]                 # scanned timeframes
 ALERT_TFS = os.getenv("ALERT_TFS", "1D 4H 1H").split()
 # Timeframes that go to Telegram. Push alerts (ntfy) have one topic per timeframe, so you pick them in the ntfy app.
 TELEGRAM_TFS = os.getenv("TELEGRAM_TFS", "1D").split()
+TELEGRAM_ON = os.getenv("TELEGRAM_ON", "0") == "1"   # off for now; set to 1 (and add the bot token secret) to bring it back
 MIN_SIGNALS = int(os.getenv("MIN_SIGNALS", "3"))  # how many of the 5 indicators must agree
 WINDOW = int(os.getenv("WINDOW", "3"))          # an indicator counts if it fired in the last N candles
 
