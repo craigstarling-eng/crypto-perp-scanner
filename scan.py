@@ -210,14 +210,19 @@ def main():
     body += "\n\nSignals only, not advice. You place every trade yourself."
     print("\n" + body)
 
-    if rows:
-        hist = OUT / "history.csv"
-        new = not hist.exists()
-        with hist.open("a", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            if new:
-                w.writeheader()
-            w.writerows(rows)
+    hist = OUT / "history.csv"
+    old_rows = list(csv.DictReader(hist.open())) if hist.exists() else []
+    seen = {(r["time_utc"], r["tf"], r["symbol"], r["side"]) for r in old_rows}
+    fresh_rows = [r for r in rows if (r["time_utc"], r["tf"], r["symbol"], r["side"]) not in seen]
+    if fresh_rows:
+        fields = list(rows[0].keys())
+        with hist.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+            w.writeheader()
+            for r in old_rows:
+                r.pop(None, None)
+                w.writerow({k: r.get(k, "") for k in fields})
+            w.writerows(fresh_rows)
     for tf in tfs:
         (OUT / f"latest_{tf}.md").write_text(
             f"# Latest {tf} scan\n\n```\n" + "\n\n".join(f"score {x['score']}\n{x['text']}" for x in found if x["tf"] == tf) + "\n```\n"
@@ -230,7 +235,9 @@ def main():
 
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).
     # 1D setups that fail a tested filter still show in the app but don't push.
-    send_ntfy([x for x in found if not (x["p"].get("filters") and not x["p"]["filters"]["pass"])], tfs)
+    new_keys = {(r["tf"], r["symbol"], r["side"]) for r in fresh_rows}
+    send_ntfy([x for x in found if (x["tf"], x["sym"], x["p"]["side"]) in new_keys
+               and not (x["p"].get("filters") and not x["p"]["filters"]["pass"])], tfs)
     tg = [x for x in top if x["tf"] in C.TELEGRAM_TFS]
     if C.TELEGRAM_ON and (tg or "1D" in tfs):
         tg_alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(tg, 1)]
