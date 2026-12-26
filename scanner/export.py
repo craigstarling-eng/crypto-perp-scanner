@@ -93,7 +93,7 @@ def send_ntfy(found, tfs):
             blocks = []
             for i, x in enumerate(top, 1):
                 p = x["p"]
-                ex = ("Exit on Supertrend flip" if p.get("exit") == "supertrend" else f"TP1 {px(p['tp1'])} · TP2 {px(p['tp2'])}")
+                ex = ("Exit on Supertrend flip" if p.get("exit") == "supertrend" else f"Half off at {px(p['tp1'])}, rest on Supertrend flip" if p.get("exit") == "safer" else f"TP1 {px(p['tp1'])} · TP2 {px(p['tp2'])}")
                 blocks.append(f"{i}. {p['side']} {x['sym']} {p['count']}/5 (score {x['score']})\n"
                               f"Entry {px(p['entry'])} · Stop {px(p['stop'])} ({p['stop_pct']*100:.1f}%)\n"
                               f"{ex} · up to {p['leverage']}x")

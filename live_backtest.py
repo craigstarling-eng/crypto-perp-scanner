@@ -15,7 +15,7 @@ from indicators_test import CANDIDATES, supertrend
 from scanner import config as C
 from scanner.data import klines, universe
 from scanner.extras import fear_greed, funding_history, open_interest_history
-from scanner.paper import resolve, resolve_st
+from scanner.paper import resolve, resolve_safer, resolve_st
 from scanner.signals import compute, trade_plan
 
 APP = Path(__file__).parent / "docs" / "data"
@@ -75,7 +75,7 @@ def main():
                 cand = {n: tuple(x.fillna(False) for x in CANDIDATES[n](df)) for n in C.TECH_FILTERS}
                 L = L & (sum(cand[n][0].astype(int) for n in C.TECH_FILTERS) >= C.TECH_MIN_AGREE)
                 S = S & (sum(cand[n][1].astype(int) for n in C.TECH_FILTERS) >= C.TECH_MIN_AGREE)
-            if C.EXIT_MODE.get(tf) == "supertrend":
+            if C.EXIT_MODE.get(tf) in ("supertrend", "safer"):
                 up, dn = supertrend(df)
                 st_dir = pd.Series(np.where(up, 1, np.where(dn, -1, 0)), index=df.index)
             for side, m in (("LONG", L), ("SHORT", S)):
@@ -86,7 +86,9 @@ def main():
                         continue
                     p = trade_plan(row, side)
                     t0 = int(row["time"])
-                    if st_dir is not None:
+                    if st_dir is not None and C.EXIT_MODE.get(tf) == "safer":
+                        r = resolve_safer(df, st_dir, t0, STEP[tf], side, p["stop"], p["tp1"])
+                    elif st_dir is not None:
                         r = resolve_st(df, st_dir, t0, STEP[tf], side, p["stop"])
                     else:
                         r = resolve(df, t0, STEP[tf], side, p["stop"], p["tp1"], p["tp2"])
@@ -103,7 +105,7 @@ def main():
                 continue
             open_.append(tr)
             taken.append(tr)
-        out["tfs"][tf] = {"rule": ("3 of 5 + 2 of 4 trend filters + OI, funding, Fear & Greed; exit on Supertrend flip"
+        out["tfs"][tf] = {"rule": ("3 of 5 + 2 of 4 trend filters + OI, funding, Fear & Greed; stop to entry once up the risk, half off at TP1, rest on Supertrend flip"
                                    if tf == "1D" else "Plain 3 of 5; stop to entry once up the risk, half at TP1, rest at TP2"),
                           "since": pd.Timestamp(taken[0]["t"], unit="s").strftime("%Y-%m-%d") if taken else None,
                           "trades": taken}

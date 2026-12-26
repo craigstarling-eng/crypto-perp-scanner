@@ -91,6 +91,46 @@ def resolve_st(df: pd.DataFrame, st_dir, t0: int, step: int, side: str, stop: fl
             "bars": n, "last": float(last["close"])}
 
 
+def resolve_safer(df: pd.DataFrame, st_dir, t0: int, step: int, side: str, stop: float, tp1: float):
+    """Safer exit: hard stop; stop to entry once up the risk; half off at TP1; Supertrend flip closes the rest."""
+    idx = df.index[df["time"] >= t0 + step]
+    if len(idx) == 0:
+        return {"status": "waiting"}
+    s = 1 if side == "LONG" else -1
+    first = idx[0]
+    e = float(df.loc[first, "open"])
+    risk = s * (e - stop)
+    if risk <= 0:
+        return {"status": "skipped", "note": "opened past the stop", "entry": e}
+    if s * (tp1 - e) <= 0:
+        return {"status": "skipped", "note": "opened past TP1", "entry": e}
+    R = lambda px: s * (px - e) / risk
+    frac, got, cur, half, be = 1.0, 0.0, stop, False, False
+    n = min(len(idx), C.ST_TIME_STOP)
+    for j in idx[:n]:
+        b = df.loc[j]
+        adv, fav = (b["low"], b["high"]) if s == 1 else (b["high"], b["low"])
+        if s * (adv - cur) <= 0:
+            fill = b["open"] if s * (b["open"] - cur) < 0 else cur
+            reason = "TP1 then breakeven" if half else ("breakeven" if be else "stop")
+            out = _done(got + frac * R(fill), e, risk, reason, int(b["time"]) + step)
+            out.update({"half_off": half, "be": be}); return out
+        if s * (fav - (e + s * risk)) >= 0 and not be:
+            cur, be = e, True
+        if not half and s * (fav - tp1) >= 0:
+            got += 0.5 * R(tp1); frac, half = 0.5, True
+            cur, be = e, True
+        if st_dir[j] == -s:
+            out = _done(got + frac * R(b["close"]), e, risk, "Supertrend flip", int(b["time"]) + step)
+            out.update({"half_off": half, "be": be}); return out
+    last = df.loc[idx[n - 1]]
+    if len(idx) >= C.ST_TIME_STOP:
+        out = _done(got + frac * R(last["close"]), e, risk, "time stop", int(last["time"]) + step)
+        out.update({"half_off": half, "be": be}); return out
+    return {"status": "open", "entry": e, "R_now": round(got + frac * R(last["close"]) - C.FEE_ROUND_TRIP * e / risk, 2),
+            "half_off": half, "be": be, "bars": n, "last": float(last["close"])}
+
+
 def _done(got, e, risk, reason, t):
     r = got - C.FEE_ROUND_TRIP * e / risk
     return {"status": "win" if r > 0.05 else "loss" if r < -0.05 else "flat", "entry": e, "R": round(r, 2),
@@ -101,7 +141,7 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
     """get_frame(contract, tf) -> candles DataFrame or None."""
     book = json.loads(PAPER.read_text()) if PAPER.exists() else {"trades": {}}
     trades = book["trades"]
-    exits = []
+    exits, steps = [], []
     rows = list(csv.DictReader(history_csv.open())) if history_csv.exists() else []
     for r in rows:
         k = _key(r)
@@ -129,11 +169,20 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
         if df["time"].min() > t0 + step:
             continue  # not enough history in this frame; try again with a longer fetch next time
         was = t["status"]
-        if t.get("exit_rule") == "supertrend":
+        if t.get("exit_rule") in ("supertrend", "safer"):
             from indicators_test import supertrend
             up, dn = supertrend(df)
             st_dir = pd.Series(np.where(up, 1, np.where(dn, -1, 0)), index=df.index)
-            t.update(resolve_st(df, st_dir, t0, step, t["side"], t["stop"]))
+            had_be, had_half = bool(t.get("be")), bool(t.get("half_off"))
+            if t["exit_rule"] == "safer":
+                t.update(resolve_safer(df, st_dir, t0, step, t["side"], t["stop"], t["tp1"]))
+                if t["passed"] and t["status"] in ("open", "win", "loss", "flat"):
+                    if t.get("be") and not had_be and not t.get("half_off"):
+                        steps.append((t, "be"))
+                    if t.get("half_off") and not had_half:
+                        steps.append((t, "half"))
+            else:
+                t.update(resolve_st(df, st_dir, t0, step, t["side"], t["stop"]))
             if t["status"] == "open":
                 from indicators_test import supertrend_line
                 _, line = supertrend_line(df)
@@ -149,11 +198,37 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
     if fresh:
         _push_exits(fresh)
         book["exits_sent"] = (book["exits_sent"] + [_key(t) for t in fresh])[-500:]
+    fresh_steps = [(t, k) for t, k in steps if f"{_key(t)}|{k}" not in book["exits_sent"]]
+    if fresh_steps:
+        _push_steps(fresh_steps)
+        book["exits_sent"] = (book["exits_sent"] + [f"{_key(t)}|{k}" for t, k in fresh_steps])[-500:]
     book["summary"] = summarise(trades)
     book["updated"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
     PAPER.parent.mkdir(parents=True, exist_ok=True)
     PAPER.write_text(json.dumps(book, separators=(",", ":")))
     return book
+
+
+def _push_steps(items):
+    """Pushes for the safer exit's two in-trade steps: stop to entry, and half off at TP1."""
+    topic = os.getenv("NTFY_TOPIC")
+    for t, kind in items:
+        if kind == "be":
+            title, body = (f"Move stop to entry: {t['symbol']} {t['side'].lower()}",
+                           f"{t['symbol']} {t['tf']} {t['side'].lower()} is up what you risked. Move the stop to your entry ({t.get('entry')}).")
+        else:
+            title, body = (f"Take half off: {t['symbol']} {t['side'].lower()}",
+                           f"{t['symbol']} {t['tf']} {t['side'].lower()} hit TP1 ({t['tp1']:.6g}). Take half off, stop stays at entry, "
+                           f"the rest closes on the Supertrend flip.")
+        print("step:", body)
+        if not topic:
+            continue
+        try:
+            from .export import APP_URL
+            requests.post(f"https://ntfy.sh/{topic}-{t['tf'].lower()}", data=body.encode(), timeout=20,
+                          headers={"Title": title, "Priority": "high", "Tags": "bell", "Click": APP_URL})
+        except requests.RequestException as e:
+            print("step push error", e)
 
 
 def _push_exits(trades):

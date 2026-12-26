@@ -57,7 +57,9 @@ TF_PROFILE = {"1D": "standard", "4H": "slow", "1H": "standard"}
 BE_AT_R = 1.0   # move the stop to entry once price reaches 1R (round 4 test)
 # Exit rule per timeframe. "supertrend": hard ATR stop, otherwise close at the candle close when Supertrend(10,3)
 # flips against the trade, 60-candle time limit (round 4 test on 1D). "targets": stop to entry at 1R, half at 2R, rest at 3R.
-EXIT_MODE = {"1D": "supertrend", "4H": "targets", "1H": "targets"}
+# "safer" (1D, Trappy chose it 26 Dec): hard ATR stop, stop to entry once up the risk, half off at TP1 (2x the risk),
+# Supertrend flip closes the rest. Trades opened before keep the rule they started with.
+EXIT_MODE = {"1D": "safer", "4H": "targets", "1H": "targets"}
 ST_TIME_STOP = 60
 UNLOCK_WARN_PCT = 1.0   # warn when 1%+ of unlocked supply unlocks in the next 14 days
 UNLOCK_SKIP_LONGS = False  # set True only if unlock_test.py shows skipping helps

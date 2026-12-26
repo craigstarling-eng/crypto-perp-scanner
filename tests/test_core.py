@@ -186,3 +186,17 @@ def test_enforce_max_open():
     paper._enforce_max_open(tr)
     assert sum(t["status"] == "open" for t in tr.values() if t["tf"] == "1H") == 5
     assert tr["7"]["status"] == "skipped" and tr["0"]["status"] == "open" and tr["d"]["status"] == "open"
+
+
+def test_resolve_safer_half_then_flip():
+    import pandas as pd
+    from scanner import paper
+    step = 86400
+    # entry 100, stop 90 (risk 10), TP1 120. Bar 2 hits 112 (stop to entry), bar 3 hits 121 (half off at 120), bar 4 flips at 115.
+    df = pd.DataFrame({"time": [0, step, 2 * step, 3 * step, 4 * step],
+                       "open": [100, 100, 105, 115, 118], "high": [101, 104, 112, 121, 119],
+                       "low": [99, 99, 104, 114, 114], "close": [100, 103, 110, 118, 115]})
+    st = pd.Series([1, 1, 1, 1, -1])
+    r = paper.resolve_safer(df, st, 0, step, "LONG", 90.0, 120.0)
+    assert r["status"] == "win" and r["exit"] == "Supertrend flip" and r["half_off"] and r["be"]
+    assert abs(r["R"] - (0.5 * 2.0 + 0.5 * 1.5 - 0.001 * 100 / 10)) < 0.02

@@ -72,7 +72,8 @@ def alert_text(sym, tf, p, agree, btc_note):
         f"Entry: ~{fmt(p['entry'])}",
         f"Stop: {fmt(p['stop'])} ({p['stop_pct']*100:.1f}% away)",
         *([f"Exit: close at the {tf} close when Supertrend flips (you'll get a push)"] if p.get("exit") == "supertrend"
-          else [f"TP1 (2R): {fmt(p['tp1'])}", f"TP2 (3R): {fmt(p['tp2'])}"]),
+          else [f"TP1: {fmt(p['tp1'])} (take half off)", f"Then: close the rest when Supertrend flips (you'll get pushes)"] if p.get("exit") == "safer"
+          else [f"TP1: {fmt(p['tp1'])}", f"TP2: {fmt(p['tp2'])}"]),
         f"Leverage: up to {p['leverage']}x (liq ~{fmt(p['liq'])})",
         f"Size at {C.RISK_PCT:g}% risk on ${C.ACCOUNT_SIZE:,.0f}: ${p['notional']:,.0f} position, ${p['margin']:,.0f} margin",
     ]
@@ -96,7 +97,8 @@ def alert_text(sym, tf, p, agree, btc_note):
     if p.get("magnet"):
         lines.append("Estimated liquidations sit toward the target.")
     lines.append("Plan: hard stop as above, close when Supertrend flips. No fixed target." if p.get("exit") == "supertrend"
-                 else "Plan: stop to entry at 1R, half off at TP1, rest at TP2.")
+                 else "Plan: stop to entry once up what you risked, half off at TP1, close the rest when Supertrend flips." if p.get("exit") == "safer"
+                 else "Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.")
     return "\n".join(lines)
 
 

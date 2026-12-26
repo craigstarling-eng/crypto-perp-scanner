@@ -187,6 +187,8 @@ function card(p, i){
       <div class="cell"><span>Entry</span><b>${fmt(p.entry)}</b></div>
       <div class="cell stop"><span>Stop</span><b>${fmt(p.stop)}<i>${pct(p.stop)}</i></b></div>
       ${p.exit==="supertrend"? `<div class="cell tp" style="grid-column:1/-1"><span>Exit</span><b style="font-size:14px">Close at the ${p.tf} close when Supertrend flips. You get a push.</b></div>`
+        : p.exit==="safer"? `<div class="cell tp"><span>TP1, take half</span><b>${fmt(p.tp1)}<i>${pct(p.tp1)}</i></b></div>
+      <div class="cell tp"><span>Rest</span><b style="font-size:13px">Close on Supertrend flip</b></div>`
         : `<div class="cell tp"><span>TP1</span><b>${fmt(p.tp1)}<i>${pct(p.tp1)}</i></b></div>
       <div class="cell tp"><span>TP2</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>`}
     </div>
@@ -195,7 +197,7 @@ function card(p, i){
     <div class="more">
       ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
       <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
-      <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). ${p.exit==="supertrend"?"Set the stop as a hard stop on MEXC. No fixed target: close when the Supertrend exit push arrives.":"Move the stop to entry once price is up what you risked, take half off at TP1, let the rest run to TP2."} Skip it if price has already run past TP1.</div>
+      <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). ${p.exit==="supertrend"?"Set the stop as a hard stop on MEXC. No fixed target: close when the Supertrend exit push arrives.":p.exit==="safer"?"Set the stop as a hard stop on MEXC. Move it to your entry once you're up what you risked, take half off at TP1, and close the rest when the Supertrend push arrives. You get a push for each step.":"Move the stop to entry once price is up what you risked, take half off at TP1, let the rest run to TP2."} Skip it if price has already run past TP1.</div>
       <div class="row"><button class="btn" data-calc="${i}">Size it</button><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
     </div></div>`;
 }
@@ -254,7 +256,9 @@ function tradeDetail(t){
   const s = t.side==="LONG"?1:-1, e = t.entry||t.plan_entry, risk = Math.abs(e-t.stop), px = D.live[t.symbol] ?? t.last ?? e;
   const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk : t.R, usd = rNow*S.acct*S.risk/100;
   const toStop = s*(px-t.stop)/px*100, pos = Math.max(0, Math.min(100, (rNow+1)/4*100));
-  const exitTxt = t.exit_rule==="supertrend"
+  const exitTxt = t.exit_rule==="safer"
+    ? `Stop moves to entry once up ${P(1,1)} (${fmt(e+s*risk)})${t.be?", done":""}. Half off at TP1 ${fmt(t.tp1)}${t.half_off?", done":""}. The rest closes if a ${t.tf} candle closes ${s>0?"below":"above"} the Supertrend line${t.st_line?` (about ${fmt(t.st_line)})`:""}.`
+    : t.exit_rule==="supertrend"
     ? `Close if a ${t.tf} candle closes ${s>0?"below":"above"} the Supertrend line${t.st_line?` (about ${fmt(t.st_line)}, ${(s*(px-t.st_line)/px*100).toFixed(1)}% away)`:""}. Hard stop ${fmt(t.stop)}.`
     : `Stop moves to entry once up ${P(1,1)} (${fmt(e+s*risk)}), half off at TP1 ${fmt(t.tp1)}, rest at TP2 ${fmt(t.tp2)}.${t.half_off?" Half is already off.":""}`;
   return `<div style="padding:4px 12px 14px;border-bottom:1px solid var(--line)">
@@ -300,7 +304,7 @@ function renderHist(){
   const profit = E.bal - S.acct, openN = base.filter(t=>t.status==="open").length;
   const cmp = ["1D","4H","1H"].map(tf=>{ const v = verdict(tf), q = sm[tf+(UI.ppass==="Passed"?"|passed":"")]||{};
     return `<tr><td>${tf}</td><td class="${v&&v.r.avgR>0?"up":"dn"}">${v?P(v.r.avgR):"–"}</td><td>${v?v.r["win%"]+"%":"–"}</td><td class="${(q.avgR||0)>0?"up":"dn"}">${q.avgR!=null?P(q.avgR):"–"}</td><td>${q.closed?Math.round(100*q.wins/q.closed)+"%":"–"}</td><td>${q.closed||0}</td></tr>`; }).join("");
-  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Tap a trade for live details. Every alert is paper traded with the same rules: enter at the next candle open. 1D trades close when Supertrend flips (hard stop stays); 4H and 1H move the stop to entry once a trade is up what you risked, take half at TP1 and the rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
+  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Tap a trade for live details. Every alert is paper traded with the same rules: enter at the next candle open. 1D trades move the stop to entry once up what you risked, take half at TP1, and close the rest when Supertrend flips; 4H and 1H move the stop to entry once a trade is up what you risked, take half at TP1 and the rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
     <div class="chips">${chips(["All","1D","4H","1H"],"ptf")}<span style="width:6px;flex:none"></span>${chips(["All","Open","Closed"],"pst")}<span style="width:6px;flex:none"></span>${chips(["Any","Passed"],"ppass")}</div>
     ${riskBar()}<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">${money(E.bal)}</b><span class="${profit>=0?"up":"dn"}" style="font-weight:700">${profit>=0?"+":"-"}${money(Math.abs(profit))} (${(profit/S.acct*100).toFixed(1)}%)</span></div>
       <div style="font-size:12px;color:var(--mut);margin-bottom:6px">Paper balance</div>${spark(E.pts)}
@@ -360,7 +364,7 @@ function openCalc(p){
     const risk=A*Rk/100, pos=risk/p.stop_pct, mg=pos/lev, liq=p.entry*(1-s*(1/lev-0.005));
     $("#cLv").textContent = lev+"x";
     $("#cOut").innerHTML = [["Risk",money(risk)],["Position",money(pos)],["Margin",money(mg)],["Liq ~",fmt(liq)],
-      ["If stopped",`-${money(risk)}`], p.exit==="supertrend"? ["Test avg trade",`+${money(risk*0.66)}`] : ["Plan hits TP2",`+${money(risk*2.5)}`]].map(([a,b])=>`<div class="cell"><span>${a}</span><b>${b}</b></div>`).join("");
+      ["If stopped",`-${money(risk)}`], p.exit==="safer"? ["Half off at TP1",`+${money(risk)}`] : p.exit==="supertrend"? ["Test avg trade",`+${money(risk*0.66)}`] : ["Plan hits TP2",`+${money(risk*2.5)}`]].map(([a,b])=>`<div class="cell"><span>${a}</span><b>${b}</b></div>`).join("");
     if(mg>A) $("#cOut").innerHTML += `<div class="cell stop" style="grid-column:1/-1"><b>Margin is more than your balance. Lower the risk or raise leverage.</b></div>`;
     S.acct=A; S.risk=Rk; localStorage.setItem("ps_settings", JSON.stringify(S)); };
   ["cA","cR","cL"].forEach(id=>$("#"+id).addEventListener("input",calc)); calc();
@@ -484,7 +488,7 @@ function openSettings(){
     <b style="display:block;font-size:16px;margin-top:20px">Indicator settings in use</b>
     <div class="note" style="margin-top:4px">${D.setups&&D.setups.settings.profiles? Object.entries(D.setups.settings.profiles).map(([tf,p])=>`<b>${tf}</b> (${p.name}): EMA ${p.ema.join("/")}, RSI ${p.rsi}, MACD ${p.macd.join("/")}, Bollinger ${p.bb}, volume avg ${p.vol}`).join("<br>") : "Shows after the next scan."}</div>
     <b style="display:block;font-size:16px;margin-top:20px">Exit rules</b>
-    <div class="note" style="margin-top:4px"><b>1D:</b> hard stop at 1.5 ATR, then close at the daily close when Supertrend (10, 3) flips against you. You get a push. Time limit 60 days.<br><b>4H and 1H:</b> stop to entry once a trade is up what you risked, half off at 2R, rest at 3R.</div>
+    <div class="note" style="margin-top:4px"><b>1D:</b> hard stop at 1.5 ATR. Stop moves to entry once a trade is up what you risked, half comes off at TP1 (twice what you risked), and the rest closes at the daily close when Supertrend (10, 3) flips against you. A push for each step. Time limit 60 days. Trades opened before 27 Dec keep the plain Supertrend exit.<br><b>4H and 1H:</b> stop to entry once a trade is up what you risked, half off at TP1, rest at TP2.</div>
     <b style="display:block;font-size:16px;margin-top:20px">Push alerts by timeframe</b>
     <div class="note" style="margin-top:4px">Alerts come through the free ntfy app. Install it, then tap Turn on for each timeframe you want. Turn one off by unsubscribing in ntfy.</div>
     ${["1D","4H","1H"].map(tf=>{ const v = verdict(tf), topic = (D.setups&&D.setups.settings.ntfy)? D.setups.settings.ntfy+"-"+tf.toLowerCase() : "";
@@ -508,7 +512,7 @@ document.addEventListener("click", e => {
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
     ["setups","board","hist","stats"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); scrollTo(0,0); return; }
   const cp = e.target.closest("[data-copy]"); if(cp){ const p = filtered()[+cp.dataset.copy], sz = size(p);
-    const txt = `${p.side} ${p.sym} ${p.tf} (${p.count}/5: ${p.fired.join(", ")})\nEntry ${fmt(p.entry)}\nStop ${fmt(p.stop)}${p.exit==="supertrend"?"\nExit: close when Supertrend flips":`\nTP1 ${fmt(p.tp1)}\nTP2 ${fmt(p.tp2)}`}\nLeverage up to ${p.leverage}x, liq ~${fmt(p.liq)}\nSize ${money(sz.notional)} (${money(sz.margin)} margin) at ${S.risk}% risk`;
+    const txt = `${p.side} ${p.sym} ${p.tf} (${p.count}/5: ${p.fired.join(", ")})\nEntry ${fmt(p.entry)}\nStop ${fmt(p.stop)}${p.exit==="safer"?`\nTP1 (take half) ${fmt(p.tp1)}\nStop to entry once up what you risked\nRest: close when Supertrend flips`:p.exit==="supertrend"?"\nExit: close when Supertrend flips":`\nTP1 ${fmt(p.tp1)}\nTP2 ${fmt(p.tp2)}`}\nLeverage up to ${p.leverage}x, liq ~${fmt(p.liq)}\nSize ${money(sz.notional)} (${money(sz.margin)} margin) at ${S.risk}% risk`;
     navigator.clipboard.writeText(txt).then(()=>toast("Plan copied")); return; }
   const tv = e.target.closest("[data-tv]"); if(tv){ const [s,f]=tv.dataset.tv.split("|"); openChart(s,f); return; }
   const c = e.target.closest(".card[data-i]"); if(c && !e.target.closest(".more")){ c.classList.toggle("open");
