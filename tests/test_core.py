@@ -140,3 +140,13 @@ def test_paper_resolve():
     assert r2["status"] == "open" and r2["bars"] == 4
     df3 = df2.copy(); df3.loc[1, "low"] = 96
     assert resolve(df3, 0, step, "LONG", 97, 106, 109)["status"] == "loss"
+
+
+def test_paper_limits():
+    from scanner import paper
+    trades = {f"k{i}": {"tf": "1H", "status": "open"} for i in range(5)}
+    assert "already open" in paper._limit_hit(trades, "1H", "2026-12-26")
+    assert paper._limit_hit(trades, "1D", "2026-12-26") == ""
+    lost = {f"k{i}": {"tf": "1D", "status": "loss", "R": -1.05, "closed": "2026-12-26T03:00"} for i in range(3)}
+    assert "daily loss" in paper._limit_hit(lost, "1D", "2026-12-26")
+    assert paper._limit_hit(lost, "1D", "2026-12-27") == ""

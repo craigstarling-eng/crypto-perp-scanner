@@ -71,9 +71,12 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
     for r in rows:
         k = _key(r)
         if k not in trades:
+            blocked = _limit_hit(trades, r["tf"], r["time_utc"][:10])
             trades[k] = {"time_utc": r["time_utc"], "tf": r["tf"], "symbol": r["symbol"], "side": r["side"],
                          "count": r.get("count"), "stop": float(r["stop"]), "tp1": float(r["tp1"]), "tp2": float(r["tp2"]),
                          "plan_entry": float(r["entry"]), "passed": r.get("passed", "") != "0", "status": "waiting"}
+            if blocked:
+                trades[k].update({"status": "skipped", "note": blocked})
     for k, t in trades.items():
         if t["status"] not in ("waiting", "open"):
             continue
@@ -91,6 +94,17 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
     PAPER.parent.mkdir(parents=True, exist_ok=True)
     PAPER.write_text(json.dumps(book, separators=(",", ":")))
     return book
+
+
+def _limit_hit(trades, tf, day):
+    """Stop-for-the-day rules, per timeframe: too many open, or too much lost on that UTC day."""
+    same = [t for t in trades.values() if t["tf"] == tf]
+    if sum(t["status"] in ("open", "waiting") for t in same) >= C.MAX_OPEN:
+        return f"skipped: {C.MAX_OPEN} {tf} trades already open"
+    lost = sum(t["R"] for t in same if "R" in t and (t.get("closed") or "")[:10] == day)
+    if lost <= -C.DAILY_LOSS_R:
+        return f"skipped: {tf} daily loss limit ({lost:+.1f}R) hit"
+    return ""
 
 
 def summarise(trades):

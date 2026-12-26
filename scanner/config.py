@@ -49,3 +49,6 @@ FILTER_TFS = ["1D"]
 # Technical filters from round 2/3 tests (names from indicators_test.CANDIDATES), applied to FILTER_TFS setups.
 TECH_FILTERS = [x for x in os.getenv("TECH_FILTERS", "Supertrend,OBV,Ichimoku cloud,Range breakout on volume").split(",") if x]
 TECH_MIN_AGREE = int(os.getenv("TECH_MIN_AGREE", "2"))   # round 3: "any 2 of the 4" held up best on both coin groups
+# Paper tracker limits (per timeframe): skip new paper trades for the day after this many R lost, or with this many open.
+DAILY_LOSS_R = float(os.getenv("DAILY_LOSS_R", "3"))
+MAX_OPEN = int(os.getenv("MAX_OPEN", "5"))
