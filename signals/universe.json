@@ -1,5 +1,5 @@
 {
- "ts": 1798258207.685258,
+ "ts": 1798258945.8058805,
  "coins": [
   {
    "symbol": "BTC",
@@ -60,7 +60,7 @@
   {
    "symbol": "DOGE",
    "contract": "DOGE_USDT",
-   "rank": 13,
+   "rank": 14,
    "max_lev": 300,
    "mmr": 0.0023
   },
@@ -74,7 +74,7 @@
   {
    "symbol": "ADA",
    "contract": "ADA_USDT",
-   "rank": 18,
+   "rank": 19,
    "max_lev": 300,
    "mmr": 0.0023
   },
@@ -170,15 +170,15 @@
    "mmr": 0.004
   },
   {
-   "symbol": "QNT",
-   "contract": "QNT_USDT",
+   "symbol": "ENA",
+   "contract": "ENA_USDT",
    "rank": 44,
    "max_lev": 200,
    "mmr": 0.004
   },
   {
-   "symbol": "ENA",
-   "contract": "ENA_USDT",
+   "symbol": "QNT",
+   "contract": "QNT_USDT",
    "rank": 45,
    "max_lev": 200,
    "mmr": 0.004
@@ -200,7 +200,7 @@
   {
    "symbol": "VVV",
    "contract": "VVV_USDT",
-   "rank": 49,
+   "rank": 48,
    "max_lev": 50,
    "mmr": 0.005
   },
