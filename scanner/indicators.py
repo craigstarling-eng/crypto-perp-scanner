@@ -30,3 +30,15 @@ def bollinger(close: pd.Series, n=20, k=2.0):
     mid = close.rolling(n).mean()
     sd = close.rolling(n).std(ddof=0)
     return mid - k * sd, mid, mid + k * sd
+
+
+def adx(df: pd.DataFrame, n: int = 14) -> pd.Series:
+    up = df["high"].diff()
+    dn = -df["low"].diff()
+    plus = up.where((up > dn) & (up > 0), 0.0)
+    minus = dn.where((dn > up) & (dn > 0), 0.0)
+    tr = atr(df, n)
+    pdi = 100 * plus.ewm(alpha=1 / n, adjust=False, min_periods=n).mean() / tr
+    mdi = 100 * minus.ewm(alpha=1 / n, adjust=False, min_periods=n).mean() / tr
+    dx = 100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, float("nan"))
+    return dx.ewm(alpha=1 / n, adjust=False, min_periods=n).mean()
