@@ -1,5 +1,5 @@
 {
- "ts": 1798305659.0802026,
+ "ts": 1798306434.5380893,
  "coins": [
   {
    "symbol": "BTC",
@@ -218,22 +218,22 @@
    "csize": 10.0
   },
   {
-   "symbol": "OKB",
-   "contract": "OKB_USDT",
-   "rank": 44,
-   "cg_id": "okb",
-   "max_lev": 25,
-   "mmr": 0.02,
-   "csize": 0.1
-  },
-  {
    "symbol": "CRO",
    "contract": "CRO_USDT",
-   "rank": 45,
+   "rank": 44,
    "cg_id": "crypto-com-chain",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
+  },
+  {
+   "symbol": "OKB",
+   "contract": "OKB_USDT",
+   "rank": 45,
+   "cg_id": "okb",
+   "max_lev": 25,
+   "mmr": 0.02,
+   "csize": 0.1
   },
   {
    "symbol": "QNT",
@@ -607,7 +607,7 @@
   {
    "symbol": "TIA",
    "contract": "TIA_USDT",
-   "rank": 132,
+   "rank": 131,
    "cg_id": "celestia",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -832,7 +832,7 @@
   {
    "symbol": "XPL",
    "contract": "XPL_USDT",
-   "rank": 188,
+   "rank": 187,
    "cg_id": "plasma",
    "max_lev": 100,
    "mmr": 0.005,
@@ -850,7 +850,7 @@
   {
    "symbol": "USELESS",
    "contract": "USELESS_USDT",
-   "rank": 191,
+   "rank": 190,
    "cg_id": "useless-3",
    "max_lev": 50,
    "mmr": 0.01,
@@ -877,7 +877,7 @@
   {
    "symbol": "UB",
    "contract": "UB_USDT",
-   "rank": 201,
+   "rank": 200,
    "cg_id": "unibase",
    "max_lev": 100,
    "mmr": 0.005,
@@ -886,20 +886,20 @@
   {
    "symbol": "DGAI",
    "contract": "DGAI_USDT",
-   "rank": 200,
+   "rank": 201,
    "cg_id": "dgrid-ai",
    "max_lev": 20,
    "mmr": 0.02,
    "csize": 0.1
   },
   {
-   "symbol": "SKYAI",
-   "contract": "SKYAI_USDT",
-   "rank": 202,
-   "cg_id": "skyai",
-   "max_lev": 20,
-   "mmr": 0.005,
-   "csize": 10.0
+   "symbol": "S",
+   "contract": "S_USDT",
+   "rank": 205,
+   "cg_id": "sonic-3",
+   "max_lev": 200,
+   "mmr": 0.004,
+   "csize": 1.0
   }
  ],
  "skipped": [
@@ -917,15 +917,15 @@
   "JAAA",
   "PEARL",
   "XDC",
-  "\u5e01\u5b89\u4eba\u751f",
   "BDX",
+  "\u5e01\u5b89\u4eba\u751f",
   "NEXO",
   "EUTBL",
   "HASH",
   "DASH",
   "BTT",
-  "FIL",
   "KCS",
+  "FIL",
   "APEPE",
   "FLR",
   "DRV",
@@ -944,7 +944,6 @@
   "BEAM",
   "GNO",
   "USTBL",
-  "TEMO",
   "NOPAL",
   "BONK",
   "BP",
@@ -967,6 +966,9 @@
   "APYUSD",
   "SOON",
   "PC0000085",
-  "THBILL"
+  "THBILL",
+  "PC0000023",
+  "ALFW",
+  "RLB"
  ]
 }
