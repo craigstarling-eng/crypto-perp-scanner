@@ -93,7 +93,7 @@ def stats(t: pd.DataFrame, col: str) -> dict:
         mx = max(mx, streak)
     return {"trades": len(r), "win%": round(100 * (r > 0).mean(), 1), "avgR": round(r.mean(), 3),
             "totalR": round(r.sum(), 1), "maxDD_R": round(dd, 1), "worst_streak": mx,
-            "PF": round(r[r > 0].sum() / -r[r <= 0].sum(), 2) if (r <= 0).any() else float("inf")}
+            "PF": round(r[r > 0].sum() / -r[r <= 0].sum(), 2) if (r <= 0).any() else None}
 
 
 def main():
@@ -108,6 +108,7 @@ def main():
     if skipped:
         lines += [f"No MEXC perp so not included: {' '.join(skipped)}", ""]
     all_trades = []
+    app_tables = {}
     for tf in args.tf:
         frames = {}
         for c in coins:
@@ -144,6 +145,7 @@ def main():
                     s = stats(t[t.side == side], "split")
                     table.append({"rule": f"3 of 5 {side.lower()}s only", "exit": "split", **s})
         lines.append(pd.DataFrame(table).to_markdown(index=False))
+        app_tables[tf] = {"from": f"{first:%Y-%m-%d}" if first is not None else None, "coins": len(frames), "rows": table}
         lines.append("")
 
     lines += ["Exit styles: split = half off at 2R, stop to entry, rest at 3R. 2R/3R = all out there.",
@@ -151,6 +153,10 @@ def main():
               "Caveats: current top 30 only (coins that died are missing, which flatters longs),",
               "stop counted first when a candle hits both, funding not included."]
     (OUT / "results.md").write_text("\n".join(lines) + "\n")
+    app = Path(__file__).parent / "docs" / "data"
+    app.mkdir(parents=True, exist_ok=True)
+    (app / "backtest.json").write_text(json.dumps({"run": f"{pd.Timestamp.utcnow():%Y-%m-%d}", "tables": app_tables},
+                                                  default=lambda o: o.item() if hasattr(o, "item") else None))
     if all_trades:
         t = pd.concat(all_trades)
         t.to_csv(OUT / "trades.csv", index=False)

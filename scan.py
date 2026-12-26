@@ -13,6 +13,7 @@ import requests
 
 from scanner import config as C
 from scanner.data import klines, universe
+from scanner.export import send_ntfy, write_setups, write_state
 from scanner.signals import compute, trade_plan
 
 ROOT = Path(__file__).parent
@@ -195,9 +196,15 @@ def main():
             f"# Latest {tf} scan\n\n```\n" + "\n\n".join(f"score {x['score']}\n{x['text']}" for x in found if x["tf"] == tf) + "\n```\n"
             if any(x["tf"] == tf for x in found) else f"# Latest {tf} scan\n\nNo setups on the last {tf} candle.\n")
 
+    # Phone app data
+    for tf in tfs:
+        write_state(tf, coins, frame)
+    write_setups(found, now, tfs, OUT / "history.csv", stats)
+
     # Hourly runs with nothing found stay quiet. The daily close always reports.
     if alerts or "1D" in tfs:
         send_telegram(body)
+        send_ntfy(found, tfs)
     return 0
 
 
