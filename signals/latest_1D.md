@@ -1,3 +1,42 @@
 # Latest 1D scan
 
-No setups on the last 1D candle.
+```
+score 48
+🟢 LONG RAY · 1D · 3/5
+Signals: RSI, BB, VOL
+Entry: ~$1.371
+Stop: $1.231 (10.2% away)
+TP1 (2R): $1.652
+TP2 (3R): $1.793
+Leverage: up to 6x (liq ~$1.150)
+Size at 1% risk on $1,000: $98 position, $16 margin
+With the 200 EMA trend. BTC 1D is below its 50 EMA.
+Filters: OI +8.6% (3d) ✓, funding 0.005% ✓, Fear & Greed 15 ✓, trend filters 3/4 ✓ (Supertrend, OBV, Range)
+Plan: half off at TP1, stop to entry, rest at TP2.
+
+score 28
+🟢 LONG CAP · 1D · 3/5
+Signals: RSI, EMA, VOL
+Entry: ~$0.1049
+Stop: $0.0844 (19.5% away)
+TP1 (2R): $0.1458
+TP2 (3R): $0.1663
+Leverage: up to 3x (liq ~$0.0710)
+Size at 1% risk on $1,000: $51 position, $17 margin
+With the 200 EMA trend. BTC 1D is below its 50 EMA.
+Filters: OI +15.1% (3d) ✓, funding 0.070% ✗, Fear & Greed 15 ✓, trend filters 2/4 ✓ (OBV, Ichimoku)
+Plan: half off at TP1, stop to entry, rest at TP2.
+
+score 23
+🟢 LONG SPX · 1D · 3/5
+Signals: RSI, BB, VOL
+Entry: ~$0.2722
+Stop: $0.2426 (10.9% away)
+TP1 (2R): $0.3313
+TP2 (3R): $0.3609
+Leverage: up to 5x (liq ~$0.2191)
+Size at 1% risk on $1,000: $92 position, $18 margin
+Against the 200 EMA trend. BTC 1D is below its 50 EMA.
+Filters: OI +23.3% (3d) ✓, funding 0.004% ✓, Fear & Greed 15 ✓, trend filters 1/4 ✗ (OBV)
+Plan: half off at TP1, stop to entry, rest at TP2.
+```

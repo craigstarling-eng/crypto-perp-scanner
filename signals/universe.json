@@ -1,5 +1,5 @@
 {
- "ts": 1798261941.0061584,
+ "ts": 1798262550.268438,
  "coins": [
   {
    "symbol": "BTC",
@@ -448,6 +448,258 @@
    "rank": 117,
    "max_lev": 200,
    "mmr": 0.004
+  },
+  {
+   "symbol": "BSV",
+   "contract": "BSV_USDT",
+   "rank": 121,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "SUN",
+   "contract": "SUN_USDT",
+   "rank": 128,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "TIA",
+   "contract": "TIA_USDT",
+   "rank": 130,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "SPX",
+   "contract": "SPX_USDT",
+   "rank": 131,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "STABLE",
+   "contract": "STABLE_USDT",
+   "rank": 133,
+   "max_lev": 20,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "GRASS",
+   "contract": "GRASS_USDT",
+   "rank": 135,
+   "max_lev": 100,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "CRV",
+   "contract": "CRV_USDT",
+   "rank": 136,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "VIRTUAL",
+   "contract": "VIRTUAL_USDT",
+   "rank": 139,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "XTZ",
+   "contract": "XTZ_USDT",
+   "rank": 140,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "SEI",
+   "contract": "SEI_USDT",
+   "rank": 142,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "LUNC",
+   "contract": "LUNC_USDT",
+   "rank": 144,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "SENT",
+   "contract": "SENT_USDT",
+   "rank": 145,
+   "max_lev": 20,
+   "mmr": 0.01
+  },
+  {
+   "symbol": "PENGU",
+   "contract": "PENGU_USDT",
+   "rank": 146,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "KITE",
+   "contract": "KITE_USDT",
+   "rank": 147,
+   "max_lev": 50,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "FET",
+   "contract": "FET_USDT",
+   "rank": 150,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "LDO",
+   "contract": "LDO_USDT",
+   "rank": 151,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "WLFI",
+   "contract": "WLFI_USDT",
+   "rank": 154,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "KAIA",
+   "contract": "KAIA_USDT",
+   "rank": 156,
+   "max_lev": 20,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "PENDLE",
+   "contract": "PENDLE_USDT",
+   "rank": 159,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "FF",
+   "contract": "FF_USDT",
+   "rank": 163,
+   "max_lev": 50,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "RUNE",
+   "contract": "RUNE_USDT",
+   "rank": 164,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "CFX",
+   "contract": "CFX_USDT",
+   "rank": 165,
+   "max_lev": 50,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "GRT",
+   "contract": "GRT_USDT",
+   "rank": 169,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "FLOKI",
+   "contract": "FLOKI_USDT",
+   "rank": 172,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "OP",
+   "contract": "OP_USDT",
+   "rank": 173,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "AR",
+   "contract": "AR_USDT",
+   "rank": 181,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "JASMY",
+   "contract": "JASMY_USDT",
+   "rank": 182,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "CAP",
+   "contract": "CAP_USDT",
+   "rank": 180,
+   "max_lev": 50,
+   "mmr": 0.01
+  },
+  {
+   "symbol": "USELESS",
+   "contract": "USELESS_USDT",
+   "rank": 185,
+   "max_lev": 50,
+   "mmr": 0.01
+  },
+  {
+   "symbol": "XPL",
+   "contract": "XPL_USDT",
+   "rank": 187,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "Q",
+   "contract": "Q_USDT",
+   "rank": 188,
+   "max_lev": 50,
+   "mmr": 0.01
+  },
+  {
+   "symbol": "ENS",
+   "contract": "ENS_USDT",
+   "rank": 192,
+   "max_lev": 75,
+   "mmr": 0.007
+  },
+  {
+   "symbol": "IOTA",
+   "contract": "IOTA_USDT",
+   "rank": 197,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "UB",
+   "contract": "UB_USDT",
+   "rank": 200,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "DGAI",
+   "contract": "DGAI_USDT",
+   "rank": 201,
+   "max_lev": 20,
+   "mmr": 0.02
+  },
+  {
+   "symbol": "S",
+   "contract": "S_USDT",
+   "rank": 204,
+   "max_lev": 200,
+   "mmr": 0.004
   }
  ],
  "skipped": [
@@ -478,6 +730,43 @@
   "FLR",
   "DRV",
   "ADI",
-  "OUSG"
+  "OUSG",
+  "TRUMP",
+  "SAFO",
+  "ONYC",
+  "BTSE",
+  "MGLO",
+  "MON",
+  "PC0000031",
+  "OHM",
+  "OZO",
+  "BEAM",
+  "GNO",
+  "USTBL",
+  "BONK",
+  "NOPAL",
+  "BP",
+  "PC0000033",
+  "NVDAB",
+  "KOGE",
+  "NFT",
+  "NVDAX",
+  "KAG",
+  "VSN",
+  "ZBCN",
+  "GEOD",
+  "CARDS",
+  "DCR",
+  "PC0000097",
+  "MX",
+  "CRCLB",
+  "GOMINING",
+  "SOON",
+  "SPCXB",
+  "APYUSD",
+  "PC0000085",
+  "THBILL",
+  "PC0000023",
+  "ALFW"
  ]
 }
