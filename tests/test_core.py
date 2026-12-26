@@ -83,3 +83,16 @@ def test_alert_text_reads_ok():
     txt = scan.alert_text("SOL", "4H", trade_plan(row, "LONG"), ["1D"], "BTC 4H is above its 50 EMA")
     assert "LONG SOL · 4H" in txt and "Also lined up on 1D" in txt and "x (liq" in txt
     print(txt)
+
+
+def test_score_orders_sensibly():
+    import scan
+    base = {"count": 3, "side": "LONG", "above_200": True}
+    s3, _ = scan.score(base, "1D", [], True, {})
+    s4, _ = scan.score({**base, "count": 4}, "1D", [], True, {})
+    s3a, _ = scan.score(base, "1D", ["4H"], True, {})
+    s3bad, _ = scan.score({**base, "above_200": False}, "1D", [], False, {})
+    assert s4 > s3 and s3a > s3 > s3bad
+    st = {"1D|LONG|3": {"n": 50, "avgR": 0.25}}
+    s3bt, bt = scan.score(base, "1D", [], True, st)
+    assert bt == 0.25 and s3bt == s3 + 5

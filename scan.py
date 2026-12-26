@@ -2,6 +2,7 @@
 every hour 1H, every 4th hour 4H, 00 UTC the daily. Alerts only, never trades."""
 import argparse
 import csv
+import json
 import os
 import sys
 import time
@@ -65,6 +66,28 @@ def alert_text(sym, tf, p, agree, btc_note):
     return "\n".join(lines)
 
 
+def load_stats():
+    f = ROOT / "backtest" / "stats.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def score(p, tf, agree, btc_up, stats):
+    """Higher is better. Points: signals 3/4/5 = 30/40/50, +10 per other timeframe that agrees,
+    +5 with the 200 EMA trend, +5 with BTC's direction, and the backtest's average R
+    for this timeframe/side/count x 20 (capped at +/-10). Needs 20+ past trades to count."""
+    pts = 10 * p["count"] + 10 * len(agree)
+    if p["above_200"] is not None and p["above_200"] == (p["side"] == "LONG"):
+        pts += 5
+    if btc_up is not None and btc_up == (p["side"] == "LONG"):
+        pts += 5
+    st = stats.get(f"{tf}|{p['side']}|{p['count']}") or stats.get(f"{tf}|{p['side']}")
+    bt = None
+    if st and st["n"] >= 20:
+        bt = st["avgR"]
+        pts += max(-10, min(10, 20 * bt))
+    return round(pts), bt
+
+
 def send_telegram(text: str):
     token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat:
@@ -86,7 +109,7 @@ def main():
     tfs = args.tf or due_timeframes(now)
     print(f"{now:%Y-%m-%d %H:%M} UTC, scanning {tfs}")
 
-    coins, skipped = universe()
+    coins, skipped = universe(max_age_h=0 if "1D" in tfs else 26)
     print(f"{len(coins)} coins: {' '.join(c['symbol'] for c in coins)}")
     if skipped:
         print(f"no MEXC perp, skipped: {' '.join(skipped)}")
@@ -106,14 +129,16 @@ def main():
         return cache[key]
 
     btc = next((c for c in coins if c["symbol"] == "BTC"), None)
-    alerts, rows = [], []
+    stats = load_stats()
+    found, rows = [], []
     for tf in tfs:
-        btc_note = ""
+        btc_note, btc_up = "", None
         if btc is not None:
             b = frame(btc, tf)
             if b is not None:
                 last = b.iloc[-1]
-                btc_note = f"BTC {tf} is {'above' if last['close'] > last['ema50'] else 'below'} its 50 EMA"
+                btc_up = bool(last["close"] > last["ema50"])
+                btc_note = f"BTC {tf} is {'above' if btc_up else 'below'} its 50 EMA"
         for c in coins:
             df = frame(c, tf)
             if df is None:
@@ -131,16 +156,27 @@ def main():
                     if o is not None and bool(o.iloc[-1]["active_long" if side == "LONG" else "active_short"]):
                         agree.append(other)
                 note = btc_note if c["symbol"] != "BTC" else ""
-                alerts.append(alert_text(c["symbol"], tf, p, agree, note))
+                pts, bt = score(p, tf, agree, btc_up if c["symbol"] != "BTC" else None, stats)
+                found.append({"score": pts, "sym": c["symbol"], "tf": tf, "p": p, "agree": agree,
+                              "text": alert_text(c["symbol"], tf, p, agree, note), "bt": bt})
                 rows.append({"time_utc": f"{last['dt']:%Y-%m-%d %H:%M}", "tf": tf, "symbol": c["symbol"],
                              "side": side, "count": p["count"], "signals": " ".join(p["fired"]),
                              "entry": p["entry"], "stop": p["stop"], "tp1": p["tp1"], "tp2": p["tp2"],
-                             "leverage": p["leverage"], "agree": " ".join(agree)})
+                             "leverage": p["leverage"], "agree": " ".join(agree), "score": pts})
 
     OUT.mkdir(exist_ok=True)
+    found.sort(key=lambda x: -x["score"])
+    top = found[:10]
+    alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(top, 1)]
     header = f"Perp scan {now:%d %b %H:%M} UTC ({', '.join(tfs)})"
-    if alerts:
-        body = header + f"\n{len(alerts)} setup(s)\n\n" + "\n\n".join(alerts)
+    if top:
+        ranking = [f"{i}. {x['p']['side']} {x['sym']} {x['tf']} · {x['p']['count']}/5"
+                   + (f" +{'/'.join(x['agree'])}" if x["agree"] else "") + f" · {x['score']}"
+                   for i, x in enumerate(top, 1)]
+        extra = f" (showing best 10 of {len(found)})" if len(found) > 10 else ""
+        body = (header + f"\nTop setups{extra}:\n" + "\n".join(ranking) + "\n\n" + "\n\n".join(alerts)
+                + "\n\nScore: 10 per indicator, +10 per other timeframe agreeing, +5 with the 200 EMA, "
+                  "+5 with BTC, plus up to +/-10 from the backtest record.")
     else:
         body = header + "\nNo 3-of-5 setups."
     body += "\n\nSignals only, not advice. You place every trade yourself."
@@ -156,8 +192,8 @@ def main():
             w.writerows(rows)
     for tf in tfs:
         (OUT / f"latest_{tf}.md").write_text(
-            f"# Latest {tf} scan\n\n```\n" + "\n\n".join([a for a in alerts if f" · {tf} · " in a]) + "\n```\n"
-            if any(f" · {tf} · " in a for a in alerts) else f"# Latest {tf} scan\n\nNo setups on the last {tf} candle.\n")
+            f"# Latest {tf} scan\n\n```\n" + "\n\n".join(f"score {x['score']}\n{x['text']}" for x in found if x["tf"] == tf) + "\n```\n"
+            if any(x["tf"] == tf for x in found) else f"# Latest {tf} scan\n\nNo setups on the last {tf} candle.\n")
 
     # Hourly runs with nothing found stay quiet. The daily close always reports.
     if alerts or "1D" in tfs:

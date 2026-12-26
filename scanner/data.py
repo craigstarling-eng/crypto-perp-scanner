@@ -1,7 +1,9 @@
 """Public market data only: CoinGecko for the top coins, MEXC USDT perps for candles.
 No API keys, no exchange account, nothing that can place a trade."""
+import json
 import os
 import time
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -59,9 +61,17 @@ def mexc_contracts() -> dict:
     return out
 
 
-def universe(top_n: int = C.TOP_N):
+CACHE = Path(__file__).resolve().parent.parent / "signals" / "universe.json"
+
+
+def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
     """Top coins by market cap, stablecoins/wrapped/gold out, that have a MEXC USDT perp.
-    Returns (list of dicts, list of skipped symbols with no perp)."""
+    Returns (list of dicts, list of skipped symbols with no perp).
+    With max_age_h > 0 a saved list younger than that is reused (saves the hourly runs time)."""
+    if max_age_h and CACHE.exists():
+        saved = json.loads(CACHE.read_text())
+        if time.time() - saved["ts"] < max_age_h * 3600 and len(saved["coins"]) >= top_n:
+            return saved["coins"][:top_n], saved["skipped"]
     bad_ids = excluded_ids()
     contracts = mexc_contracts()
     rows = _get(f"{CG}/coins/markets", {"vs_currency": "usd", "order": "market_cap_desc", "per_page": 120, "page": 1})
@@ -77,6 +87,8 @@ def universe(top_n: int = C.TOP_N):
         picked.append({"symbol": sym, "contract": contract, "rank": x.get("market_cap_rank"), **contracts[contract]})
         if len(picked) >= top_n:
             break
+    CACHE.parent.mkdir(exist_ok=True)
+    CACHE.write_text(json.dumps({"ts": time.time(), "coins": picked, "skipped": skipped}, indent=1))
     return picked, skipped
 
 

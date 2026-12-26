@@ -10,6 +10,7 @@ Rules tested, same as the live alert:
 Results are in R (1R = the amount you risk). At 1% risk per trade, 1R = 1% of the account.
 """
 import argparse
+import json
 import time
 from pathlib import Path
 
@@ -129,7 +130,8 @@ def main():
                     for i in np.flatnonzero(df[col].values):
                         r = simulate(df, int(i), side)
                         if r:
-                            trades.append({"tf": tf, "k": k, "symbol": sym, "side": side,
+                            cnt = int(df.iloc[i]["n_long" if side == "LONG" else "n_short"])
+                            trades.append({"tf": tf, "k": k, "symbol": sym, "side": side, "count": cnt,
                                            "signal_time": int(df.iloc[i]["time"]), **r})
             t = pd.DataFrame(trades)
             if k == C.MIN_SIGNALS:
@@ -150,7 +152,15 @@ def main():
               "stop counted first when a candle hits both, funding not included."]
     (OUT / "results.md").write_text("\n".join(lines) + "\n")
     if all_trades:
-        pd.concat(all_trades).to_csv(OUT / "trades.csv", index=False)
+        t = pd.concat(all_trades)
+        t.to_csv(OUT / "trades.csv", index=False)
+        # Average R per timeframe / side / signal count, used to rank live alerts.
+        st = {}
+        for (tf, side, cnt), g in t.groupby(["tf", "side", "count"]):
+            st[f"{tf}|{side}|{cnt}"] = {"n": len(g), "avgR": round(float(g["split"].mean()), 3)}
+        for (tf, side), g in t.groupby(["tf", "side"]):
+            st[f"{tf}|{side}"] = {"n": len(g), "avgR": round(float(g["split"].mean()), 3)}
+        (OUT / "stats.json").write_text(json.dumps(st, indent=1))
     print("\n".join(lines))
 
 
