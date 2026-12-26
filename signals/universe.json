@@ -1,5 +1,5 @@
 {
- "ts": 1798262550.268438,
+ "ts": 1798263675.6071315,
  "coins": [
   {
    "symbol": "BTC",
@@ -200,7 +200,7 @@
   {
    "symbol": "VVV",
    "contract": "VVV_USDT",
-   "rank": 49,
+   "rank": 48,
    "max_lev": 50,
    "mmr": 0.005
   },
@@ -303,29 +303,29 @@
    "mmr": 0.004
   },
   {
-   "symbol": "KAS",
-   "contract": "KAS_USDT",
+   "symbol": "JUP",
+   "contract": "JUP_USDT",
    "rank": 78,
    "max_lev": 200,
    "mmr": 0.004
   },
   {
-   "symbol": "JUP",
-   "contract": "JUP_USDT",
+   "symbol": "KAS",
+   "contract": "KAS_USDT",
    "rank": 79,
    "max_lev": 200,
    "mmr": 0.004
   },
   {
-   "symbol": "MNT",
-   "contract": "MNT_USDT",
-   "rank": 81,
+   "symbol": "LIT",
+   "contract": "LIT_USDT",
+   "rank": 80,
    "max_lev": 100,
    "mmr": 0.005
   },
   {
-   "symbol": "LIT",
-   "contract": "LIT_USDT",
+   "symbol": "MNT",
+   "contract": "MNT_USDT",
    "rank": 82,
    "max_lev": 100,
    "mmr": 0.005
@@ -366,17 +366,17 @@
    "mmr": 0.004
   },
   {
-   "symbol": "CAKE",
-   "contract": "CAKE_USDT",
+   "symbol": "ATOM",
+   "contract": "ATOM_USDT",
    "rank": 94,
-   "max_lev": 125,
+   "max_lev": 200,
    "mmr": 0.004
   },
   {
-   "symbol": "ATOM",
-   "contract": "ATOM_USDT",
+   "symbol": "CAKE",
+   "contract": "CAKE_USDT",
    "rank": 95,
-   "max_lev": 200,
+   "max_lev": 125,
    "mmr": 0.004
   },
   {
@@ -424,7 +424,7 @@
   {
    "symbol": "STX",
    "contract": "STX_USDT",
-   "rank": 113,
+   "rank": 111,
    "max_lev": 50,
    "mmr": 0.004
   },
@@ -466,7 +466,7 @@
   {
    "symbol": "TIA",
    "contract": "TIA_USDT",
-   "rank": 130,
+   "rank": 129,
    "max_lev": 300,
    "mmr": 0.0023
   },
@@ -592,7 +592,7 @@
   {
    "symbol": "RUNE",
    "contract": "RUNE_USDT",
-   "rank": 164,
+   "rank": 162,
    "max_lev": 125,
    "mmr": 0.004
   },
@@ -627,9 +627,16 @@
   {
    "symbol": "AR",
    "contract": "AR_USDT",
-   "rank": 181,
+   "rank": 180,
    "max_lev": 100,
    "mmr": 0.005
+  },
+  {
+   "symbol": "CAP",
+   "contract": "CAP_USDT",
+   "rank": 181,
+   "max_lev": 50,
+   "mmr": 0.01
   },
   {
    "symbol": "JASMY",
@@ -639,23 +646,16 @@
    "mmr": 0.004
   },
   {
-   "symbol": "CAP",
-   "contract": "CAP_USDT",
-   "rank": 180,
-   "max_lev": 50,
-   "mmr": 0.01
-  },
-  {
    "symbol": "USELESS",
    "contract": "USELESS_USDT",
-   "rank": 185,
+   "rank": 184,
    "max_lev": 50,
    "mmr": 0.01
   },
   {
    "symbol": "XPL",
    "contract": "XPL_USDT",
-   "rank": 187,
+   "rank": 186,
    "max_lev": 100,
    "mmr": 0.005
   },
@@ -676,7 +676,7 @@
   {
    "symbol": "IOTA",
    "contract": "IOTA_USDT",
-   "rank": 197,
+   "rank": 198,
    "max_lev": 125,
    "mmr": 0.004
   },
@@ -726,8 +726,9 @@
   "BTT",
   "FIL",
   "KCS",
-  "APEPE",
+  "KAU",
   "FLR",
+  "APEPE",
   "DRV",
   "ADI",
   "OUSG",
