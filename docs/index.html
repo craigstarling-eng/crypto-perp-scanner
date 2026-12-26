@@ -146,6 +146,7 @@ async function load(){
   for (const tf of ["1D","4H","1H"]) { try { D.state[tf] = await getJSON(`data/state_${tf}.json`); } catch(e){} }
   try { D.bt = await getJSON("data/backtest.json"); } catch(e){}
   try { D.filt = await getJSON("data/filters.json"); } catch(e){}
+  try { D.combo = await getJSON("data/combos.json"); } catch(e){}
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
@@ -161,6 +162,7 @@ function card(p, i){
   const agree = (p.agree||[]).map(t=>`<span class="tag good">Also on ${t}</span>`).join("");
   const fl = p.filters, fchips = fl? `<div class="tags">${[["OI", fl.oi_chg!=null? `OI ${fl.oi_chg>0?"+":""}${fl.oi_chg.toFixed(1)}% 3d`:"OI n/a"],
       ["Funding", fl.funding!=null? `Funding ${(fl.funding*100).toFixed(3)}%`:"Funding n/a"],["F&G", fl.fg!=null? `Fear & Greed ${fl.fg}`:"F&G n/a"]]
+      .concat(Object.keys(fl.checks).filter(k=>!["OI","Funding","F&G"].includes(k)).map(k=>[k,k]))
       .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
   const filtered = fl && !fl.pass;
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${p.bt>0?"+":""}${p.bt.toFixed(2)}R avg</span>`;
@@ -245,6 +247,10 @@ function renderStats(){
   if(D.filt){ h += `<div class="card stat"><h3>Extra filters on 1D</h3><div style="font-size:12px;color:var(--mut)">Each filter compared with the plain signals over the same dates. Kept: ${D.filt.keepers.join(", ")||"none"}.</div>
       <table><tr><th>Filter</th><th>From</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
       ${D.filt.rows.map(r=>`<tr style="${r.filter.startsWith("  ")?"color:var(--mut)":""}"><td>${r.filter.trim().replace("baseline, same dates as below","↳ plain signals, same dates")}</td><td>${(r.period||"").slice(0,7)}</td><td>${r.trades??""}</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR==null?"":(r.avgR>0?"+":"")+r.avgR}</td><td>${r.maxDD_R==null?"":r.maxDD_R+"R"}</td></tr>`).join("")}</table></div>`; }
+  if(D.combo){ for(const coh of ["top30","31-100"]){ const rs = D.combo.rows.filter(r=>r.coins===coh); if(!rs.length) continue;
+    h += `<div class="card stat"><h3>Indicator filters, ${coh==="top30"?"top 30":"coins 31 to 100"}</h3><div style="font-size:12px;color:var(--mut)">Last year only (held back from testing, since ${D.combo.cut}).</div>
+      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th></tr>
+      ${rs.map(r=>`<tr><td>${r.rule}${r["beats plain"]?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td>${r["OOS win%"]??""}%</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]>0?"+":""}${r["OOS avgR"]??""}</td><td>${r["OOS DD"]??""}R</td></tr>`).join("")}</table></div>`; } }
   h += `<div class="note">Caveats: only coins in today's top 30 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
   $("#v-stats").innerHTML = h;
 }

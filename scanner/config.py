@@ -46,3 +46,5 @@ FUNDING_MAX = 0.0001      # skip longs if funding > +0.01% per 8h, shorts if < -
 FG_LONG_MAX = 50          # longs only when Fear & Greed <= 50
 FG_SHORT_MIN = 50         # shorts only when Fear & Greed >= 50
 FILTER_TFS = ["1D"]
+# Technical filters from round 2/3 tests (names from indicators_test.CANDIDATES), applied to FILTER_TFS setups.
+TECH_FILTERS = [x for x in os.getenv("TECH_FILTERS", "").split(",") if x]

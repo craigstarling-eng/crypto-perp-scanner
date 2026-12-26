@@ -13,6 +13,7 @@ import requests
 
 from scanner import config as C
 from scanner.data import klines, universe
+from indicators_test import CANDIDATES
 from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
 from scanner.signals import compute, trade_plan
@@ -52,6 +53,9 @@ def filter_line(fl):
         bits.append(f"funding {fl['funding']*100:.3f}% {'✓' if fl['checks']['Funding'] else '✗'}")
     if fl["fg"] is not None:
         bits.append(f"Fear & Greed {fl['fg']} {'✓' if fl['checks']['F&G'] else '✗'}")
+    for k, v in fl["checks"].items():
+        if k not in ("OI", "Funding", "F&G"):
+            bits.append(f"{k} {'✓' if v else '✗'}")
     return "Filters: " + ", ".join(bits) if bits else ""
 
 
@@ -175,7 +179,15 @@ def main():
                     continue
                 p = trade_plan(last, side, c["mmr"], c["max_lev"])
                 if C.FILTERS_ON and tf in C.FILTER_TFS:
-                    p["filters"] = filter_check(c["symbol"], c["contract"], side, fg_now)
+                    fl = filter_check(c["symbol"], c["contract"], side, fg_now)
+                    for name in C.TECH_FILTERS:
+                        ls, ss = CANDIDATES[name](df)
+                        ok = bool((ls if side == "LONG" else ss).fillna(False).iloc[-1])
+                        fl["checks"][name] = ok
+                        if not ok:
+                            fl["fails"].append(name)
+                    fl["pass"] = not fl["fails"]
+                    p["filters"] = fl
                 agree = []
                 for other in C.TIMEFRAMES:
                     if other == tf:
