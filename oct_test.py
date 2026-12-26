@@ -123,8 +123,8 @@ def main():
             curve.append(bal)
         for tr in open_:
             bal += tr["stake"] * tr["R"]
-        wins = sum(t["R"] > 0.05 for t in taken)
-        losses = sum(t["R"] < -0.05 for t in taken)
+        wins = int(sum(t["R"] > 0.05 for t in taken))
+        losses = int(sum(t["R"] < -0.05 for t in taken))
         peak, dd, b = 1000.0, 0.0, 1000.0
         for v in curve + [bal]:
             peak = max(peak, v); dd = min(dd, v / peak - 1)
@@ -134,8 +134,8 @@ def main():
                                   "still_open": sum(not t["closed"] for t in taken),
                                   "trades_list": [{k: t[k] for k in ("symbol", "side", "entry_day", "exit_day", "exit", "R", "closed")} | {"usd": round(t["stake"] * t["R"], 2)} for t in taken]}
     OUT.mkdir(exist_ok=True)
-    (OUT / "oct2026.json").write_text(json.dumps(out, indent=1))
-    print(json.dumps({k: {x: y for x, y in v.items() if x != "trades_list"} for k, v in out["runs"].items()}, indent=1))
+    (OUT / "oct2026.json").write_text(json.dumps(out, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    print(json.dumps({k: {x: y for x, y in v.items() if x != "trades_list"} for k, v in out["runs"].items()}, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     for t in out["runs"]["1%"]["trades_list"]:
         print(t)
 
