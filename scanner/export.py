@@ -12,7 +12,7 @@ from .signals import NAMES
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "data"
-APP_URL = os.getenv("APP_URL", "https://craigstarling-eng.github.io/crypto-perp-scanner/")
+APP_URL = os.getenv("APP_URL", "https://claude.ai/artifact/353U79UrRAbZ7veaJJZkRQ")
 
 
 def _num(x):
@@ -81,11 +81,18 @@ def send_ntfy(found, tfs):
         if mine:
             top = mine[:5]
             title = f"{len(mine)} {tf} perp setup{'s' if len(mine) > 1 else ''}"
-            lines = [f"{i}. {x['p']['side']} {x['sym']} {x['p']['count']}/5 · score {x['score']} · up to {x['p']['leverage']}x"
-                     for i, x in enumerate(top, 1)]
+
+            def px(v):
+                return f"{v:,.2f}" if v >= 10 else f"{v:.4f}" if v >= 0.01 else f"{v:.8f}".rstrip("0")
+            blocks = []
+            for i, x in enumerate(top, 1):
+                p = x["p"]
+                blocks.append(f"{i}. {p['side']} {x['sym']} {p['count']}/5 (score {x['score']})\n"
+                              f"Entry {px(p['entry'])} · Stop {px(p['stop'])} ({p['stop_pct']*100:.1f}%)\n"
+                              f"TP1 {px(p['tp1'])} · TP2 {px(p['tp2'])} · up to {p['leverage']}x")
             if len(mine) > 5:
-                lines.append(f"+{len(mine) - 5} more in the app")
-            body = "\n".join(lines)
+                blocks.append(f"+{len(mine) - 5} more in the app")
+            body = "\n\n".join(blocks)
             prio = "high" if any(x["p"]["count"] >= 4 for x in mine) else "default"
             tags = "chart_with_upwards_trend"
         elif tf == "1D":

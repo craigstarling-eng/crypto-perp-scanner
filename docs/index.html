@@ -128,6 +128,8 @@ const UI = {tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D"};
 let D = {setups: null, state: {}, bt: null, filt: null};
 const NAMES = ["RSI","MACD","EMA","BB","VOL"];
 const TV = {"1D":"D","4H":"240","1H":"60"};
+const EMBED = location.hostname.endsWith("github.io");
+const tvLink = (sym,tf) => `https://www.tradingview.com/chart/?symbol=MEXC%3A${sym}USDT.P&interval=${TV[tf]}`;
 
 function fmt(p){ if(p==null) return "–"; if(p>=1000) return "$"+p.toLocaleString(undefined,{maximumFractionDigits:0});
   if(p>=10) return "$"+p.toFixed(2); if(p>=1) return "$"+p.toFixed(3); if(p>=0.01) return "$"+p.toFixed(4);
@@ -176,9 +178,10 @@ function card(p, i){
     <div class="lev"><div><small>Max leverage</small><b> ${p.leverage}x</b></div><div style="text-align:right"><small>Liq ~${fmt(p.liq)}</small><br><small>${money(sz.notional)} position · ${money(sz.margin)} margin</small></div></div>
     ${fchips}<div class="tags">${agree}${trend}${bt}<span class="tag">${syd(p.time)}</span></div>
     <div class="more">
-      <iframe class="chart" loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
+      ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
+      <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
       <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). Take half off at TP1 and move the stop to entry, let the rest run to TP2. Skip it if price has already run past TP1.</div>
-      <div class="row"><button class="btn" data-copy="${i}">Copy plan</button><button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button></div>
+      <div class="row"><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
     </div></div>`;
 }
 
@@ -249,6 +252,7 @@ function renderStats(){
 function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); }
 
 function openChart(sym, tf){
+  if(!EMBED){ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">${sym} ${tf}</b><div class="row"><a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">Open chart in TradingView</a></div>`; $("#sheet").classList.add("show"); return; }
   $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><b style="font-size:18px">${sym}</b><span class="pill tf">${tf}</span><span style="font-size:12px;color:var(--mut)">MEXC perp</span></div>
     <iframe class="chart" style="height:420px" src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${sym}USDT.P&interval=${TV[tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&locale=en"></iframe>`;
   $("#sheet").classList.add("show");
@@ -281,7 +285,7 @@ document.addEventListener("click", e => {
     navigator.clipboard.writeText(txt).then(()=>toast("Plan copied")); return; }
   const tv = e.target.closest("[data-tv]"); if(tv){ const [s,f]=tv.dataset.tv.split("|"); openChart(s,f); return; }
   const c = e.target.closest(".card[data-i]"); if(c && !e.target.closest(".more")){ c.classList.toggle("open");
-    const f = c.querySelector("iframe[data-src]"); if(f && !f.src) f.src = f.dataset.src; return; }
+    const f = c.querySelector("iframe[data-src]"); if(f && EMBED && !f.src) f.src = f.dataset.src; return; }
   if(e.target.id==="sheet") $("#sheet").classList.remove("show");
 });
 $("#gear").onclick = openSettings;
