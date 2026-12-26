@@ -35,7 +35,7 @@ main{padding:0 14px}
 .kpi b{display:block;font-size:20px;letter-spacing:-.3px}
 .kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--rad);padding:14px;margin-bottom:12px;position:relative;overflow:hidden}
-.card.long{box-shadow:inset 3px 0 0 var(--g)}.card.short{box-shadow:inset 3px 0 0 var(--r)}
+.card.filt{opacity:.62}.card.long{box-shadow:inset 3px 0 0 var(--g)}.card.short{box-shadow:inset 3px 0 0 var(--r)}
 .top{display:flex;align-items:center;gap:10px}
 .rank{width:30px;height:30px;border-radius:9px;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--mut)}
 .rank.r1{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1200}
@@ -125,7 +125,7 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 const $ = s => document.querySelector(s);
 const S = JSON.parse(localStorage.getItem("ps_settings") || '{"acct":1000,"risk":1}');
 const UI = {tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D"};
-let D = {setups: null, state: {}, bt: null};
+let D = {setups: null, state: {}, bt: null, filt: null};
 const NAMES = ["RSI","MACD","EMA","BB","VOL"];
 const TV = {"1D":"D","4H":"240","1H":"60"};
 
@@ -143,6 +143,7 @@ async function load(){
   try { D.setups = await getJSON("data/setups.json"); } catch(e){ D.setups = null; }
   for (const tf of ["1D","4H","1H"]) { try { D.state[tf] = await getJSON(`data/state_${tf}.json`); } catch(e){} }
   try { D.bt = await getJSON("data/backtest.json"); } catch(e){}
+  try { D.filt = await getJSON("data/filters.json"); } catch(e){}
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
@@ -156,10 +157,14 @@ function card(p, i){
   const pct = x => ((x/p.entry-1)*100).toFixed(1)+"%";
   const trend = p.above_200==null? "" : (p.above_200===L? '<span class="tag good">With 200 EMA trend</span>' : '<span class="tag bad">Against 200 EMA trend</span>');
   const agree = (p.agree||[]).map(t=>`<span class="tag good">Also on ${t}</span>`).join("");
+  const fl = p.filters, fchips = fl? `<div class="tags">${[["OI", fl.oi_chg!=null? `OI ${fl.oi_chg>0?"+":""}${fl.oi_chg.toFixed(1)}% 3d`:"OI n/a"],
+      ["Funding", fl.funding!=null? `Funding ${(fl.funding*100).toFixed(3)}%`:"Funding n/a"],["F&G", fl.fg!=null? `Fear & Greed ${fl.fg}`:"F&G n/a"]]
+      .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
+  const filtered = fl && !fl.pass;
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${p.bt>0?"+":""}${p.bt.toFixed(2)}R avg</span>`;
-  return `<div class="card ${L?"long":"short"}" data-i="${i}">
+  return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}">
     <div class="top"><div class="rank ${i===0?"r1":""}">${i+1}</div>
-      <div><div class="coin">${p.sym}</div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span></div></div>
+      <div><div class="coin">${p.sym}</div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}</div></div>
       <div class="score"><b>${p.score}</b><span>score</span></div></div>
     <div class="inds">${NAMES.map(n=>`<span class="ind ${p.fired.includes(n)?"on "+cls:""}">${n}</span>`).join("")}</div>
     <div class="grid">
@@ -169,7 +174,7 @@ function card(p, i){
       <div class="cell tp"><span>TP2 · 3R</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>
     </div>
     <div class="lev"><div><small>Max leverage</small><b> ${p.leverage}x</b></div><div style="text-align:right"><small>Liq ~${fmt(p.liq)}</small><br><small>${money(sz.notional)} position · ${money(sz.margin)} margin</small></div></div>
-    <div class="tags">${agree}${trend}${bt}<span class="tag">${syd(p.time)}</span></div>
+    ${fchips}<div class="tags">${agree}${trend}${bt}<span class="tag">${syd(p.time)}</span></div>
     <div class="more">
       <iframe class="chart" loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
       <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). Take half off at TP1 and move the stop to entry, let the rest run to TP2. Skip it if price has already run past TP1.</div>
@@ -234,6 +239,9 @@ function renderStats(){
     h += `<div class="card stat"><h3>${tf} <span class="verdict ${v[0]}">${v[1]}</span></h3><div style="font-size:12px;color:var(--mut)">${t.coins} coins since ${t.from}</div>
       <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>PF</th><th>Max DD</th></tr>
       ${rows.map(r=>`<tr><td>${r.rule.replace(" only","")}</td><td>${r.trades}</td><td>${r["win%"]}%</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR>0?"+":""}${r.avgR}</td><td>${r.PF??"–"}</td><td>${r.maxDD_R}R</td></tr>`).join("")}</table></div>`; }
+  if(D.filt){ h += `<div class="card stat"><h3>Extra filters on 1D</h3><div style="font-size:12px;color:var(--mut)">Each filter compared with the plain signals over the same dates. Kept: ${D.filt.keepers.join(", ")||"none"}.</div>
+      <table><tr><th>Filter</th><th>From</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
+      ${D.filt.rows.map(r=>`<tr style="${r.filter.startsWith("  ")?"color:var(--mut)":""}"><td>${r.filter.trim().replace("baseline, same dates as below","↳ plain signals, same dates")}</td><td>${(r.period||"").slice(0,7)}</td><td>${r.trades??""}</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR==null?"":(r.avgR>0?"+":"")+r.avgR}</td><td>${r.maxDD_R==null?"":r.maxDD_R+"R"}</td></tr>`).join("")}</table></div>`; }
   h += `<div class="note">Caveats: only coins in today's top 30 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
   $("#v-stats").innerHTML = h;
 }

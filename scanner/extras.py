@@ -58,3 +58,35 @@ def open_interest_history(symbol: str, max_pages: int = 15) -> pd.Series:
     if not rows:
         return pd.Series(dtype=float)
     return pd.Series(dict(rows)).sort_index()
+
+
+def filter_check(sym, contract, side, fg_now, oi_cache={}):
+    """Live check of the three keeper filters. Missing data counts as unknown, not a fail."""
+    from . import config as C
+    out = {"oi_chg": None, "funding": None, "fg": fg_now, "fails": [], "unknown": []}
+    try:
+        if sym not in oi_cache:
+            oi_cache[sym] = open_interest_history(sym, max_pages=1)
+        oi = oi_cache[sym]
+        if len(oi) >= 4:
+            out["oi_chg"] = round((oi.iloc[-1] / oi.iloc[-4] - 1) * 100, 2)
+    except Exception as e:
+        print("oi fail", sym, e)
+    try:
+        out["funding"] = funding_now(contract)
+    except Exception as e:
+        print("funding fail", sym, e)
+    L = side == "LONG"
+    checks = {
+        "OI": None if out["oi_chg"] is None else out["oi_chg"] > C.OI_MIN_CHG,
+        "Funding": None if out["funding"] is None else (out["funding"] <= C.FUNDING_MAX if L else out["funding"] >= -C.FUNDING_MAX),
+        "F&G": None if fg_now is None else (fg_now <= C.FG_LONG_MAX if L else fg_now >= C.FG_SHORT_MIN),
+    }
+    for k, v in checks.items():
+        if v is None:
+            out["unknown"].append(k)
+        elif not v:
+            out["fails"].append(k)
+    out["checks"] = checks
+    out["pass"] = not out["fails"]
+    return out

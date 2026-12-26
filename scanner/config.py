@@ -38,3 +38,11 @@ EXCLUDE_SYMBOLS = {
     "TBTC", "FBTC", "OSETH", "LSETH", "SAVAX", "STHYPE", "KHYPE", "WHYPE", "USDT0", "SYRUPUSDC",
 }
 EXCLUDE_CATEGORIES = ["stablecoins", "wrapped-tokens", "liquid-staking-tokens", "tokenized-gold"]
+
+# Extra filters that tested better on 1D (see backtest/filters.md). Applied to 1D setups only.
+FILTERS_ON = os.getenv("FILTERS_ON", "1") == "1"
+OI_MIN_CHG = 0.0          # open interest must have risen over the last 3 days (%)
+FUNDING_MAX = 0.0001      # skip longs if funding > +0.01% per 8h, shorts if < -0.01%
+FG_LONG_MAX = 50          # longs only when Fear & Greed <= 50
+FG_SHORT_MIN = 50         # shorts only when Fear & Greed >= 50
+FILTER_TFS = ["1D"]

@@ -89,7 +89,7 @@ def send_ntfy(found, tfs):
             prio = "high" if any(x["p"]["count"] >= 4 for x in mine) else "default"
             tags = "chart_with_upwards_trend"
         elif tf == "1D":
-            title, body, prio, tags = "Daily close scanned", "No 3-of-5 setups on the daily today.", "low", "zzz"
+            title, body, prio, tags = "Daily close scanned", "No daily setups passed today. Check the app for any that were filtered out.", "low", "zzz"
         else:
             continue
         try:

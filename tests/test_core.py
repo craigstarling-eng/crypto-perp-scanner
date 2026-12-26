@@ -96,3 +96,16 @@ def test_score_orders_sensibly():
     st = {"1D|LONG|3": {"n": 50, "avgR": 0.25}}
     s3bt, bt = scan.score(base, "1D", [], True, st)
     assert bt == 0.25 and s3bt == s3 + 5
+
+
+def test_filter_check_and_line(monkeypatch):
+    import pandas as pd
+    import scan
+    from scanner import extras
+    monkeypatch.setattr(extras, "open_interest_history", lambda s, max_pages=1: pd.Series([100, 101, 102, 110.0]))
+    monkeypatch.setattr(extras, "funding_now", lambda c: 0.00005)
+    f = extras.filter_check("SOL", "SOL_USDT", "LONG", 40, {})
+    assert f["pass"] and f["oi_chg"] == 10.0 and not f["unknown"]
+    f2 = extras.filter_check("SOL", "SOL_USDT", "LONG", 80, {})
+    assert not f2["pass"] and f2["fails"] == ["F&G"]
+    assert "Fear & Greed 80 ✗" in scan.filter_line(f2)

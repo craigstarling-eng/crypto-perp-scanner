@@ -13,6 +13,7 @@ import requests
 
 from scanner import config as C
 from scanner.data import klines, universe
+from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
 from scanner.signals import compute, trade_plan
 
@@ -41,6 +42,19 @@ def due_timeframes(now: datetime):
     return tfs
 
 
+def filter_line(fl):
+    if not fl:
+        return ""
+    bits = []
+    if fl["oi_chg"] is not None:
+        bits.append(f"OI {fl['oi_chg']:+.1f}% (3d) {'✓' if fl['checks']['OI'] else '✗'}")
+    if fl["funding"] is not None:
+        bits.append(f"funding {fl['funding']*100:.3f}% {'✓' if fl['checks']['Funding'] else '✗'}")
+    if fl["fg"] is not None:
+        bits.append(f"Fear & Greed {fl['fg']} {'✓' if fl['checks']['F&G'] else '✗'}")
+    return "Filters: " + ", ".join(bits) if bits else ""
+
+
 def alert_text(sym, tf, p, agree, btc_note):
     dot = "🟢" if p["side"] == "LONG" else "🔴"
     lines = [
@@ -63,6 +77,8 @@ def alert_text(sym, tf, p, agree, btc_note):
         notes.append(btc_note)
     if notes:
         lines.append(". ".join(notes) + ".")
+    if p.get("filters"):
+        lines.append(filter_line(p["filters"]))
     lines.append("Plan: half off at TP1, stop to entry, rest at TP2.")
     return "\n".join(lines)
 
@@ -77,6 +93,9 @@ def score(p, tf, agree, btc_up, stats):
     +5 with the 200 EMA trend, +5 with BTC's direction, and the backtest's average R
     for this timeframe/side/count x 20 (capped at +/-10). Needs 20+ past trades to count."""
     pts = 10 * p["count"] + 10 * len(agree)
+    fl = p.get("filters")
+    if fl:
+        pts += 15 if fl["pass"] and not fl["unknown"] else -5 * len(fl["fails"])
     if p["above_200"] is not None and p["above_200"] == (p["side"] == "LONG"):
         pts += 5
     if btc_up is not None and btc_up == (p["side"] == "LONG"):
@@ -131,6 +150,12 @@ def main():
 
     btc = next((c for c in coins if c["symbol"] == "BTC"), None)
     stats = load_stats()
+    fg_now = None
+    if C.FILTERS_ON:
+        try:
+            fg_now = int(fear_greed().iloc[-1])
+        except Exception as e:
+            print("fear greed fail", e)
     found, rows = [], []
     for tf in [t for t in tfs if t in C.ALERT_TFS]:
         btc_note, btc_up = "", None
@@ -149,6 +174,8 @@ def main():
                 if not bool(last[col]):
                     continue
                 p = trade_plan(last, side, c["mmr"], c["max_lev"])
+                if C.FILTERS_ON and tf in C.FILTER_TFS:
+                    p["filters"] = filter_check(c["symbol"], c["contract"], side, fg_now)
                 agree = []
                 for other in C.TIMEFRAMES:
                     if other == tf:
@@ -202,7 +229,8 @@ def main():
     write_setups(found, now, tfs, OUT / "history.csv", stats)
 
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).
-    send_ntfy(found, tfs)
+    # 1D setups that fail a tested filter still show in the app but don't push.
+    send_ntfy([x for x in found if not (x["p"].get("filters") and not x["p"]["filters"]["pass"])], tfs)
     tg = [x for x in top if x["tf"] in C.TELEGRAM_TFS]
     if C.TELEGRAM_ON and (tg or "1D" in tfs):
         tg_alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(tg, 1)]
