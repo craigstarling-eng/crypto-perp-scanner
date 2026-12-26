@@ -9,6 +9,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
 import requests
 
 from scanner import config as C
@@ -87,6 +88,9 @@ def alert_text(sym, tf, p, agree, btc_note):
         lines.append(". ".join(notes) + ".")
     if p.get("filters"):
         lines.append(filter_line(p["filters"]))
+    if p.get("unlock"):
+        u = p["unlock"]
+        lines.append(f"Heads up: {u['pct14']:.1f}% more supply unlocks in the next 14 days" + (f" (biggest on {u['big_day']})." if u.get("big_day") else "."))
     if p.get("structure"):
         lines.append("A-setup: market structure agrees (" + ("higher highs and higher lows)." if p["side"] == "LONG" else "lower highs and lower lows)."))
     if p.get("magnet"):
@@ -94,6 +98,39 @@ def alert_text(sym, tf, p, agree, btc_note):
     lines.append("Plan: hard stop as above, close when Supertrend flips. No fixed target." if p.get("exit") == "supertrend"
                  else "Plan: stop to entry at 1R, half off at TP1, rest at TP2.")
     return "\n".join(lines)
+
+
+def refresh_unlocks(coins, force=False):
+    """Next-14-day unlocks per coin, refreshed once a day into docs/data/unlocks.json."""
+    f = ROOT / "docs" / "data" / "unlocks.json"
+    old = json.loads(f.read_text()) if f.exists() else {}
+    if old and not force and time.time() - old.get("_ts", 0) < 26 * 3600:
+        return old
+    try:
+        from scanner.unlocks import ahead_pct, schedule, slug_map
+        slugs = slug_map()
+        out = {"_ts": time.time()}
+        today = pd.Timestamp.utcnow().normalize()
+        for c in coins:
+            slug = slugs.get(c.get("cg_id", ""))
+            if not slug:
+                continue
+            try:
+                pct, big_day, big_pct = ahead_pct(schedule(slug), today)
+            except Exception as e:
+                print("unlock warn", c["symbol"], e)
+                continue
+            if pct is not None:
+                out[c["symbol"]] = {"pct14": round(pct, 2), "big_day": big_day.strftime("%Y-%m-%d") if big_day is not None else None,
+                                    "big_pct": round(big_pct, 2) if big_pct is not None else None}
+            time.sleep(0.2)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(out, separators=(",", ":")))
+        print(f"unlocks: {len(out) - 1} coins with schedules")
+        return out
+    except Exception as e:
+        print("unlock refresh failed", e)
+        return old
 
 
 def load_stats():
@@ -167,6 +204,7 @@ def main():
 
     btc = next((c for c in coins if c["symbol"] == "BTC"), None)
     stats = load_stats()
+    unlocks = refresh_unlocks(coins, force="1D" in tfs)
     fg_now = None
     if C.FILTERS_ON:
         try:
@@ -192,6 +230,9 @@ def main():
                     continue
                 p = trade_plan(last, side, c["mmr"], c["max_lev"])
                 p["exit"] = C.EXIT_MODE.get(tf, "targets")
+                u = unlocks.get(c["symbol"])
+                if u and (u.get("pct14") or 0) >= C.UNLOCK_WARN_PCT:
+                    p["unlock"] = u
                 if C.FILTERS_ON and tf in C.FILTER_TFS:
                     fl = filter_check(c["symbol"], c["contract"], side, fg_now)
                     agree_n = 0
