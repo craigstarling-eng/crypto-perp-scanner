@@ -142,6 +142,8 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
                 exits.append(t)
         else:
             t.update(resolve(df, t0, step, t["side"], t["stop"], t["tp1"], t["tp2"]))
+        if t["status"] == "waiting" and t0 + step <= datetime.now(timezone.utc).timestamp():
+            _fill_from_forming(t, contract, t0 + step)
     book["exits_sent"] = book.get("exits_sent", [])
     fresh = [t for t in exits if _key(t) not in book["exits_sent"]]
     if fresh:
@@ -170,6 +172,28 @@ def _push_exits(trades):
                                    "Tags": "rotating_light", "Click": APP_URL})
         except requests.RequestException as e:
             print("exit push error", e)
+
+
+def _fill_from_forming(t, contract, entry_time):
+    """The entry candle has opened but not closed yet: the trade is in at its open price.
+    Shows it as open with the live result; the stop and exit get checked once that candle closes."""
+    try:
+        from .data import klines
+        live = klines(contract, t["tf"], bars=3, closed_only=False)
+    except Exception as e:
+        print("forming candle fetch failed", t["symbol"], e)
+        return
+    row = live[live["time"] == entry_time]
+    if row.empty:
+        return
+    e, last = float(row["open"].iloc[0]), float(live["close"].iloc[-1])
+    s = 1 if t["side"] == "LONG" else -1
+    risk = s * (e - t["stop"])
+    if risk <= 0:
+        t.update({"status": "skipped", "note": "opened past the stop", "entry": e})
+        return
+    t.update({"status": "open", "entry": e, "last": last, "bars": 0,
+              "R_now": round(s * (last - e) / risk - C.FEE_ROUND_TRIP * e / risk, 2)})
 
 
 def _enforce_max_open(trades):
