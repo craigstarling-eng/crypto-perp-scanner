@@ -415,7 +415,7 @@ function liveCard(tf){
       <div><div style="font-size:11px;color:var(--mut)">Worst drop</div><b class="dn">${(r.dd*100).toFixed(1)}%</b><div style="font-size:11px;color:var(--dim)">biggest fall from a high point</div></div>
     </div>
     <div style="font-size:12px;color:var(--mut)">Average trade: ${P(r.avg)} of your account.${r.n && r.wins/r.n<0.45?" Fewer than half the trades win, so the winners have to be bigger than the losers.":""}</div>
-    <details style="margin-top:8px"><summary style="font-size:13px;cursor:pointer">Month by month (last ${last.length})</summary>
+    <details style="margin-top:8px"><summary style="font-size:13px;cursor:pointer">Month by month (last ${last.length}), counted in the month each trade closed</summary>
     <table><tr><th>Month</th><th>Trades</th><th>Profit</th><th>% of balance</th></tr>
     ${last.map(k=>{ const M=r.months[k]; return `<tr><td>${k}</td><td>${M.n}</td><td class="${M.usd>=0?"up":"dn"}">${sgn(M.usd)}</td><td class="${M.usd>=0?"up":"dn"}">${(M.usd>=0?"+":"")+(100*M.usd/M.start).toFixed(1)}%</td></tr>`; }).join("")}</table></details></div>`;
 }
