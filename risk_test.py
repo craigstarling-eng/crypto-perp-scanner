@@ -153,11 +153,11 @@ def main():
         open_ = []
         keep = []
         for _, r in x.iterrows():
-            open_ = [(d, sd) for d, sd in open_ if (r.dt - d).days < hold_days]
-            if sum(sd == r.side for _, sd in open_) >= cap:
+            open_ = [(d, sd) for d, sd in open_ if (r["dt"] - d).days < hold_days]
+            if sum(sd == r["side"] for _, sd in open_) >= cap:
                 keep.append(False)
                 continue
-            open_.append((r.dt, r.side))
+            open_.append((r["dt"], r["side"]))
             keep.append(True)
         return x[keep]
     cap_keep = []
