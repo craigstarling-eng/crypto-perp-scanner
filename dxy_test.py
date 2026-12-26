@@ -135,7 +135,7 @@ def main():
                 s_, a_ = asof(sma, d), asof(dxy, d)
                 sig.append({"s": c["symbol"], "t": int(df.time.iloc[i]) + 86400, "x_be1_half2_st": int(df.time.iloc[j]) + 86400,
                             COL: g - FEE * e / risk,
-                            "ok": None if not np.isfinite(s_) else ((a_ < s_) == (side == "LONG"))})
+                            "ok": None if not np.isfinite(s_) else bool((a_ < s_) == (side == "LONG"))})
     sig.sort(key=lambda r: r["t"])
     for name, rows in (("BTC", [r for r in sig if r["s"] == "BTC"]), ("top 100", sig)):
         IS, OOS = [t for t in rows if t["t"] < cut], [t for t in rows if t["t"] >= cut]
