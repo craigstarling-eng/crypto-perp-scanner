@@ -1,0 +1,252 @@
+{
+ "window": "2026-10-01 to 2026-10-31 (signal days)",
+ "signals": 7,
+ "runs": {
+  "1%": {
+   "trades": 7,
+   "wins": 4,
+   "losses": 3,
+   "skipped_max_open": 0,
+   "end_balance": 1093.33,
+   "profit": 93.33,
+   "worst_drop_pct": -2.1,
+   "still_open": 2,
+   "trades_list": [
+    {
+     "symbol": "STABLE",
+     "side": "SHORT",
+     "entry_day": "2026-10-14",
+     "exit_day": "2026-11-04",
+     "exit": "stop",
+     "R": -1.011,
+     "closed": true,
+     "usd": -10.11
+    },
+    {
+     "symbol": "Q",
+     "side": "LONG",
+     "entry_day": "2026-10-27",
+     "exit_day": "2026-10-27",
+     "exit": "stop",
+     "R": -1.004,
+     "closed": true,
+     "usd": -10.04
+    },
+    {
+     "symbol": "BNB",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-25",
+     "exit": "still open",
+     "R": 6.236,
+     "closed": false,
+     "usd": 61.73
+    },
+    {
+     "symbol": "ENA",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-19",
+     "exit": "Supertrend flip",
+     "R": 1.253,
+     "closed": true,
+     "usd": 12.4
+    },
+    {
+     "symbol": "ASTER",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-10-30",
+     "exit": "Supertrend flip",
+     "R": 0.063,
+     "closed": true,
+     "usd": 0.62
+    },
+    {
+     "symbol": "PENGU",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-25",
+     "exit": "still open",
+     "R": 4.05,
+     "closed": false,
+     "usd": 40.09
+    },
+    {
+     "symbol": "ZRO",
+     "side": "LONG",
+     "entry_day": "2026-11-01",
+     "exit_day": "2026-11-01",
+     "exit": "Supertrend flip",
+     "R": -0.139,
+     "closed": true,
+     "usd": -1.38
+    }
+   ]
+  },
+  "2%": {
+   "trades": 7,
+   "wins": 4,
+   "losses": 3,
+   "skipped_max_open": 0,
+   "end_balance": 1184.35,
+   "profit": 184.35,
+   "worst_drop_pct": -4.2,
+   "still_open": 2,
+   "trades_list": [
+    {
+     "symbol": "STABLE",
+     "side": "SHORT",
+     "entry_day": "2026-10-14",
+     "exit_day": "2026-11-04",
+     "exit": "stop",
+     "R": -1.011,
+     "closed": true,
+     "usd": -20.22
+    },
+    {
+     "symbol": "Q",
+     "side": "LONG",
+     "entry_day": "2026-10-27",
+     "exit_day": "2026-10-27",
+     "exit": "stop",
+     "R": -1.004,
+     "closed": true,
+     "usd": -20.08
+    },
+    {
+     "symbol": "BNB",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-25",
+     "exit": "still open",
+     "R": 6.236,
+     "closed": false,
+     "usd": 122.22
+    },
+    {
+     "symbol": "ENA",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-19",
+     "exit": "Supertrend flip",
+     "R": 1.253,
+     "closed": true,
+     "usd": 24.56
+    },
+    {
+     "symbol": "ASTER",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-10-30",
+     "exit": "Supertrend flip",
+     "R": 0.063,
+     "closed": true,
+     "usd": 1.23
+    },
+    {
+     "symbol": "PENGU",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-25",
+     "exit": "still open",
+     "R": 4.05,
+     "closed": false,
+     "usd": 79.37
+    },
+    {
+     "symbol": "ZRO",
+     "side": "LONG",
+     "entry_day": "2026-11-01",
+     "exit_day": "2026-11-01",
+     "exit": "Supertrend flip",
+     "R": -0.139,
+     "closed": true,
+     "usd": -2.73
+    }
+   ]
+  },
+  "5%": {
+   "trades": 7,
+   "wins": 4,
+   "losses": 3,
+   "skipped_max_open": 0,
+   "end_balance": 1443.61,
+   "profit": 443.61,
+   "worst_drop_pct": -10.4,
+   "still_open": 2,
+   "trades_list": [
+    {
+     "symbol": "STABLE",
+     "side": "SHORT",
+     "entry_day": "2026-10-14",
+     "exit_day": "2026-11-04",
+     "exit": "stop",
+     "R": -1.011,
+     "closed": true,
+     "usd": -50.55
+    },
+    {
+     "symbol": "Q",
+     "side": "LONG",
+     "entry_day": "2026-10-27",
+     "exit_day": "2026-10-27",
+     "exit": "stop",
+     "R": -1.004,
+     "closed": true,
+     "usd": -50.2
+    },
+    {
+     "symbol": "BNB",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-25",
+     "exit": "still open",
+     "R": 6.236,
+     "closed": false,
+     "usd": 296.15
+    },
+    {
+     "symbol": "ENA",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-19",
+     "exit": "Supertrend flip",
+     "R": 1.253,
+     "closed": true,
+     "usd": 59.5
+    },
+    {
+     "symbol": "ASTER",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-10-30",
+     "exit": "Supertrend flip",
+     "R": 0.063,
+     "closed": true,
+     "usd": 2.99
+    },
+    {
+     "symbol": "PENGU",
+     "side": "SHORT",
+     "entry_day": "2026-10-30",
+     "exit_day": "2026-12-25",
+     "exit": "still open",
+     "R": 4.05,
+     "closed": false,
+     "usd": 192.33
+    },
+    {
+     "symbol": "ZRO",
+     "side": "LONG",
+     "entry_day": "2026-11-01",
+     "exit_day": "2026-11-01",
+     "exit": "Supertrend flip",
+     "R": -0.139,
+     "closed": true,
+     "usd": -6.62
+    }
+   ]
+  }
+ }
+}

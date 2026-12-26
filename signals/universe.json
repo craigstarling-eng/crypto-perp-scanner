@@ -1,5 +1,5 @@
 {
- "ts": 1798268964.5108297,
+ "ts": 1798271330.7853992,
  "coins": [
   {
    "symbol": "BTC",
@@ -94,7 +94,7 @@
   {
    "symbol": "ADA",
    "contract": "ADA_USDT",
-   "rank": 18,
+   "rank": 19,
    "cg_id": "cardano",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -166,7 +166,7 @@
   {
    "symbol": "SUI",
    "contract": "SUI_USDT",
-   "rank": 34,
+   "rank": 35,
    "cg_id": "sui",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -407,22 +407,22 @@
    "csize": 10.0
   },
   {
-   "symbol": "LIT",
-   "contract": "LIT_USDT",
-   "rank": 80,
-   "cg_id": "lighter",
-   "max_lev": 100,
-   "mmr": 0.005,
-   "csize": 0.1
-  },
-  {
    "symbol": "MNT",
    "contract": "MNT_USDT",
-   "rank": 81,
+   "rank": 80,
    "cg_id": "mantle",
    "max_lev": 100,
    "mmr": 0.005,
    "csize": 10.0
+  },
+  {
+   "symbol": "LIT",
+   "contract": "LIT_USDT",
+   "rank": 81,
+   "cg_id": "lighter",
+   "max_lev": 100,
+   "mmr": 0.005,
+   "csize": 0.1
   },
   {
    "symbol": "PI",
@@ -490,7 +490,7 @@
   {
    "symbol": "INJ",
    "contract": "INJ_USDT",
-   "rank": 96,
+   "rank": 97,
    "cg_id": "injective-protocol",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -535,7 +535,7 @@
   {
    "symbol": "ETHFI",
    "contract": "ETHFI_USDT",
-   "rank": 109,
+   "rank": 111,
    "cg_id": "ether-fi",
    "max_lev": 125,
    "mmr": 0.004,
@@ -625,7 +625,7 @@
   {
    "symbol": "GRASS",
    "contract": "GRASS_USDT",
-   "rank": 134,
+   "rank": 135,
    "cg_id": "grass",
    "max_lev": 100,
    "mmr": 0.004,
@@ -661,7 +661,7 @@
   {
    "symbol": "SEI",
    "contract": "SEI_USDT",
-   "rank": 141,
+   "rank": 142,
    "cg_id": "sei-network",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -697,7 +697,7 @@
   {
    "symbol": "KITE",
    "contract": "KITE_USDT",
-   "rank": 147,
+   "rank": 148,
    "cg_id": "kite-2",
    "max_lev": 50,
    "mmr": 0.005,
@@ -715,7 +715,7 @@
   {
    "symbol": "LDO",
    "contract": "LDO_USDT",
-   "rank": 151,
+   "rank": 152,
    "cg_id": "lido-dao",
    "max_lev": 200,
    "mmr": 0.004,
@@ -749,9 +749,18 @@
    "csize": 1.0
   },
   {
+   "symbol": "RUNE",
+   "contract": "RUNE_USDT",
+   "rank": 163,
+   "cg_id": "thorchain",
+   "max_lev": 125,
+   "mmr": 0.004,
+   "csize": 1.0
+  },
+  {
    "symbol": "FF",
    "contract": "FF_USDT",
-   "rank": 163,
+   "rank": 164,
    "cg_id": "falcon-finance-ff",
    "max_lev": 50,
    "mmr": 0.005,
@@ -760,18 +769,9 @@
   {
    "symbol": "CFX",
    "contract": "CFX_USDT",
-   "rank": 164,
+   "rank": 167,
    "cg_id": "conflux-token",
    "max_lev": 50,
-   "mmr": 0.004,
-   "csize": 1.0
-  },
-  {
-   "symbol": "RUNE",
-   "contract": "RUNE_USDT",
-   "rank": 167,
-   "cg_id": "thorchain",
-   "max_lev": 125,
    "mmr": 0.004,
    "csize": 1.0
   },
@@ -785,22 +785,22 @@
    "csize": 1.0
   },
   {
-   "symbol": "OP",
-   "contract": "OP_USDT",
-   "rank": 172,
-   "cg_id": "optimism",
-   "max_lev": 300,
-   "mmr": 0.0023,
-   "csize": 1.0
-  },
-  {
    "symbol": "FLOKI",
    "contract": "FLOKI_USDT",
-   "rank": 173,
+   "rank": 172,
    "cg_id": "floki",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 100000.0
+  },
+  {
+   "symbol": "OP",
+   "contract": "OP_USDT",
+   "rank": 174,
+   "cg_id": "optimism",
+   "max_lev": 300,
+   "mmr": 0.0023,
+   "csize": 1.0
   },
   {
    "symbol": "JASMY",
@@ -814,7 +814,7 @@
   {
    "symbol": "AR",
    "contract": "AR_USDT",
-   "rank": 181,
+   "rank": 182,
    "cg_id": "arweave",
    "max_lev": 100,
    "mmr": 0.005,
@@ -841,7 +841,7 @@
   {
    "symbol": "XPL",
    "contract": "XPL_USDT",
-   "rank": 186,
+   "rank": 187,
    "cg_id": "plasma",
    "max_lev": 100,
    "mmr": 0.005,
@@ -850,7 +850,7 @@
   {
    "symbol": "Q",
    "contract": "Q_USDT",
-   "rank": 188,
+   "rank": 189,
    "cg_id": "quack-ai",
    "max_lev": 50,
    "mmr": 0.01,
@@ -866,27 +866,27 @@
    "csize": 0.1
   },
   {
-   "symbol": "IOTA",
-   "contract": "IOTA_USDT",
-   "rank": 198,
-   "cg_id": "iota",
-   "max_lev": 125,
-   "mmr": 0.004,
-   "csize": 1.0
-  },
-  {
    "symbol": "DGAI",
    "contract": "DGAI_USDT",
-   "rank": 201,
+   "rank": 198,
    "cg_id": "dgrid-ai",
    "max_lev": 20,
    "mmr": 0.02,
    "csize": 0.1
   },
   {
+   "symbol": "IOTA",
+   "contract": "IOTA_USDT",
+   "rank": 200,
+   "cg_id": "iota",
+   "max_lev": 125,
+   "mmr": 0.004,
+   "csize": 1.0
+  },
+  {
    "symbol": "UB",
    "contract": "UB_USDT",
-   "rank": 200,
+   "rank": 201,
    "cg_id": "unibase",
    "max_lev": 100,
    "mmr": 0.005,
@@ -922,12 +922,12 @@
   "NEXO",
   "EUTBL",
   "HASH",
-  "DASH",
   "BTT",
-  "FIL",
+  "DASH",
   "KCS",
-  "APEPE",
+  "FIL",
   "FLR",
+  "APEPE",
   "DRV",
   "ADI",
   "OUSG",
@@ -953,17 +953,17 @@
   "NVDAX",
   "KAG",
   "VSN",
-  "ZBCN",
   "GEOD",
-  "CARDS",
+  "ZBCN",
   "DCR",
+  "CARDS",
   "PC0000097",
   "MX",
   "CRCLB",
   "GOMINING",
   "SPCXB",
-  "SOON",
   "APYUSD",
+  "SOON",
   "PC0000085",
   "THBILL",
   "PC0000023",
