@@ -1,5 +1,5 @@
 {
- "ts": 1798261628.1106834,
+ "ts": 1798261941.0061584,
  "coins": [
   {
    "symbol": "BTC",
@@ -60,7 +60,7 @@
   {
    "symbol": "DOGE",
    "contract": "DOGE_USDT",
-   "rank": 13,
+   "rank": 14,
    "max_lev": 300,
    "mmr": 0.0023
   },
@@ -170,15 +170,15 @@
    "mmr": 0.004
   },
   {
-   "symbol": "ENA",
-   "contract": "ENA_USDT",
+   "symbol": "QNT",
+   "contract": "QNT_USDT",
    "rank": 44,
    "max_lev": 200,
    "mmr": 0.004
   },
   {
-   "symbol": "QNT",
-   "contract": "QNT_USDT",
+   "symbol": "ENA",
+   "contract": "ENA_USDT",
    "rank": 45,
    "max_lev": 200,
    "mmr": 0.004
@@ -200,7 +200,7 @@
   {
    "symbol": "VVV",
    "contract": "VVV_USDT",
-   "rank": 48,
+   "rank": 49,
    "max_lev": 50,
    "mmr": 0.005
   },
@@ -210,6 +210,244 @@
    "rank": 53,
    "max_lev": 200,
    "mmr": 0.004
+  },
+  {
+   "symbol": "JST",
+   "contract": "JST_USDT",
+   "rank": 54,
+   "max_lev": 50,
+   "mmr": 0.01
+  },
+  {
+   "symbol": "M",
+   "contract": "M_USDT",
+   "rank": 59,
+   "max_lev": 50,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "PIEVERSE",
+   "contract": "PIEVERSE_USDT",
+   "rank": 60,
+   "max_lev": 20,
+   "mmr": 0.01
+  },
+  {
+   "symbol": "MORPHO",
+   "contract": "MORPHO_USDT",
+   "rank": 61,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "ASTER",
+   "contract": "ASTER_USDT",
+   "rank": 63,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "SKY",
+   "contract": "SKY_USDT",
+   "rank": 64,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "WLD",
+   "contract": "WLD_USDT",
+   "rank": 65,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "ALGO",
+   "contract": "ALGO_USDT",
+   "rank": 66,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "DOT",
+   "contract": "DOT_USDT",
+   "rank": 67,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "ICP",
+   "contract": "ICP_USDT",
+   "rank": 69,
+   "max_lev": 50,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "ETC",
+   "contract": "ETC_USDT",
+   "rank": 70,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "ARB",
+   "contract": "ARB_USDT",
+   "rank": 71,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "ONDO",
+   "contract": "ONDO_USDT",
+   "rank": 73,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "KAS",
+   "contract": "KAS_USDT",
+   "rank": 78,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "JUP",
+   "contract": "JUP_USDT",
+   "rank": 79,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "MNT",
+   "contract": "MNT_USDT",
+   "rank": 81,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "LIT",
+   "contract": "LIT_USDT",
+   "rank": 82,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "PI",
+   "contract": "PI_USDT",
+   "rank": 83,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "BTW",
+   "contract": "BTW_USDT",
+   "rank": 84,
+   "max_lev": 20,
+   "mmr": 0.02
+  },
+  {
+   "symbol": "NIGHT",
+   "contract": "NIGHT_USDT",
+   "rank": 85,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "POL",
+   "contract": "POL_USDT",
+   "rank": 87,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "RENDER",
+   "contract": "RENDER_USDT",
+   "rank": 88,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "CAKE",
+   "contract": "CAKE_USDT",
+   "rank": 94,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "ATOM",
+   "contract": "ATOM_USDT",
+   "rank": 95,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "INJ",
+   "contract": "INJ_USDT",
+   "rank": 96,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "STRK",
+   "contract": "STRK_USDT",
+   "rank": 98,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "ZRO",
+   "contract": "ZRO_USDT",
+   "rank": 101,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "VET",
+   "contract": "VET_USDT",
+   "rank": 104,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "RAY",
+   "contract": "RAY_USDT",
+   "rank": 108,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "ETHFI",
+   "contract": "ETHFI_USDT",
+   "rank": 109,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "STX",
+   "contract": "STX_USDT",
+   "rank": 113,
+   "max_lev": 50,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "AERO",
+   "contract": "AERO_USDT",
+   "rank": 115,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "PYTH",
+   "contract": "PYTH_USDT",
+   "rank": 116,
+   "max_lev": 125,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "APT",
+   "contract": "APT_USDT",
+   "rank": 117,
+   "max_lev": 200,
+   "mmr": 0.004
   }
  ],
  "skipped": [
@@ -217,6 +455,29 @@
   "LEO",
   "XMR",
   "WBT",
-  "EURSAFO"
+  "EURSAFO",
+  "HTX",
+  "RAIN",
+  "PUMP",
+  "BGB",
+  "USTB",
+  "GT",
+  "JAAA",
+  "PEARL",
+  "XDC",
+  "\u5e01\u5b89\u4eba\u751f",
+  "BDX",
+  "NEXO",
+  "EUTBL",
+  "HASH",
+  "DASH",
+  "BTT",
+  "FIL",
+  "KCS",
+  "APEPE",
+  "FLR",
+  "DRV",
+  "ADI",
+  "OUSG"
  ]
 }
