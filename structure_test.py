@@ -21,6 +21,9 @@ from scanner.signals import compute
 OUT = Path(__file__).parent / "backtest"
 APP = Path(__file__).parent / "docs" / "data"
 K = 3
+import os
+RANGE_W = float(os.getenv("RANGE_W", "3.5"))      # first run 3.5 ATR / ADX 20 found only 6 trades; rerun looser
+RANGE_ADX = float(os.getenv("RANGE_ADX", "20"))
 
 
 def structure(df):
@@ -82,7 +85,7 @@ def main():
             if not (np.isfinite(hi30[i]) and np.isfinite(a[i]) and np.isfinite(ax[i])):
                 continue
             width = hi30[i] - lo30[i]
-            if width > 3.5 * a[i] or ax[i] >= 20 or i - last_i < 5:
+            if width > RANGE_W * a[i] or ax[i] >= RANGE_ADX or i - last_i < 5:
                 continue
             pos = (cc[i] - lo30[i]) / width
             side = None
@@ -118,7 +121,7 @@ def main():
         rt["exit_time"] = rt["time"]
         a, b = st(rt[rt.dt < cut]), st(rt[rt.dt >= cut])
         ok = a.get("trades", 0) >= 30 and b.get("trades", 0) >= 20 and a["avgR"] > 0.05 and b["avgR"] > 0.05
-        add("Range trading (separate setup, sideways coins)", a, b, "yes" if ok else "")
+        add(f"Range trading (range under {RANGE_W:g} ATR, ADX under {RANGE_ADX:g})", a, b, "yes" if ok else "")
     keep = [r["test"] for r in table if r["keep"] == "yes"]
     md = ["# Market structure and range trading (1D, top 30)", "", f"Held out: signals since {cut:%Y-%m-%d}.",
           "Range trading is judged on its own: it needs a positive average on both periods.", "",
