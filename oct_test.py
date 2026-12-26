@@ -76,6 +76,11 @@ def main():
             fu = funding_history(c["contract"], max_pages=3)
         except Exception:
             fu = pd.Series(dtype=float)
+        def tz(x):
+            if not len(x) or not isinstance(x.index, pd.DatetimeIndex):
+                return pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
+            return x
+        oi, fu = tz(oi), tz(fu)
         for side, i in picks:
             i = int(i)
             day = df.dt.iloc[i].normalize()
