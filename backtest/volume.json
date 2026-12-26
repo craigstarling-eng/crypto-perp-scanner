@@ -1,0 +1,119 @@
+{
+ "cut": "2025-12-26",
+ "rows": [
+  {
+   "test": "Live rule with the safer exit",
+   "first": {
+    "trades": 185,
+    "win%": 36.8,
+    "avg%": 0.444,
+    "end": 1924,
+    "profit": 924,
+    "worst_drop%": -10.8
+   },
+   "held_back": {
+    "trades": 89,
+    "win%": 32.6,
+    "avg%": 0.402,
+    "end": 1358,
+    "profit": 358,
+    "worst_drop%": -7.5
+   }
+  },
+  {
+   "test": "Only when volume is at least 1.5x its 20-day average",
+   "first": {
+    "trades": 169,
+    "win%": 28.4,
+    "avg%": 0.094,
+    "end": 1130,
+    "profit": 130,
+    "worst_drop%": -18.3
+   },
+   "held_back": {
+    "trades": 80,
+    "win%": 32.5,
+    "avg%": 0.461,
+    "end": 1383,
+    "profit": 383,
+    "worst_drop%": -6.7
+   }
+  },
+  {
+   "test": "Only when volume is at least 2x its 20-day average",
+   "first": {
+    "trades": 108,
+    "win%": 32.4,
+    "avg%": 0.285,
+    "end": 1302,
+    "profit": 302,
+    "worst_drop%": -9.9
+   },
+   "held_back": {
+    "trades": 64,
+    "win%": 32.8,
+    "avg%": 0.498,
+    "end": 1329,
+    "profit": 329,
+    "worst_drop%": -4.9
+   }
+  },
+  {
+   "test": "Only when volume is at least 3x its 20-day average",
+   "first": {
+    "trades": 53,
+    "win%": 32.1,
+    "avg%": 0.171,
+    "end": 1087,
+    "profit": 87,
+    "worst_drop%": -8.1
+   },
+   "held_back": {
+    "trades": 48,
+    "win%": 33.3,
+    "avg%": 0.197,
+    "end": 1092,
+    "profit": 92,
+    "worst_drop%": -6.6
+   }
+  },
+  {
+   "test": "Skip when volume is 3x or more",
+   "first": {
+    "trades": 164,
+    "win%": 37.2,
+    "avg%": 0.51,
+    "end": 1962,
+    "profit": 962,
+    "worst_drop%": -9.9
+   },
+   "held_back": {
+    "trades": 78,
+    "win%": 34.6,
+    "avg%": 0.438,
+    "end": 1341,
+    "profit": 341,
+    "worst_drop%": -6.5
+   }
+  },
+  {
+   "test": "Skip when volume is 5x or more",
+   "first": {
+    "trades": 179,
+    "win%": 36.9,
+    "avg%": 0.497,
+    "end": 2034,
+    "profit": 1034,
+    "worst_drop%": -9.9
+   },
+   "held_back": {
+    "trades": 83,
+    "win%": 31.3,
+    "avg%": 0.35,
+    "end": 1282,
+    "profit": 282,
+    "worst_drop%": -5.4
+   }
+  }
+ ]
+}
