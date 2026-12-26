@@ -48,6 +48,24 @@ def supertrend(df, n=10, mult=3.0):
     return t > 0, t < 0
 
 
+def supertrend_line(df, n=10, mult=3.0):
+    """Direction (+1/-1) and the active Supertrend line (where a flip would happen)."""
+    a = atr(df, n).values
+    hl2 = ((df.high + df.low) / 2).values
+    c = df.close.values
+    up, dn = hl2 - mult * a, hl2 + mult * a
+    fu, fd = up.copy(), dn.copy()
+    trend = np.ones(len(df))
+    for i in range(1, len(df)):
+        if np.isnan(a[i]):
+            continue
+        fu[i] = max(up[i], fu[i - 1]) if c[i - 1] > fu[i - 1] else up[i]
+        fd[i] = min(dn[i], fd[i - 1]) if c[i - 1] < fd[i - 1] else dn[i]
+        trend[i] = 1 if c[i] > fd[i - 1] else -1 if c[i] < fu[i - 1] else trend[i - 1]
+    line = np.where(trend > 0, fu, fd)
+    return pd.Series(trend, index=df.index), pd.Series(line, index=df.index)
+
+
 def stoch_rsi(df, n=14, k=3, d=3):
     r = rsi(df.close, n)
     st = (r - r.rolling(n).min()) / (r.rolling(n).max() - r.rolling(n).min()) * 100

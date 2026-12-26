@@ -267,8 +267,6 @@ def main():
                         agree.append(other)
                 note = btc_note if c["symbol"] != "BTC" else ""
                 pts, bt = score(p, tf, agree, btc_up if c["symbol"] != "BTC" else None, stats)
-                if coins.index(c) >= 30:
-                    pts -= 5  # coins ranked 31-100 tested weaker (round 3)
                 found.append({"score": pts, "sym": c["symbol"], "tf": tf, "p": p, "agree": agree,
                               "text": alert_text(c["symbol"], tf, p, agree, note), "bt": bt})
                 rows.append({"time_utc": f"{last['dt']:%Y-%m-%d %H:%M}", "tf": tf, "symbol": c["symbol"],
@@ -351,7 +349,8 @@ def main():
                 extra[(contract, tf)] = None
         return extra[(contract, tf)]
     try:
-        book = paper_update(OUT / "history.csv", paper_frame, {c["symbol"]: c["contract"] for c in coins})
+        book = paper_update(OUT / "history.csv", paper_frame, {c["symbol"]: c["contract"] for c in coins},
+                            {c["symbol"]: c.get("cg_id") for c in coins if c.get("cg_id")})
         print("paper:", book["summary"].get("All"))
     except Exception as e:
         print(f"paper tracker error: {e}")

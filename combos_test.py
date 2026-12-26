@@ -38,12 +38,12 @@ def main():
                                  {n: tuple(x.fillna(False) for x in CANDIDATES[n](df)) for n in KEEP})
     cut = int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp())
     rows, out = [], {}
-    for cohort in ("top30", "31-100"):
+    for cohort in ("top100", "top30", "31-100"):
         base = None
         for vname, need in VARIANTS.items():
             tr = []
             for sym, (coh, df, sim, cand) in data.items():
-                if coh != cohort:
+                if cohort != "top100" and coh != cohort:
                     continue
                 warm = pd.Series(range(len(df)), index=df.index) >= 200
                 L, S = df.fresh_long & warm, df.fresh_short & warm

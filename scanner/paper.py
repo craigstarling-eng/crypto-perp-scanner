@@ -97,7 +97,7 @@ def _done(got, e, risk, reason, t):
             "exit": reason, "closed": datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="minutes")}
 
 
-def update(history_csv: Path, get_frame, symbols_contract: dict):
+def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = None):
     """get_frame(contract, tf) -> candles DataFrame or None."""
     book = json.loads(PAPER.read_text()) if PAPER.exists() else {"trades": {}}
     trades = book["trades"]
@@ -117,6 +117,8 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
         if t["status"] not in ("waiting", "open"):
             continue
         t.setdefault("exit_rule", C.EXIT_MODE.get(t["tf"], "targets"))
+        if cg_ids and t["symbol"] in cg_ids:
+            t["cg_id"] = cg_ids[t["symbol"]]
         contract = symbols_contract.get(t["symbol"], f"{t['symbol']}_USDT")
         df = get_frame(contract, t["tf"])
         if df is None or df.empty:
@@ -131,6 +133,10 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
             up, dn = supertrend(df)
             st_dir = pd.Series(np.where(up, 1, np.where(dn, -1, 0)), index=df.index)
             t.update(resolve_st(df, st_dir, t0, step, t["side"], t["stop"]))
+            if t["status"] == "open":
+                from indicators_test import supertrend_line
+                _, line = supertrend_line(df)
+                t["st_line"] = float(line.iloc[-1])
             if was in ("open", "waiting") and "R" in t and t.get("exit") in ("Supertrend flip", "time stop") and t["passed"]:
                 exits.append(t)
         else:

@@ -18,7 +18,7 @@ from scanner.signals import compute
 
 ROOT = Path(__file__).parent
 APP = ROOT / "docs" / "data"
-REFERENCE = {"plain_1y": 0.214, "live_1y": 0.399}   # round 3 out-of-sample numbers, top 30 (Dec 2026)
+REFERENCE = {"plain_1y": 0.15, "live_1y": 0.28}   # round 3 out-of-sample numbers, whole top 100 (Dec 2026), updated after rerun
 
 
 def main():
@@ -26,7 +26,7 @@ def main():
     now = pd.Timestamp.utcnow()
     cut1y, cut90 = int((now - pd.Timedelta(days=365)).timestamp()), int((now - pd.Timedelta(days=90)).timestamp())
     plain, live, per_filter = [], [], {n: [] for n in C.TECH_FILTERS}
-    for k, c in enumerate(coins[:30]):
+    for k, c in enumerate(coins):
         try:
             raw = klines(c["contract"], "1D", bars=HISTORY["1D"])
         except Exception as e:

@@ -236,7 +236,34 @@ function renderBoard(){
   $("#v-board").innerHTML = h;
 }
 
-function tradeList(){ return D.paper? Object.values(D.paper.trades).sort((a,b)=>b.time_utc.localeCompare(a.time_utc)) : []; }
+function tradeList(){ return D.paper? Object.entries(D.paper.trades).map(([k,t])=>({...t,_k:k})).sort((a,b)=>b.time_utc.localeCompare(a.time_utc)) : []; }
+D.live = {}; D.liveAt = null; D.liveSrc = "";
+async function liveFetch(){ // live prices for open paper trades, every 5 minutes
+  const open = tradeList().filter(t=>["open","waiting"].includes(t.status)); if(!open.length) return;
+  try { const r = await fetch("https://contract.mexc.com/api/v1/contract/ticker"); const j = await r.json();
+    for(const x of (j.data||[])) { const sym = x.symbol.replace("_USDT",""); if(open.some(t=>t.symbol===sym)) D.live[sym] = +x.lastPrice; }
+    D.liveSrc = "MEXC"; }
+  catch(e){ try { const ids = [...new Set(open.map(t=>t.cg_id).filter(Boolean))];
+      if(ids.length){ const j = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`)).json();
+        for(const t of open) if(t.cg_id && j[t.cg_id]) D.live[t.symbol] = j[t.cg_id].usd; D.liveSrc = "CoinGecko"; } } catch(e2){} }
+  D.liveAt = new Date(); if(!$("#v-hist").hidden) renderHist(); }
+function tradeDetail(t){
+  const s = t.side==="LONG"?1:-1, e = t.entry||t.plan_entry, risk = Math.abs(e-t.stop), px = D.live[t.symbol] ?? t.last ?? e;
+  const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk : t.R, usd = rNow*S.acct*S.risk/100;
+  const toStop = s*(px-t.stop)/px*100, pos = Math.max(0, Math.min(100, (rNow+1)/4*100));
+  const exitTxt = t.exit_rule==="supertrend"
+    ? `Close if a ${t.tf} candle closes ${s>0?"below":"above"} the Supertrend line${t.st_line?` (about ${fmt(t.st_line)}, ${(s*(px-t.st_line)/px*100).toFixed(1)}% away)`:""}. Hard stop ${fmt(t.stop)}.`
+    : `Stop to entry at 1R (${fmt(e+s*risk)}), half off at TP1 ${fmt(t.tp1)}, rest at TP2 ${fmt(t.tp2)}.${t.half_off?" Half is already off.":""}`;
+  return `<div style="padding:4px 12px 14px;border-bottom:1px solid var(--line)">
+    ${isOpen? `<div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:22px">${fmt(px)}</b><span class="${rNow>=0?"up":"dn"}" style="font-weight:700">${rNow>=0?"+":""}${rNow.toFixed(2)}R · ${usd>=0?"+":"-"}${money(Math.abs(usd))}</span></div>
+      <div style="font-size:11px;color:var(--mut)">${D.liveAt?`Live from ${D.liveSrc}, ${D.liveAt.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})}. Updates every 5 minutes.`:`Last close. Live price loading.`}</div>
+      <div style="position:relative;height:10px;border-radius:6px;margin:12px 0 4px;background:linear-gradient(90deg,var(--r) 0 25%,var(--line) 25% 75%,var(--g) 75%)"><i style="position:absolute;top:-3px;left:calc(${pos}% - 2px);width:4px;height:16px;border-radius:2px;background:var(--txt)"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut)"><span>Stop -1R</span><span>Entry</span><span>+1R</span><span>+2R</span><span>+3R</span></div>` 
+      : `<div><b class="${t.R>=0?"up":"dn"}" style="font-size:20px">${t.R>=0?"+":""}${t.R}R · ${usd>=0?"+":"-"}${money(Math.abs(usd))}</b> <span style="font-size:12px;color:var(--mut)">${t.exit||t.status}${t.closed?" · "+syd(t.closed):""}</span></div>`}
+    <div class="grid" style="margin-top:10px"><div class="cell"><span>Entry</span><b>${fmt(e)}</b></div><div class="cell stop"><span>Stop</span><b>${fmt(t.stop)}${isOpen?`<i>${toStop.toFixed(1)}% away</i>`:""}</b></div>
+      <div class="cell"><span>Opened</span><b style="font-size:13px">${syd(t.time_utc.replace(" ","T"))}</b></div><div class="cell"><span>${isOpen?"Candles open":"Signals"}</span><b style="font-size:13px">${isOpen?(t.bars??0)+" "+t.tf:(t.count||"?")+"/5"}</b></div></div>
+    <div class="note">${t.status==="waiting"?"Waiting for the next candle to open before it counts. ":""}${exitTxt}${t.passed?"":" This one failed a filter, so it's tracked but wasn't pushed."}</div>
+    <div class="row"><button class="btn" data-coin="${t.symbol}">Coin page</button></div></div>`; }
 function statusPill(t){
   if(t.status==="open") return `<span class="pill tf">OPEN ${t.R_now!=null?(t.R_now>0?"+":"")+t.R_now+"R":""}</span>`;
   if("R" in t) return `<span class="pill ${t.R>0?"L":"S"}">${t.R>0?"WIN":t.R<0?"LOSS":"FLAT"} ${t.R>0?"+":""}${t.R}R</span>`;
@@ -270,7 +297,7 @@ function renderHist(){
   const profit = E.bal - S.acct, openN = base.filter(t=>t.status==="open").length;
   const cmp = ["1D","4H","1H"].map(tf=>{ const v = verdict(tf), q = sm[tf+(UI.ppass==="Passed"?"|passed":"")]||{};
     return `<tr><td>${tf}</td><td class="${v&&v.r.avgR>0?"up":"dn"}">${v?(v.r.avgR>0?"+":"")+v.r.avgR+"R":"–"}</td><td>${v?v.r["win%"]+"%":"–"}</td><td class="${(q.avgR||0)>0?"up":"dn"}">${q.avgR!=null?(q.avgR>0?"+":"")+q.avgR+"R":"–"}</td><td>${q.closed?Math.round(100*q.wins/q.closed)+"%":"–"}</td><td>${q.closed||0}</td></tr>`; }).join("");
-  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every alert is paper traded with the same rules: enter at the next candle open. 1D trades close when Supertrend flips (hard stop stays); 4H and 1H move the stop to entry at 1R, take half at TP1 and the rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
+  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Tap a trade for live details. Every alert is paper traded with the same rules: enter at the next candle open. 1D trades close when Supertrend flips (hard stop stays); 4H and 1H move the stop to entry at 1R, take half at TP1 and the rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
     <div class="chips">${chips(["All","1D","4H","1H"],"ptf")}<span style="width:6px;flex:none"></span>${chips(["All","Open","Closed"],"pst")}<span style="width:6px;flex:none"></span>${chips(["Any","Passed"],"ppass")}</div>
     ${riskBar()}<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">${money(E.bal)}</b><span class="${profit>=0?"up":"dn"}" style="font-weight:700">${profit>=0?"+":"-"}${money(Math.abs(profit))} (${(profit/S.acct*100).toFixed(1)}%)</span></div>
       <div style="font-size:12px;color:var(--mut);margin-bottom:6px">Paper balance</div>${spark(E.pts)}
@@ -278,9 +305,9 @@ function renderHist(){
       <div class="cell"><span>Avg R</span><b class="${(E.avg||0)>=0?"up":"dn"}">${E.avg==null?"–":(E.avg>0?"+":"")+E.avg.toFixed(2)+"R"}</b></div><div class="cell"><span>Max drawdown</span><b class="dn">${(E.dd*100).toFixed(1)}%</b></div></div></div>
     <div class="card stat"><h3>Backtest vs paper</h3><div style="font-size:12px;color:var(--mut)">Backtest is the plain 3 of 5 history. Paper is what the live alerts have done since they started.</div>
       <table><tr><th>TF</th><th>Test avg R</th><th>Test win</th><th>Paper avg R</th><th>Paper win</th><th>Paper trades</th></tr>${cmp}</table></div>`;
-  h += list.length? `<div class="card" style="padding:4px 2px">`+list.slice(0,150).map(t=>`<div class="h" data-coin="${t.symbol}" style="cursor:pointer"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span>
+  h += list.length? `<div class="card" style="padding:4px 2px">`+list.slice(0,150).map(t=>`<div class="h" data-tk="${t._k}" style="cursor:pointer"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span>
     <b>${t.symbol}</b><span class="pill tf">${t.tf}</span>${statusPill(t)}${t.passed?"":'<span style="font-size:11px;color:var(--y)">filtered</span>'}
-    <div class="when">${(()=>{ const v = E.pnl[t.time_utc+t.tf+t.symbol+t.side]; return v==null? fmt(t.entry||t.plan_entry) : `<b class="${v>=0?"up":"dn"}">${v>=0?"+":"-"}${money(Math.abs(v))}</b>`; })()} · ${t.exit||"in at "+fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>`).join("")+`</div>` : `<div class="empty"><b>Nothing here yet</b></div>`;
+    <div class="when">${(()=>{ const v = E.pnl[t.time_utc+t.tf+t.symbol+t.side]; return v==null? fmt(t.entry||t.plan_entry) : `<b class="${v>=0?"up":"dn"}">${v>=0?"+":"-"}${money(Math.abs(v))}</b>`; })()} · ${t.exit||"in at "+fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>${UI.openT===t._k?tradeDetail(t):""}`).join("")+`</div>` : `<div class="empty"><b>Nothing here yet</b></div>`;
   $("#v-hist").innerHTML = h;
 }
 
@@ -355,7 +382,7 @@ function renderStats(){
       <table><tr><th>Live 1D rule</th><th>Result</th></tr><tr><td>Last year</td><td>${f(H.live_1y)}</td></tr><tr><td>Last 90 days</td><td>${f(H.live_90d)}</td></tr><tr><td>Plain 3 of 5, last year</td><td>${f(H.plain_1y)}</td></tr></table>
       ${H.flags.length?`<div class="note">${H.flags.join("<br>")}</div>`:""}</div>`; }
   h += riskBar();
-  h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 30, half off at 2R then the rest at 3R, 0.1% fees. R = what you risk on a trade. Run ${D.bt.run}.</div>`;
+  h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 100 (stablecoins out), half off at 2R then the rest at 3R, 0.1% fees. R = what you risk on a trade. Run ${D.bt.run}.</div>`;
   for(const tf of ["1D","4H","1H"]){ const t = D.bt.tables[tf]; if(!t) continue;
     const rows = t.rows.filter(r=>r.exit==="split");
     const three = rows.find(r=>r.rule==="3 of 5")||{};
@@ -367,8 +394,9 @@ function renderStats(){
   if(D.filt){ h += `<div class="card stat"><h3>Extra filters on 1D</h3><div style="font-size:12px;color:var(--mut)">Each filter compared with the plain signals over the same dates. Kept: ${D.filt.keepers.join(", ")||"none"}.</div>
       <table><tr><th>Filter</th><th>From</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
       ${D.filt.rows.map(r=>`<tr style="${r.filter.startsWith("  ")?"color:var(--mut)":""}"><td>${r.filter.trim().replace("baseline, same dates as below","↳ plain signals, same dates")}</td><td>${(r.period||"").slice(0,7)}</td><td>${r.trades??""}</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR==null?"":(r.avgR>0?"+":"")+r.avgR}</td><td>${r.maxDD_R==null?"":r.maxDD_R+"R"}</td></tr>`).join("")}</table></div>`; }
-  if(D.combo){ for(const coh of ["top30","31-100"]){ const rs = D.combo.rows.filter(r=>r.coins===coh); if(!rs.length) continue;
-    h += `<div class="card stat"><h3>Indicator filters, ${coh==="top30"?"top 30":"coins 31 to 100"}</h3><div style="font-size:12px;color:var(--mut)">Last year only (held back from testing, since ${D.combo.cut}).</div>
+  if(D.combo){ const cohs = D.combo.rows.some(r=>r.coins==="top100")? ["top100"] : ["top30","31-100"];
+    for(const coh of cohs){ const rs = D.combo.rows.filter(r=>r.coins===coh); if(!rs.length) continue;
+    h += `<div class="card stat"><h3>Indicator filters, ${coh==="top100"?"top 100":coh==="top30"?"top 30":"coins 31 to 100"}</h3><div style="font-size:12px;color:var(--mut)">Last year only (held back from testing, since ${D.combo.cut}).</div>
       <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th></tr>
       ${rs.map(r=>`<tr><td>${r.rule}${r["beats plain"]?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td>${r["OOS win%"]??""}%</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]>0?"+":""}${r["OOS avgR"]??""}</td><td>${r["OOS DD"]??""}R</td></tr>`).join("")}</table></div>`; } }
   const research = [["Exits and risk", D.risk], ["Liquidity levels", D.liquidity], ["Market structure and range trading", D.structure]].filter(x=>x[1]);
@@ -380,7 +408,7 @@ function renderStats(){
   if(D.params){ h += `<div class="card stat"><h3>Indicator settings per timeframe</h3><div style="font-size:12px;color:var(--mut)">Plain 3 of 5, held-back period only.</div>
       <table><tr><th>TF</th><th>Set</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
       ${D.params.rows.map(r=>`<tr><td>${r.tf}</td><td>${r.profile}${r.chosen?" ✓":""}</td><td>${r["OOS trades"]}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${(r["OOS avgR"]>0?"+":"")+r["OOS avgR"]}</td><td>${r["OOS DD"]}R</td></tr>`).join("")}</table></div>`; }
-  h += `<div class="note">Caveats: only coins in today's top 30 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
+  h += `<div class="note">Caveats: only coins in today's top 100 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
   $("#v-stats").innerHTML = h;
 }
 
@@ -423,6 +451,7 @@ document.addEventListener("click", e => {
   const rk = e.target.closest("[data-risk]"); if(rk){ S.risk = +rk.dataset.risk; localStorage.setItem("ps_settings", JSON.stringify(S)); render(); return; }
   const fv = e.target.closest("[data-fav]"); if(fv){ toggleFav(fv.dataset.fav); render(); fv.classList.toggle("on"); fv.textContent = FAV.has(fv.dataset.fav)?"★":"☆"; return; }
   const cc = e.target.closest("[data-calc]"); if(cc){ openCalc(filtered()[+cc.dataset.calc]); return; }
+  const tk = e.target.closest("[data-tk]"); if(tk){ UI.openT = UI.openT===tk.dataset.tk? null : tk.dataset.tk; renderHist(); return; }
   const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
   const t = e.target.closest("[data-k]"); if(t){ UI[t.dataset.k]=t.dataset.v; if(t.dataset.k==="tf") localStorage.setItem("ps_tf",t.dataset.v); render(); return; }
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
@@ -439,7 +468,7 @@ $("#gear").onclick = openSettings;
 $("#refresh").onclick = () => { load(); toast("Refreshed"); };
 document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-load(); setInterval(load, 5*60*1000);
+load().then(liveFetch); setInterval(()=>load().then(liveFetch), 5*60*1000);
 </script>
 </body>
 </html>
