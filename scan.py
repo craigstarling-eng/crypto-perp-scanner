@@ -14,6 +14,7 @@ import requests
 from scanner import config as C
 from scanner.data import depth_walls, klines, universe
 from indicators_test import CANDIDATES
+from liquidity_test import liq_weights
 from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
 from scanner.paper import update as paper_update
@@ -85,7 +86,9 @@ def alert_text(sym, tf, p, agree, btc_note):
         lines.append(". ".join(notes) + ".")
     if p.get("filters"):
         lines.append(filter_line(p["filters"]))
-    lines.append("Plan: half off at TP1, stop to entry, rest at TP2.")
+    if p.get("magnet"):
+        lines.append("Estimated liquidations sit toward the target.")
+    lines.append("Plan: stop to entry at 1R, half off at TP1, rest at TP2.")
     return "\n".join(lines)
 
 
@@ -99,6 +102,8 @@ def score(p, tf, agree, btc_up, stats):
     +5 with the 200 EMA trend, +5 with BTC's direction, and the backtest's average R
     for this timeframe/side/count x 20 (capped at +/-10). Needs 20+ past trades to count."""
     pts = 10 * p["count"] + 10 * len(agree)
+    if p.get("magnet"):
+        pts += 5
     fl = p.get("filters")
     if fl:
         pts += 15 if fl["pass"] and not fl["unknown"] else -5 * len(fl["fails"])
@@ -147,7 +152,7 @@ def main():
         if key not in cache:
             try:
                 df = klines(c["contract"], tf, bars=400)
-                cache[key] = compute(df) if len(df) >= 80 else None
+                cache[key] = compute(df, profile=C.TF_PROFILE.get(tf, "standard")) if len(df) >= 80 else None
             except Exception as e:
                 print(f"warn: {c['symbol']} {tf}: {e}")
                 cache[key] = None
@@ -195,6 +200,11 @@ def main():
                             fl["fails"].append("Tech")
                     fl["pass"] = not fl["fails"]
                     p["filters"] = fl
+                    try:
+                        tw, ag = liq_weights(df, len(df) - 1, p["entry"], side, p["entry"] * p["stop_pct"])
+                        p["magnet"] = bool(tw > ag)
+                    except Exception as e:
+                        print("magnet warn", e)
                 agree = []
                 for other in C.TIMEFRAMES:
                     if other == tf:

@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 from . import config as C
-from .signals import NAMES
+from .signals import NAMES, PROFILES
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "data"
@@ -69,7 +69,8 @@ def write_setups(found, now, tfs, history_csv: Path, stats):
     payload = {
         "updated": now.isoformat(timespec="minutes"), "scanned": tfs, "alert_tfs": C.ALERT_TFS,
         "settings": {"max_lev": C.MAX_LEVERAGE, "atr_mult": C.ATR_STOP_MULT, "min_signals": C.MIN_SIGNALS,
-                     "ntfy": os.getenv("NTFY_TOPIC", "")},
+                     "ntfy": os.getenv("NTFY_TOPIC", ""),
+                     "profiles": {tf: {"name": C.TF_PROFILE.get(tf, "standard"), **PROFILES[C.TF_PROFILE.get(tf, "standard")]} for tf in C.TIMEFRAMES}},
         "latest": latest, "recent": recent, "stats": stats,
     }
     f.write_text(json.dumps(payload, separators=(",", ":"), default=_plain))

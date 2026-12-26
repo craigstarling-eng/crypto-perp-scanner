@@ -52,3 +52,6 @@ TECH_MIN_AGREE = int(os.getenv("TECH_MIN_AGREE", "2"))   # round 3: "any 2 of th
 # Paper tracker limits (per timeframe): skip new paper trades for the day after this many R lost, or with this many open.
 DAILY_LOSS_R = float(os.getenv("DAILY_LOSS_R", "3"))
 MAX_OPEN = int(os.getenv("MAX_OPEN", "5"))
+# Indicator settings profile per timeframe (scanner/signals.PROFILES), from params_test.py (Dec 2026).
+TF_PROFILE = {"1D": "standard", "4H": "slow", "1H": "standard"}
+BE_AT_R = 1.0   # move the stop to entry once price reaches 1R (round 4 test)

@@ -155,6 +155,7 @@ async function load(){
   try { D.combo = await getJSON("data/combos.json"); } catch(e){}
   try { D.paper = await getJSON("data/paper.json"); } catch(e){}
   try { D.health = await getJSON("data/health.json"); } catch(e){}
+  for(const k of ["risk","liquidity","params"]) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e){} }
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
@@ -186,11 +187,11 @@ function card(p, i){
       <div class="cell tp"><span>TP2 · 3R</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>
     </div>
     <div class="lev"><div><small>Max leverage</small><b> ${p.leverage}x</b></div><div style="text-align:right"><small>Liq ~${fmt(p.liq)}</small><br><small>${money(sz.notional)} position · ${money(sz.margin)} margin</small></div></div>
-    ${fchips}<div class="tags">${agree}${trend}${bt}<span class="tag">${syd(p.time)}</span></div>
+    ${fchips}<div class="tags">${agree}${trend}${bt}${p.magnet?'<span class="tag good">Liquidations pull toward target</span>':""}<span class="tag">${syd(p.time)}</span></div>
     <div class="more">
       ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
       <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
-      <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). Take half off at TP1 and move the stop to entry, let the rest run to TP2. Skip it if price has already run past TP1.</div>
+      <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). Move the stop to entry once price is 1R in profit, take half off at TP1, let the rest run to TP2. Skip it if price has already run past TP1.</div>
       <div class="row"><button class="btn" data-calc="${i}">Size it</button><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
     </div></div>`;
 }
@@ -366,6 +367,15 @@ function renderStats(){
     h += `<div class="card stat"><h3>Indicator filters, ${coh==="top30"?"top 30":"coins 31 to 100"}</h3><div style="font-size:12px;color:var(--mut)">Last year only (held back from testing, since ${D.combo.cut}).</div>
       <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th></tr>
       ${rs.map(r=>`<tr><td>${r.rule}${r["beats plain"]?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td>${r["OOS win%"]??""}%</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]>0?"+":""}${r["OOS avgR"]??""}</td><td>${r["OOS DD"]??""}R</td></tr>`).join("")}</table></div>`; } }
+  const research = [["Exits and risk", D.risk], ["Liquidity levels", D.liquidity]].filter(x=>x[1]);
+  for(const [title, R] of research){
+    h += `<div class="card stat"><h3>${title}</h3><div style="font-size:12px;color:var(--mut)">Live 1D rule, top 30. Last year held back (since ${R.cut}).</div>
+      <table><tr><th>Test</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
+      ${R.rows.map(r=>`<tr><td>${r.test}${r.keep==="yes"?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]==null?"":(r["OOS avgR"]>0?"+":"")+r["OOS avgR"]}</td><td>${r["OOS DD"]==null?"":r["OOS DD"]+"R"}</td></tr>`).join("")}</table>
+      ${R.unlocks?`<div class="note">Token unlocks: ${R.unlocks}. Long/short ratio: ${R.long_short}.</div>`:""}</div>`; }
+  if(D.params){ h += `<div class="card stat"><h3>Indicator settings per timeframe</h3><div style="font-size:12px;color:var(--mut)">Plain 3 of 5, held-back period only.</div>
+      <table><tr><th>TF</th><th>Set</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
+      ${D.params.rows.map(r=>`<tr><td>${r.tf}</td><td>${r.profile}${r.chosen?" ✓":""}</td><td>${r["OOS trades"]}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${(r["OOS avgR"]>0?"+":"")+r["OOS avgR"]}</td><td>${r["OOS DD"]}R</td></tr>`).join("")}</table></div>`; }
   h += `<div class="note">Caveats: only coins in today's top 30 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
   $("#v-stats").innerHTML = h;
 }
@@ -388,6 +398,8 @@ function openSettings(){
     <label>Max open trades (per timeframe)</label><input id="sOpen" type="number" inputmode="numeric" min="1" max="30" value="${S.maxOpen}">
     <div class="note" style="margin-top:6px">Hit either and the Setups screen tells you to stop for the day. The paper tracker uses 3R and 5 trades.</div>
     <div class="row"><button class="btn" id="sSave" style="background:var(--g);color:#04130d;border:0">Save</button></div>
+    <b style="display:block;font-size:16px;margin-top:20px">Indicator settings in use</b>
+    <div class="note" style="margin-top:4px">${D.setups&&D.setups.settings.profiles? Object.entries(D.setups.settings.profiles).map(([tf,p])=>`<b>${tf}</b> (${p.name}): EMA ${p.ema.join("/")}, RSI ${p.rsi}, MACD ${p.macd.join("/")}, Bollinger ${p.bb}, volume avg ${p.vol}`).join("<br>") : "Shows after the next scan."}</div>
     <b style="display:block;font-size:16px;margin-top:20px">Push alerts by timeframe</b>
     <div class="note" style="margin-top:4px">Alerts come through the free ntfy app. Install it, then tap Turn on for each timeframe you want. Turn one off by unsubscribing in ntfy.</div>
     ${["1D","4H","1H"].map(tf=>{ const v = verdict(tf), topic = (D.setups&&D.setups.settings.ntfy)? D.setups.settings.ntfy+"-"+tf.toLowerCase() : "";

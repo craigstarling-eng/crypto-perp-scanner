@@ -40,8 +40,10 @@ def resolve(df: pd.DataFrame, t0: int, step: int, side: str, stop: float, tp1: f
         if s * (adv - cur) <= 0:
             fill = b["open"] if s * (b["open"] - cur) < 0 else cur
             got += frac * R(fill)
-            reason = "stop" if not half else "TP1 then breakeven"
+            reason = "TP1 then breakeven" if half else ("breakeven" if cur == e else "stop")
             return _done(got, e, risk, reason, int(b["time"]) + step)
+        if C.BE_AT_R and s * (fav - (e + s * C.BE_AT_R * risk)) >= 0 and s * (e - cur) > 0:
+            cur = e  # stop to entry at 1R
         if not half and s * (fav - tp1) >= 0:
             got += 0.5 * R(tp1)
             frac, half, cur = 0.5, True, e
