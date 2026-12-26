@@ -62,20 +62,20 @@
   {
    "test": "3. BTC: with the dollar filter",
    "first": {
-    "trades": 4,
-    "win%": 75.0,
-    "avg%": 1.847,
-    "end": 1074,
-    "profit": 74,
+    "trades": 3,
+    "win%": 66.7,
+    "avg%": 0.312,
+    "end": 1009,
+    "profit": 9,
     "worst_drop%": -1.0
    },
    "held_back": {
-    "trades": 2,
-    "win%": 50.0,
-    "avg%": 1.323,
-    "end": 1026,
-    "profit": 26,
-    "worst_drop%": -1.0
+    "trades": 1,
+    "win%": 100.0,
+    "avg%": 3.66,
+    "end": 1037,
+    "profit": 37,
+    "worst_drop%": 0.0
    }
   },
   {
@@ -100,20 +100,20 @@
   {
    "test": "3. top 100: with the dollar filter",
    "first": {
-    "trades": 185,
-    "win%": 36.8,
-    "avg%": 0.444,
-    "end": 1924,
-    "profit": 924,
-    "worst_drop%": -10.8
+    "trades": 128,
+    "win%": 38.3,
+    "avg%": 0.294,
+    "end": 1414,
+    "profit": 414,
+    "worst_drop%": -9.2
    },
    "held_back": {
-    "trades": 89,
-    "win%": 32.6,
-    "avg%": 0.402,
-    "end": 1358,
-    "profit": 358,
-    "worst_drop%": -7.5
+    "trades": 43,
+    "win%": 48.8,
+    "avg%": 0.989,
+    "end": 1467,
+    "profit": 467,
+    "worst_drop%": -5.5
    }
   }
  ]
