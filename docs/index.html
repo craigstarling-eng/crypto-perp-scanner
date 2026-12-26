@@ -155,7 +155,7 @@ async function load(){
   try { D.combo = await getJSON("data/combos.json"); } catch(e){}
   try { D.paper = await getJSON("data/paper.json"); } catch(e){}
   try { D.health = await getJSON("data/health.json"); } catch(e){}
-  for(const k of ["risk","liquidity","params"]) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e){} }
+  for(const k of ["risk","liquidity","params","structure"]) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e){} }
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
@@ -177,7 +177,7 @@ function card(p, i){
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${p.bt>0?"+":""}${p.bt.toFixed(2)}R avg</span>`;
   return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}">
     <div class="top"><div class="rank ${i===0?"r1":""}">${i+1}</div>
-      <div><div class="coin"><span class="coinlink" data-coin="${p.sym}">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}</div></div>
+      <div><div class="coin"><span class="coinlink" data-coin="${p.sym}">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}${p.structure&&!filtered?'<span class="pill" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1200">A-SETUP</span>':""}</div></div>
       <div class="score">${starBtn(p.sym)}<b>${p.score}</b><span>score</span></div></div>
     <div class="inds">${NAMES.map(n=>`<span class="ind ${p.fired.includes(n)?"on "+cls:""}">${n}</span>`).join("")}</div>
     <div class="grid">
@@ -188,7 +188,7 @@ function card(p, i){
       <div class="cell tp"><span>TP2 · 3R</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>`}
     </div>
     <div class="lev"><div><small>Max leverage</small><b> ${p.leverage}x</b></div><div style="text-align:right"><small>Liq ~${fmt(p.liq)}</small><br><small>${money(sz.notional)} position · ${money(sz.margin)} margin</small></div></div>
-    ${fchips}<div class="tags">${agree}${trend}${bt}${p.magnet?'<span class="tag good">Liquidations pull toward target</span>':""}<span class="tag">${syd(p.time)}</span></div>
+    ${fchips}<div class="tags">${agree}${trend}${bt}${p.magnet?'<span class="tag good">Liquidations pull toward target</span>':""}${p.structure?`<span class="tag good">Market structure agrees</span>`:""}<span class="tag">${syd(p.time)}</span></div>
     <div class="more">
       ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
       <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
@@ -368,7 +368,7 @@ function renderStats(){
     h += `<div class="card stat"><h3>Indicator filters, ${coh==="top30"?"top 30":"coins 31 to 100"}</h3><div style="font-size:12px;color:var(--mut)">Last year only (held back from testing, since ${D.combo.cut}).</div>
       <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th></tr>
       ${rs.map(r=>`<tr><td>${r.rule}${r["beats plain"]?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td>${r["OOS win%"]??""}%</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]>0?"+":""}${r["OOS avgR"]??""}</td><td>${r["OOS DD"]??""}R</td></tr>`).join("")}</table></div>`; } }
-  const research = [["Exits and risk", D.risk], ["Liquidity levels", D.liquidity]].filter(x=>x[1]);
+  const research = [["Exits and risk", D.risk], ["Liquidity levels", D.liquidity], ["Market structure and range trading", D.structure]].filter(x=>x[1]);
   for(const [title, R] of research){
     h += `<div class="card stat"><h3>${title}</h3><div style="font-size:12px;color:var(--mut)">Live 1D rule, top 30. Last year held back (since ${R.cut}).</div>
       <table><tr><th>Test</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>

@@ -15,6 +15,7 @@ from scanner import config as C
 from scanner.data import depth_walls, klines, universe
 from indicators_test import CANDIDATES
 from liquidity_test import liq_weights
+from structure_test import structure
 from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
 from scanner.paper import update as paper_update
@@ -86,6 +87,8 @@ def alert_text(sym, tf, p, agree, btc_note):
         lines.append(". ".join(notes) + ".")
     if p.get("filters"):
         lines.append(filter_line(p["filters"]))
+    if p.get("structure"):
+        lines.append("A-setup: market structure agrees (" + ("higher highs and higher lows)." if p["side"] == "LONG" else "lower highs and lower lows)."))
     if p.get("magnet"):
         lines.append("Estimated liquidations sit toward the target.")
     lines.append("Plan: hard stop as above, close when Supertrend flips. No fixed target." if p.get("exit") == "supertrend"
@@ -105,6 +108,8 @@ def score(p, tf, agree, btc_up, stats):
     pts = 10 * p["count"] + 10 * len(agree)
     if p.get("magnet"):
         pts += 5
+    if p.get("structure"):
+        pts += 10  # market structure agreeing tested best of all on 1D (structure_test.py)
     fl = p.get("filters")
     if fl:
         pts += 15 if fl["pass"] and not fl["unknown"] else -5 * len(fl["fails"])
@@ -202,6 +207,11 @@ def main():
                             fl["fails"].append("Tech")
                     fl["pass"] = not fl["fails"]
                     p["filters"] = fl
+                    try:
+                        su, sd = structure(df.tail(220).reset_index(drop=True))
+                        p["structure"] = bool((su if side == "LONG" else sd).iloc[-1])
+                    except Exception as e:
+                        print("structure warn", e)
                     try:
                         tw, ag = liq_weights(df, len(df) - 1, p["entry"], side, p["entry"] * p["stop_pct"])
                         p["magnet"] = bool(tw > ag)
