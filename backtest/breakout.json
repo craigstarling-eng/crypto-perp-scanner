@@ -1,0 +1,192 @@
+{
+ "cut": "2025-12-26",
+ "rows": [
+  {
+   "test": "A. 20-day breakout, 10-day exit",
+   "signals": 3018,
+   "first": {
+    "trades": 256,
+    "win%": 31.6,
+    "avg%": 0.275,
+    "end": 1719,
+    "profit": 719,
+    "worst_drop%": -17.5
+   },
+   "held_back": {
+    "trades": 90,
+    "win%": 27.8,
+    "avg%": 0.001,
+    "end": 981,
+    "profit": -19,
+    "worst_drop%": -17.0
+   }
+  },
+  {
+   "test": "B. 55-day breakout, 20-day exit",
+   "signals": 1695,
+   "first": {
+    "trades": 184,
+    "win%": 28.8,
+    "avg%": 0.378,
+    "end": 1654,
+    "profit": 654,
+    "worst_drop%": -20.5
+   },
+   "held_back": {
+    "trades": 88,
+    "win%": 26.1,
+    "avg%": -0.219,
+    "end": 819,
+    "profit": -181,
+    "worst_drop%": -18.1
+   }
+  },
+  {
+   "test": "C. 20-day breakout, enter on the retest",
+   "signals": 2173,
+   "first": {
+    "trades": 263,
+    "win%": 28.5,
+    "avg%": 0.027,
+    "end": 1035,
+    "profit": 35,
+    "worst_drop%": -29.9
+   },
+   "held_back": {
+    "trades": 75,
+    "win%": 33.3,
+    "avg%": 0.468,
+    "end": 1365,
+    "profit": 365,
+    "worst_drop%": -14.3
+   }
+  },
+  {
+   "test": "C. 55-day breakout, enter on the retest",
+   "signals": 1123,
+   "first": {
+    "trades": 195,
+    "win%": 22.1,
+    "avg%": 0.849,
+    "end": 2598,
+    "profit": 1598,
+    "worst_drop%": -23.6
+   },
+   "held_back": {
+    "trades": 81,
+    "win%": 23.5,
+    "avg%": -0.343,
+    "end": 755,
+    "profit": -245,
+    "worst_drop%": -25.4
+   }
+  },
+  {
+   "test": "D. 20-day breakout, limit at 38% pullback",
+   "signals": 2317,
+   "first": {
+    "trades": 233,
+    "win%": 28.3,
+    "avg%": -0.018,
+    "end": 946,
+    "profit": -54,
+    "worst_drop%": -14.0
+   },
+   "held_back": {
+    "trades": 76,
+    "win%": 21.1,
+    "avg%": 0.025,
+    "end": 1014,
+    "profit": 14,
+    "worst_drop%": -13.7
+   }
+  },
+  {
+   "test": "D. 20-day breakout, limit at 50% pullback",
+   "signals": 1796,
+   "first": {
+    "trades": 227,
+    "win%": 27.8,
+    "avg%": 0.033,
+    "end": 1047,
+    "profit": 47,
+    "worst_drop%": -14.3
+   },
+   "held_back": {
+    "trades": 72,
+    "win%": 33.3,
+    "avg%": 0.1,
+    "end": 1063,
+    "profit": 63,
+    "worst_drop%": -10.0
+   }
+  },
+  {
+   "test": "D. 20-day breakout, limit at 62% pullback",
+   "signals": 1263,
+   "first": {
+    "trades": 212,
+    "win%": 24.1,
+    "avg%": 0.021,
+    "end": 1001,
+    "profit": 1,
+    "worst_drop%": -19.6
+   },
+   "held_back": {
+    "trades": 82,
+    "win%": 28.0,
+    "avg%": -0.005,
+    "end": 992,
+    "profit": -8,
+    "worst_drop%": -11.0
+   }
+  },
+  {
+   "test": "Live rule (safer exit) for comparison",
+   "first": {
+    "trades": 185,
+    "win%": 36.8,
+    "avg%": 0.444,
+    "end": 1924,
+    "profit": 924,
+    "worst_drop%": -10.8
+   },
+   "held_back": {
+    "trades": 89,
+    "win%": 32.6,
+    "avg%": 0.402,
+    "end": 1358,
+    "profit": 358,
+    "worst_drop%": -7.5
+   }
+  },
+  {
+   "test": "Combined: live rule + 55-day breakout, enter on the retest",
+   "first": {
+    "trades": 450,
+    "win%": 28.4,
+    "avg%": 0.534,
+    "end": 3239,
+    "profit": 2239,
+    "worst_drop%": -28.4
+   },
+   "held_back": {
+    "trades": 195,
+    "win%": 27.2,
+    "avg%": -0.053,
+    "end": 893,
+    "profit": -107,
+    "worst_drop%": -22.0
+   },
+   "overlap": 67
+  }
+ ],
+ "pullbacks": {
+  "breakouts": 3178,
+  "median_pullback%": 45,
+  "never_reached_38%": 40,
+  "reached_50%": 42,
+  "reached_62%": 28,
+  "went_past_100%": 7
+ }
+}
