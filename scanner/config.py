@@ -1,7 +1,7 @@
 """All the knobs in one place. Change these, not the code."""
 import os
 
-TOP_N = int(os.getenv("TOP_N", "30"))          # coins to scan (stablecoins excluded)
+TOP_N = int(os.getenv("TOP_N", "100"))         # coins to scan (stablecoins excluded)
 TIMEFRAMES = ["1D", "4H", "1H"]                 # scanned timeframes
 # Timeframes that can raise an alert. The others still count as "also lined up on" confirmation.
 ALERT_TFS = os.getenv("ALERT_TFS", "1D 4H 1H").split()
@@ -47,4 +47,5 @@ FG_LONG_MAX = 50          # longs only when Fear & Greed <= 50
 FG_SHORT_MIN = 50         # shorts only when Fear & Greed >= 50
 FILTER_TFS = ["1D"]
 # Technical filters from round 2/3 tests (names from indicators_test.CANDIDATES), applied to FILTER_TFS setups.
-TECH_FILTERS = [x for x in os.getenv("TECH_FILTERS", "").split(",") if x]
+TECH_FILTERS = [x for x in os.getenv("TECH_FILTERS", "Supertrend,OBV,Ichimoku cloud,Range breakout on volume").split(",") if x]
+TECH_MIN_AGREE = int(os.getenv("TECH_MIN_AGREE", "2"))   # round 3: "any 2 of the 4" held up best on both coin groups

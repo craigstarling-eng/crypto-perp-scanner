@@ -12,7 +12,7 @@ from .signals import NAMES
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "data"
-APP_URL = os.getenv("APP_URL", "https://claude.ai/artifact/353U79UrRAbZ7veaJJZkRQ")
+APP_URL = os.getenv("APP_URL", "https://craigstarling-eng.github.io/crypto-perp-scanner/")
 
 
 def _num(x):

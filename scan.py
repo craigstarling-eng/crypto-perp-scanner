@@ -54,8 +54,9 @@ def filter_line(fl):
     if fl["fg"] is not None:
         bits.append(f"Fear & Greed {fl['fg']} {'✓' if fl['checks']['F&G'] else '✗'}")
     for k, v in fl["checks"].items():
-        if k not in ("OI", "Funding", "F&G"):
-            bits.append(f"{k} {'✓' if v else '✗'}")
+        if k.startswith("Tech"):
+            yes = [n.split()[0] for n, ok in fl["checks"].items() if n in C.TECH_FILTERS and ok]
+            bits.append(f"trend filters {k[5:]} {'✓' if v else '✗'}" + (f" ({', '.join(yes)})" if yes else ""))
     return "Filters: " + ", ".join(bits) if bits else ""
 
 
@@ -180,12 +181,17 @@ def main():
                 p = trade_plan(last, side, c["mmr"], c["max_lev"])
                 if C.FILTERS_ON and tf in C.FILTER_TFS:
                     fl = filter_check(c["symbol"], c["contract"], side, fg_now)
+                    agree_n = 0
                     for name in C.TECH_FILTERS:
                         ls, ss = CANDIDATES[name](df)
                         ok = bool((ls if side == "LONG" else ss).fillna(False).iloc[-1])
                         fl["checks"][name] = ok
-                        if not ok:
-                            fl["fails"].append(name)
+                        agree_n += ok
+                    if C.TECH_FILTERS:
+                        tech_ok = agree_n >= C.TECH_MIN_AGREE
+                        fl["checks"][f"Tech {agree_n}/{len(C.TECH_FILTERS)}"] = tech_ok
+                        if not tech_ok:
+                            fl["fails"].append("Tech")
                     fl["pass"] = not fl["fails"]
                     p["filters"] = fl
                 agree = []
@@ -197,6 +203,8 @@ def main():
                         agree.append(other)
                 note = btc_note if c["symbol"] != "BTC" else ""
                 pts, bt = score(p, tf, agree, btc_up if c["symbol"] != "BTC" else None, stats)
+                if coins.index(c) >= 30:
+                    pts -= 5  # coins ranked 31-100 tested weaker (round 3)
                 found.append({"score": pts, "sym": c["symbol"], "tf": tf, "p": p, "agree": agree,
                               "text": alert_text(c["symbol"], tf, p, agree, note), "bt": bt})
                 rows.append({"time_utc": f"{last['dt']:%Y-%m-%d %H:%M}", "tf": tf, "symbol": c["symbol"],

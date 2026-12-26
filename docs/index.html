@@ -162,7 +162,7 @@ function card(p, i){
   const agree = (p.agree||[]).map(t=>`<span class="tag good">Also on ${t}</span>`).join("");
   const fl = p.filters, fchips = fl? `<div class="tags">${[["OI", fl.oi_chg!=null? `OI ${fl.oi_chg>0?"+":""}${fl.oi_chg.toFixed(1)}% 3d`:"OI n/a"],
       ["Funding", fl.funding!=null? `Funding ${(fl.funding*100).toFixed(3)}%`:"Funding n/a"],["F&G", fl.fg!=null? `Fear & Greed ${fl.fg}`:"F&G n/a"]]
-      .concat(Object.keys(fl.checks).filter(k=>!["OI","Funding","F&G"].includes(k)).map(k=>[k,k]))
+      .concat(Object.keys(fl.checks).filter(k=>k.startsWith("Tech")).map(k=>[k,k.replace("Tech","Trend filters")+" agree"]))
       .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
   const filtered = fl && !fl.pass;
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${p.bt>0?"+":""}${p.bt.toFixed(2)}R avg</span>`;

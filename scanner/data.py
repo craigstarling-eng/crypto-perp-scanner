@@ -74,7 +74,7 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
             return saved["coins"][:top_n], saved["skipped"]
     bad_ids = excluded_ids()
     contracts = mexc_contracts()
-    rows = _get(f"{CG}/coins/markets", {"vs_currency": "usd", "order": "market_cap_desc", "per_page": 120, "page": 1})
+    rows = _get(f"{CG}/coins/markets", {"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": 1})
     picked, skipped = [], []
     for x in rows:
         sym = x["symbol"].upper()
