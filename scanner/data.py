@@ -72,7 +72,7 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
     if max_age_h and CACHE.exists():
         saved = json.loads(CACHE.read_text())
         if (time.time() - saved["ts"] < max_age_h * 3600 and len(saved["coins"]) >= top_n
-                and all("csize" in c for c in saved["coins"])):
+                and all("csize" in c and "cg_id" in c for c in saved["coins"])):
             return saved["coins"][:top_n], saved["skipped"]
     bad_ids = excluded_ids()
     contracts = mexc_contracts()
@@ -86,7 +86,7 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
         if contract not in contracts:
             skipped.append(sym)
             continue
-        picked.append({"symbol": sym, "contract": contract, "rank": x.get("market_cap_rank"), **contracts[contract]})
+        picked.append({"symbol": sym, "contract": contract, "rank": x.get("market_cap_rank"), "cg_id": x["id"], **contracts[contract]})
         if len(picked) >= top_n:
             break
     CACHE.parent.mkdir(exist_ok=True)
