@@ -1,5 +1,5 @@
 {
- "ts": 1798306807.1609535,
+ "ts": 1798306435.6996112,
  "coins": [
   {
    "symbol": "BTC",
@@ -830,13 +830,13 @@
    "csize": 10.0
   },
   {
-   "symbol": "USELESS",
-   "contract": "USELESS_USDT",
-   "rank": 188,
-   "cg_id": "useless-3",
-   "max_lev": 50,
-   "mmr": 0.01,
-   "csize": 100.0
+   "symbol": "XPL",
+   "contract": "XPL_USDT",
+   "rank": 187,
+   "cg_id": "plasma",
+   "max_lev": 100,
+   "mmr": 0.005,
+   "csize": 1.0
   },
   {
    "symbol": "Q",
@@ -848,13 +848,13 @@
    "csize": 100.0
   },
   {
-   "symbol": "XPL",
-   "contract": "XPL_USDT",
-   "rank": 191,
-   "cg_id": "plasma",
-   "max_lev": 100,
-   "mmr": 0.005,
-   "csize": 1.0
+   "symbol": "USELESS",
+   "contract": "USELESS_USDT",
+   "rank": 190,
+   "cg_id": "useless-3",
+   "max_lev": 50,
+   "mmr": 0.01,
+   "csize": 100.0
   },
   {
    "symbol": "ENS",
@@ -917,8 +917,8 @@
   "JAAA",
   "PEARL",
   "XDC",
-  "\u5e01\u5b89\u4eba\u751f",
   "BDX",
+  "\u5e01\u5b89\u4eba\u751f",
   "NEXO",
   "EUTBL",
   "HASH",
@@ -966,8 +966,8 @@
   "SOON",
   "PC0000085",
   "THBILL",
-  "RLB",
   "PC0000023",
-  "ALFW"
+  "ALFW",
+  "RLB"
  ]
 }
