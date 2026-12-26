@@ -1,5 +1,5 @@
 {
- "ts": 1798264297.3849382,
+ "ts": 1798264387.6961322,
  "coins": [
   {
    "symbol": "BTC",
@@ -170,15 +170,15 @@
    "mmr": 0.004
   },
   {
-   "symbol": "QNT",
-   "contract": "QNT_USDT",
+   "symbol": "ENA",
+   "contract": "ENA_USDT",
    "rank": 44,
    "max_lev": 200,
    "mmr": 0.004
   },
   {
-   "symbol": "ENA",
-   "contract": "ENA_USDT",
+   "symbol": "QNT",
+   "contract": "QNT_USDT",
    "rank": 45,
    "max_lev": 200,
    "mmr": 0.004
