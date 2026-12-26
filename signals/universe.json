@@ -1,5 +1,5 @@
 {
- "ts": 1798263675.6071315,
+ "ts": 1798263631.3797114,
  "coins": [
   {
    "symbol": "BTC",
@@ -172,14 +172,14 @@
   {
    "symbol": "QNT",
    "contract": "QNT_USDT",
-   "rank": 44,
+   "rank": 45,
    "max_lev": 200,
    "mmr": 0.004
   },
   {
    "symbol": "ENA",
    "contract": "ENA_USDT",
-   "rank": 45,
+   "rank": 44,
    "max_lev": 200,
    "mmr": 0.004
   },
@@ -319,7 +319,7 @@
   {
    "symbol": "LIT",
    "contract": "LIT_USDT",
-   "rank": 80,
+   "rank": 81,
    "max_lev": 100,
    "mmr": 0.005
   },
@@ -583,18 +583,18 @@
    "mmr": 0.004
   },
   {
-   "symbol": "FF",
-   "contract": "FF_USDT",
-   "rank": 163,
-   "max_lev": 50,
-   "mmr": 0.005
-  },
-  {
    "symbol": "RUNE",
    "contract": "RUNE_USDT",
    "rank": 162,
    "max_lev": 125,
    "mmr": 0.004
+  },
+  {
+   "symbol": "FF",
+   "contract": "FF_USDT",
+   "rank": 162,
+   "max_lev": 50,
+   "mmr": 0.005
   },
   {
    "symbol": "CFX",
@@ -634,14 +634,14 @@
   {
    "symbol": "CAP",
    "contract": "CAP_USDT",
-   "rank": 181,
+   "rank": 182,
    "max_lev": 50,
    "mmr": 0.01
   },
   {
    "symbol": "JASMY",
    "contract": "JASMY_USDT",
-   "rank": 182,
+   "rank": 179,
    "max_lev": 200,
    "mmr": 0.004
   },
@@ -762,8 +762,8 @@
   "MX",
   "CRCLB",
   "GOMINING",
-  "SOON",
   "SPCXB",
+  "SOON",
   "APYUSD",
   "PC0000085",
   "THBILL",
