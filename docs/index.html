@@ -140,6 +140,8 @@ const tvLink = (sym,tf) => `https://www.tradingview.com/chart/?symbol=MEXC%3A${s
 function fmt(p){ if(p==null) return "–"; if(p>=1000) return "$"+p.toLocaleString(undefined,{maximumFractionDigits:0});
   if(p>=10) return "$"+p.toFixed(2); if(p>=1) return "$"+p.toFixed(3); if(p>=0.01) return "$"+p.toFixed(4);
   return "$"+p.toPrecision(4); }
+function P(r,d=2){ if(r==null||isNaN(r)) return "–"; const v=r*S.risk; return (v>0?"+":v<0?"-":"")+Math.abs(v).toFixed(d)+"%"; }
+function plainR(x){ return String(x).replace(/after 1R/g,"once up what you risked").replace(/at 1R/g,"once up what you risked").replace(/2R\/3R/g,"TP1/TP2").replace(/half 2R \/ rest 3R/g,"half at TP1, rest at TP2").replace(/\b2R\b/g,"TP1").replace(/\b3R\b/g,"TP2").replace(/\b1R\b/g,"what you risked"); }
 function money(x){ return "$"+Math.round(x).toLocaleString(); }
 function syd(iso){ const d = new Date(iso.endsWith("Z")||iso.includes("+")?iso:iso+"Z");
   return d.toLocaleString("en-AU",{timeZone:"Australia/Sydney",weekday:"short",hour:"numeric",minute:"2-digit"}); }
@@ -174,7 +176,7 @@ function card(p, i){
       .concat(Object.keys(fl.checks).filter(k=>k.startsWith("Tech")).map(k=>[k,k.replace("Tech","Trend filters")+" agree"]))
       .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
   const filtered = fl && !fl.pass;
-  const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${p.bt>0?"+":""}${p.bt.toFixed(2)}R avg</span>`;
+  const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${P(p.bt)} a trade</span>`;
   return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}">
     <div class="top"><div class="rank ${i===0?"r1":""}">${i+1}</div>
       <div><div class="coin"><span class="coinlink" data-coin="${p.sym}">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}${p.structure&&!filtered?'<span class="pill" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1200">A-SETUP</span>':""}</div></div>
@@ -184,15 +186,15 @@ function card(p, i){
       <div class="cell"><span>Entry</span><b>${fmt(p.entry)}</b></div>
       <div class="cell stop"><span>Stop</span><b>${fmt(p.stop)}<i>${pct(p.stop)}</i></b></div>
       ${p.exit==="supertrend"? `<div class="cell tp" style="grid-column:1/-1"><span>Exit</span><b style="font-size:14px">Close at the ${p.tf} close when Supertrend flips. You get a push.</b></div>`
-        : `<div class="cell tp"><span>TP1 · 2R</span><b>${fmt(p.tp1)}<i>${pct(p.tp1)}</i></b></div>
-      <div class="cell tp"><span>TP2 · 3R</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>`}
+        : `<div class="cell tp"><span>TP1</span><b>${fmt(p.tp1)}<i>${pct(p.tp1)}</i></b></div>
+      <div class="cell tp"><span>TP2</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>`}
     </div>
     <div class="lev"><div><small>Max leverage</small><b> ${p.leverage}x</b></div><div style="text-align:right"><small>Liq ~${fmt(p.liq)}</small><br><small>${money(sz.notional)} position · ${money(sz.margin)} margin</small></div></div>
     ${fchips}<div class="tags">${agree}${trend}${bt}${p.magnet?'<span class="tag good">Liquidations pull toward target</span>':""}${p.structure?`<span class="tag good">Market structure agrees</span>`:""}${p.unlock?`<span class="tag bad">⚠ ${p.unlock.pct14}% supply unlocks in 14 days${p.unlock.big_day?", biggest "+p.unlock.big_day:""}</span>`:""}<span class="tag">${syd(p.time)}</span></div>
     <div class="more">
       ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
       <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
-      <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). ${p.exit==="supertrend"?"Set the stop as a hard stop on MEXC. No fixed target: close when the Supertrend exit push arrives.":"Move the stop to entry once price is 1R in profit, take half off at TP1, let the rest run to TP2."} Skip it if price has already run past TP1.</div>
+      <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). ${p.exit==="supertrend"?"Set the stop as a hard stop on MEXC. No fixed target: close when the Supertrend exit push arrives.":"Move the stop to entry once price is up what you risked, take half off at TP1, let the rest run to TP2."} Skip it if price has already run past TP1.</div>
       <div class="row"><button class="btn" data-calc="${i}">Size it</button><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
     </div></div>`;
 }
@@ -205,7 +207,7 @@ function stopBanner(){ // uses paper trades as a stand-in for what you'd be hold
   const today = new Date().toISOString().slice(0,10), tfs = UI.tf==="All"? ["1D","4H","1H"] : [UI.tf], out = [];
   for(const tf of tfs){ const ts = Object.values(D.paper.trades).filter(t=>t.tf===tf);
     const open = ts.filter(t=>t.status==="open").length, lost = ts.filter(t=>"R" in t && (t.closed||"").slice(0,10)===today).reduce((a,t)=>a+t.R,0);
-    if(lost <= -S.lossR) out.push(`${tf}: down ${lost.toFixed(1)}R today, past your ${S.lossR}R limit.`);
+    if(lost*S.risk <= -S.lossR) out.push(`${tf}: down ${P(lost,1)} of your account today, past your ${S.lossR}% limit.`);
     else if(open >= S.maxOpen) out.push(`${tf}: ${open} trades open, at your limit of ${S.maxOpen}.`); }
   return out.length? `<div class="card" style="border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)"><b style="color:var(--r);font-size:16px">Stop for today</b><div style="font-size:13px;margin-top:4px">${out.join("<br>")} No new trades until tomorrow (UTC day).</div></div>` : ""; }
 
@@ -253,20 +255,20 @@ function tradeDetail(t){
   const toStop = s*(px-t.stop)/px*100, pos = Math.max(0, Math.min(100, (rNow+1)/4*100));
   const exitTxt = t.exit_rule==="supertrend"
     ? `Close if a ${t.tf} candle closes ${s>0?"below":"above"} the Supertrend line${t.st_line?` (about ${fmt(t.st_line)}, ${(s*(px-t.st_line)/px*100).toFixed(1)}% away)`:""}. Hard stop ${fmt(t.stop)}.`
-    : `Stop to entry at 1R (${fmt(e+s*risk)}), half off at TP1 ${fmt(t.tp1)}, rest at TP2 ${fmt(t.tp2)}.${t.half_off?" Half is already off.":""}`;
+    : `Stop moves to entry once up ${P(1,1)} (${fmt(e+s*risk)}), half off at TP1 ${fmt(t.tp1)}, rest at TP2 ${fmt(t.tp2)}.${t.half_off?" Half is already off.":""}`;
   return `<div style="padding:4px 12px 14px;border-bottom:1px solid var(--line)">
-    ${isOpen? `<div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:22px">${fmt(px)}</b><span class="${rNow>=0?"up":"dn"}" style="font-weight:700">${rNow>=0?"+":""}${rNow.toFixed(2)}R · ${usd>=0?"+":"-"}${money(Math.abs(usd))}</span></div>
+    ${isOpen? `<div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:22px">${fmt(px)}</b><span class="${rNow>=0?"up":"dn"}" style="font-weight:700">${usd>=0?"+":"-"}${money(Math.abs(usd))} · ${P(rNow)} of account</span></div>
       <div style="font-size:11px;color:var(--mut)">${D.liveAt?`Live from ${D.liveSrc}, ${D.liveAt.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})}. Updates every 5 minutes.`:`Last close. Live price loading.`}</div>
       <div style="position:relative;height:10px;border-radius:6px;margin:12px 0 4px;background:linear-gradient(90deg,var(--r) 0 25%,var(--line) 25% 75%,var(--g) 75%)"><i style="position:absolute;top:-3px;left:calc(${pos}% - 2px);width:4px;height:16px;border-radius:2px;background:var(--txt)"></i></div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut)"><span>Stop -1R</span><span>Entry</span><span>+1R</span><span>+2R</span><span>+3R</span></div>` 
-      : `<div><b class="${t.R>=0?"up":"dn"}" style="font-size:20px">${t.R>=0?"+":""}${t.R}R · ${usd>=0?"+":"-"}${money(Math.abs(usd))}</b> <span style="font-size:12px;color:var(--mut)">${t.exit||t.status}${t.closed?" · "+syd(t.closed):""}</span></div>`}
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut)"><span>Stop ${P(-1,1)}</span><span>Entry</span><span>${P(1,1)}</span><span>${P(2,1)}</span><span>${P(3,1)}</span></div>` 
+      : `<div><b class="${t.R>=0?"up":"dn"}" style="font-size:20px">${usd>=0?"+":"-"}${money(Math.abs(usd))} · ${P(t.R)}</b> <span style="font-size:12px;color:var(--mut)">${t.exit||t.status}${t.closed?" · "+syd(t.closed):""}</span></div>`}
     <div class="grid" style="margin-top:10px"><div class="cell"><span>Entry</span><b>${fmt(e)}</b></div><div class="cell stop"><span>Stop</span><b>${fmt(t.stop)}${isOpen?`<i>${toStop.toFixed(1)}% away</i>`:""}</b></div>
       <div class="cell"><span>Opened</span><b style="font-size:13px">${syd(t.time_utc.replace(" ","T"))}</b></div><div class="cell"><span>${isOpen?"Candles open":"Signals"}</span><b style="font-size:13px">${isOpen?(t.bars??0)+" "+t.tf:(t.count||"?")+"/5"}</b></div></div>
     <div class="note">${t.status==="waiting"?"Waiting for the next candle to open before it counts. ":""}${exitTxt}${t.passed?"":" This one failed a filter, so it's tracked but wasn't pushed."}</div>
     <div class="row"><button class="btn" data-coin="${t.symbol}">Coin page</button></div></div>`; }
 function statusPill(t){
-  if(t.status==="open") return `<span class="pill tf">OPEN ${t.R_now!=null?(t.R_now>0?"+":"")+t.R_now+"R":""}</span>`;
-  if("R" in t) return `<span class="pill ${t.R>0?"L":"S"}">${t.R>0?"WIN":t.R<0?"LOSS":"FLAT"} ${t.R>0?"+":""}${t.R}R</span>`;
+  if(t.status==="open") return `<span class="pill tf">OPEN ${t.R_now!=null?P(t.R_now):""}</span>`;
+  if("R" in t) return `<span class="pill ${t.R>0?"L":"S"}">${t.R>0?"WIN":t.R<0?"LOSS":"FLAT"} ${P(t.R)}</span>`;
   return `<span class="pill" style="background:var(--line);color:var(--mut)">${(t.status||"").toUpperCase()}</span>`; }
 function equity(trades){ // compounding: each trade risks S.risk % of the balance at the time
   const cl = trades.filter(t=>"R" in t).sort((a,b)=>(a.closed||"").localeCompare(b.closed||""));
@@ -296,15 +298,15 @@ function renderHist(){
   const base = all.filter(t=>(UI.ptf==="All"||t.tf===UI.ptf)&&(UI.ppass!=="Passed"||t.passed)), E = equity(base);
   const profit = E.bal - S.acct, openN = base.filter(t=>t.status==="open").length;
   const cmp = ["1D","4H","1H"].map(tf=>{ const v = verdict(tf), q = sm[tf+(UI.ppass==="Passed"?"|passed":"")]||{};
-    return `<tr><td>${tf}</td><td class="${v&&v.r.avgR>0?"up":"dn"}">${v?(v.r.avgR>0?"+":"")+v.r.avgR+"R":"–"}</td><td>${v?v.r["win%"]+"%":"–"}</td><td class="${(q.avgR||0)>0?"up":"dn"}">${q.avgR!=null?(q.avgR>0?"+":"")+q.avgR+"R":"–"}</td><td>${q.closed?Math.round(100*q.wins/q.closed)+"%":"–"}</td><td>${q.closed||0}</td></tr>`; }).join("");
-  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Tap a trade for live details. Every alert is paper traded with the same rules: enter at the next candle open. 1D trades close when Supertrend flips (hard stop stays); 4H and 1H move the stop to entry at 1R, take half at TP1 and the rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
+    return `<tr><td>${tf}</td><td class="${v&&v.r.avgR>0?"up":"dn"}">${v?P(v.r.avgR):"–"}</td><td>${v?v.r["win%"]+"%":"–"}</td><td class="${(q.avgR||0)>0?"up":"dn"}">${q.avgR!=null?P(q.avgR):"–"}</td><td>${q.closed?Math.round(100*q.wins/q.closed)+"%":"–"}</td><td>${q.closed||0}</td></tr>`; }).join("");
+  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Tap a trade for live details. Every alert is paper traded with the same rules: enter at the next candle open. 1D trades close when Supertrend flips (hard stop stays); 4H and 1H move the stop to entry once a trade is up what you risked, take half at TP1 and the rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
     <div class="chips">${chips(["All","1D","4H","1H"],"ptf")}<span style="width:6px;flex:none"></span>${chips(["All","Open","Closed"],"pst")}<span style="width:6px;flex:none"></span>${chips(["Any","Passed"],"ppass")}</div>
     ${riskBar()}<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">${money(E.bal)}</b><span class="${profit>=0?"up":"dn"}" style="font-weight:700">${profit>=0?"+":"-"}${money(Math.abs(profit))} (${(profit/S.acct*100).toFixed(1)}%)</span></div>
       <div style="font-size:12px;color:var(--mut);margin-bottom:6px">Paper balance</div>${spark(E.pts)}
       <div class="grid" style="margin-top:10px"><div class="cell"><span>Closed · open</span><b>${E.n} · ${openN}</b></div><div class="cell"><span>Win rate</span><b>${E.n?Math.round(100*E.wins/E.n)+"%":"–"}</b></div>
-      <div class="cell"><span>Avg R</span><b class="${(E.avg||0)>=0?"up":"dn"}">${E.avg==null?"–":(E.avg>0?"+":"")+E.avg.toFixed(2)+"R"}</b></div><div class="cell"><span>Max drawdown</span><b class="dn">${(E.dd*100).toFixed(1)}%</b></div></div></div>
+      <div class="cell"><span>Avg per trade</span><b class="${(E.avg||0)>=0?"up":"dn"}">${E.avg==null?"–":P(E.avg)}</b></div><div class="cell"><span>Worst drop</span><b class="dn">${(E.dd*100).toFixed(1)}%</b></div></div></div>
     <div class="card stat"><h3>Backtest vs paper</h3><div style="font-size:12px;color:var(--mut)">Backtest is the plain 3 of 5 history. Paper is what the live alerts have done since they started.</div>
-      <table><tr><th>TF</th><th>Test avg R</th><th>Test win</th><th>Paper avg R</th><th>Paper win</th><th>Paper trades</th></tr>${cmp}</table></div>`;
+      <table><tr><th>TF</th><th>Test avg</th><th>Test win</th><th>Paper avg</th><th>Paper win</th><th>Paper trades</th></tr>${cmp}</table></div>`;
   h += list.length? `<div class="card" style="padding:4px 2px">`+list.slice(0,150).map(t=>`<div class="h" data-tk="${t._k}" style="cursor:pointer"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span>
     <b>${t.symbol}</b><span class="pill tf">${t.tf}</span>${statusPill(t)}${t.passed?"":'<span style="font-size:11px;color:var(--y)">filtered</span>'}
     <div class="when">${(()=>{ const v = E.pnl[t.time_utc+t.tf+t.symbol+t.side]; return v==null? fmt(t.entry||t.plan_entry) : `<b class="${v>=0?"up":"dn"}">${v>=0?"+":"-"}${money(Math.abs(v))}</b>`; })()} · ${t.exit||"in at "+fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>${UI.openT===t._k?tradeDetail(t):""}`).join("")+`</div>` : `<div class="empty"><b>Nothing here yet</b></div>`;
@@ -325,7 +327,7 @@ function openCoin(sym){
     <div id="unlockBox"></div>
     <b style="display:block;margin:18px 0 6px">Order book walls (MEXC)</b><div id="depthBox" class="note" style="margin:0">Loading…</div>
     <b style="display:block;margin:18px 0 6px">Past alerts on ${sym}</b>
-    <div class="note" style="margin:0 0 6px">${closed.length?`${closed.length} closed, ${closed.filter(t=>t.R>0.05).length} won, average ${(avg>0?"+":"")+avg.toFixed(2)}R.`:"No closed paper trades yet."}</div>
+    <div class="note" style="margin:0 0 6px">${closed.length?`${closed.length} closed, ${closed.filter(t=>t.R>0.05).length} won, average ${P(avg)} of your account a trade.`:"No closed paper trades yet."}</div>
     ${past.length? past.map(t=>`<div class="h"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span><span class="pill tf">${t.tf}</span>${statusPill(t)}<div class="when">${fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>`).join("") : ""}`;
   $("#sheet").classList.add("show");
   showDepth(sym);
@@ -369,45 +371,45 @@ function verdict(tf){ const t = D.bt&&D.bt.tables[tf]; if(!t) return null;
   if(!r) return null; const v = r.avgR>0.08? ["v-edge","Has an edge"] : r.avgR>-0.01? ["v-even","About breakeven"] : ["v-lose","Loses money"];
   return {cls:v[0], txt:v[1], r, r4}; }
 function btStrip(tf){ const v = verdict(tf); if(!v) return "";
-  const f = x => (x>0?"+":"")+x.toFixed(2)+"R";
+  const f = x => P(x);
   return `<div class="card" style="padding:11px 13px;display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="verdict ${v.cls}">${v.txt}</span>
     <span style="font-size:13px;color:var(--mut)">${tf} backtest: 3 of 5 ${f(v.r.avgR)} a trade, ${v.r["win%"]}% wins${v.r4?`. 4 of 5 ${f(v.r4.avgR)}`:""}</span></div>`; }
 
 function renderStats(){
   if(!D.bt){ $("#v-stats").innerHTML = `<div class="empty"><b>No backtest yet</b></div>`; return; }
   let h = "";
-  if(D.health){ const H = D.health, f = x => x&&x.trades? `${x.avgR>0?"+":""}${x.avgR}R over ${x.trades}` : "no trades";
+  if(D.health){ const H = D.health, f = x => x&&x.trades? `${P(x.avgR)} a trade over ${x.trades}` : "no trades";
     h += `<div class="card stat"><h3>Weekly self-check <span class="verdict ${H.flags.length?"v-even":"v-edge"}">${H.verdict}</span></h3>
       <div style="font-size:12px;color:var(--mut)">${syd(H.run)}. Report only, it never changes settings.</div>
       <table><tr><th>Live 1D rule</th><th>Result</th></tr><tr><td>Last year</td><td>${f(H.live_1y)}</td></tr><tr><td>Last 90 days</td><td>${f(H.live_90d)}</td></tr><tr><td>Plain 3 of 5, last year</td><td>${f(H.plain_1y)}</td></tr></table>
       ${H.flags.length?`<div class="note">${H.flags.join("<br>")}</div>`:""}</div>`; }
   h += riskBar();
-  h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 100 (stablecoins out), half off at 2R then the rest at 3R, 0.1% fees. R = what you risk on a trade. Run ${D.bt.run}.</div>`;
+  h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 100 (stablecoins out), half off at TP1 then the rest at TP2, 0.1% fees. Results are % of your account at your % per trade, no compounding. Run ${D.bt.run}.</div>`;
   for(const tf of ["1D","4H","1H"]){ const t = D.bt.tables[tf]; if(!t) continue;
     const rows = t.rows.filter(r=>r.exit==="split");
     const three = rows.find(r=>r.rule==="3 of 5")||{};
     const v = three.avgR>0.08? ["v-edge","Has an edge"] : three.avgR>-0.01? ["v-even","About breakeven"] : ["v-lose","Loses money"];
     h += `<div class="card stat"><h3>${tf} <span class="verdict ${v[0]}">${v[1]}</span></h3><div style="font-size:12px;color:var(--mut)">${t.coins} coins since ${t.from}</div>
-      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th><th>$ at ${S.risk}%</th></tr>
-      ${rows.map(r=>{ const usd = r.totalR*S.acct*S.risk/100; return `<tr><td>${r.rule.replace(" only","")}</td><td>${r.trades}</td><td>${r["win%"]}%</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR>0?"+":""}${r.avgR}</td><td>${r.maxDD_R}R</td><td class="${usd>=0?"up":"dn"}">${usd>=0?"+":"-"}${money(Math.abs(usd))}</td></tr>`; }).join("")}</table>
+      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg / trade</th><th>Worst drop</th><th>$ at ${S.risk}%</th></tr>
+      ${rows.map(r=>{ const usd = r.totalR*S.acct*S.risk/100; return `<tr><td>${r.rule.replace(" only","")}</td><td>${r.trades}</td><td>${r["win%"]}%</td><td class="${r.avgR>0?"up":"dn"}">${P(r.avgR)}</td><td>${P(r.maxDD_R,1)}</td><td class="${usd>=0?"up":"dn"}">${usd>=0?"+":"-"}${money(Math.abs(usd))}</td></tr>`; }).join("")}</table>
       <div style="font-size:11px;color:var(--dim);margin-top:6px">$ column: every signal taken at a flat ${S.risk}% of ${money(S.acct)}, no compounding.</div></div>`; }
   if(D.filt){ h += `<div class="card stat"><h3>Extra filters on 1D</h3><div style="font-size:12px;color:var(--mut)">Each filter compared with the plain signals over the same dates. Kept: ${D.filt.keepers.join(", ")||"none"}.</div>
-      <table><tr><th>Filter</th><th>From</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
-      ${D.filt.rows.map(r=>`<tr style="${r.filter.startsWith("  ")?"color:var(--mut)":""}"><td>${r.filter.trim().replace("baseline, same dates as below","↳ plain signals, same dates")}</td><td>${(r.period||"").slice(0,7)}</td><td>${r.trades??""}</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR==null?"":(r.avgR>0?"+":"")+r.avgR}</td><td>${r.maxDD_R==null?"":r.maxDD_R+"R"}</td></tr>`).join("")}</table></div>`; }
+      <table><tr><th>Filter</th><th>From</th><th>Trades</th><th>Avg / trade</th><th>Worst drop</th></tr>
+      ${D.filt.rows.map(r=>`<tr style="${r.filter.startsWith("  ")?"color:var(--mut)":""}"><td>${plainR(r.filter).trim().replace("baseline, same dates as below","↳ plain signals, same dates")}</td><td>${(r.period||"").slice(0,7)}</td><td>${r.trades??""}</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR==null?"":P(r.avgR)}</td><td>${r.maxDD_R==null?"":P(r.maxDD_R,1)}</td></tr>`).join("")}</table></div>`; }
   if(D.combo){ const cohs = D.combo.rows.some(r=>r.coins==="top100")? ["top100"] : ["top30","31-100"];
     for(const coh of cohs){ const rs = D.combo.rows.filter(r=>r.coins===coh); if(!rs.length) continue;
     h += `<div class="card stat"><h3>Indicator filters, ${coh==="top100"?"top 100":coh==="top30"?"top 30":"coins 31 to 100"}</h3><div style="font-size:12px;color:var(--mut)">Last year only (held back from testing, since ${D.combo.cut}).</div>
-      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th></tr>
-      ${rs.map(r=>`<tr><td>${r.rule}${r["beats plain"]?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td>${r["OOS win%"]??""}%</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]>0?"+":""}${r["OOS avgR"]??""}</td><td>${r["OOS DD"]??""}R</td></tr>`).join("")}</table></div>`; } }
+      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg / trade</th><th>Worst drop</th></tr>
+      ${rs.map(r=>`<tr><td>${plainR(r.rule)}${r["beats plain"]?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td>${r["OOS win%"]??""}%</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${P(r["OOS avgR"])}</td><td>${P(r["OOS DD"],1)}</td></tr>`).join("")}</table></div>`; } }
   const research = [["Exits and risk", D.risk], ["Liquidity levels", D.liquidity], ["Market structure and range trading", D.structure]].filter(x=>x[1]);
   for(const [title, R] of research){
     h += `<div class="card stat"><h3>${title}</h3><div style="font-size:12px;color:var(--mut)">Live 1D rule, top 30. Last year held back (since ${R.cut}).</div>
-      <table><tr><th>Test</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
-      ${R.rows.map(r=>`<tr><td>${r.test}${r.keep==="yes"?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${r["OOS avgR"]==null?"":(r["OOS avgR"]>0?"+":"")+r["OOS avgR"]}</td><td>${r["OOS DD"]==null?"":r["OOS DD"]+"R"}</td></tr>`).join("")}</table>
+      <table><tr><th>Test</th><th>Trades</th><th>Avg / trade</th><th>Worst drop</th></tr>
+      ${R.rows.map(r=>`<tr><td>${plainR(r.test)}${r.keep==="yes"?" ✓":""}</td><td>${r["OOS trades"]??""}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${P(r["OOS avgR"])}</td><td>${P(r["OOS DD"],1)}</td></tr>`).join("")}</table>
       ${R.unlocks?`<div class="note">Token unlocks: ${R.unlocks}. Long/short ratio: ${R.long_short}.</div>`:""}</div>`; }
   if(D.params){ h += `<div class="card stat"><h3>Indicator settings per timeframe</h3><div style="font-size:12px;color:var(--mut)">Plain 3 of 5, held-back period only.</div>
-      <table><tr><th>TF</th><th>Set</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
-      ${D.params.rows.map(r=>`<tr><td>${r.tf}</td><td>${r.profile}${r.chosen?" ✓":""}</td><td>${r["OOS trades"]}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${(r["OOS avgR"]>0?"+":"")+r["OOS avgR"]}</td><td>${r["OOS DD"]}R</td></tr>`).join("")}</table></div>`; }
+      <table><tr><th>TF</th><th>Set</th><th>Trades</th><th>Avg / trade</th><th>Worst drop</th></tr>
+      ${D.params.rows.map(r=>`<tr><td>${r.tf}</td><td>${r.profile}${r.chosen?" ✓":""}</td><td>${r["OOS trades"]}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${P(r["OOS avgR"])}</td><td>${P(r["OOS DD"],1)}</td></tr>`).join("")}</table></div>`; }
   h += `<div class="note">Caveats: only coins in today's top 100 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
   $("#v-stats").innerHTML = h;
 }
@@ -426,14 +428,14 @@ function openSettings(){
     <label>Account size (USDT)</label><input id="sAcct" type="number" inputmode="decimal" value="${S.acct}">
     <label>% per trade (0.5 to 10)</label><input id="sRisk" type="number" inputmode="decimal" min="0.5" max="10" step="0.25" value="${S.risk}">
     <div class="note" style="margin-top:6px">1% is a sensible default. Above 2%, a normal losing streak hurts fast.</div>
-    <label>Daily loss limit (R)</label><input id="sLoss" type="number" inputmode="decimal" min="1" max="20" step="0.5" value="${S.lossR}">
+    <label>Daily loss limit (% of account)</label><input id="sLoss" type="number" inputmode="decimal" min="0.5" max="30" step="0.5" value="${S.lossR}">
     <label>Max open trades (per timeframe)</label><input id="sOpen" type="number" inputmode="numeric" min="1" max="30" value="${S.maxOpen}">
-    <div class="note" style="margin-top:6px">Hit either and the Setups screen tells you to stop for the day. The paper tracker uses 3R and 5 trades.</div>
+    <div class="note" style="margin-top:6px">Hit either and the Setups screen tells you to stop for the day. The paper tracker uses 3 losing trades in a day and 5 open.</div>
     <div class="row"><button class="btn" id="sSave" style="background:var(--g);color:#04130d;border:0">Save</button></div>
     <b style="display:block;font-size:16px;margin-top:20px">Indicator settings in use</b>
     <div class="note" style="margin-top:4px">${D.setups&&D.setups.settings.profiles? Object.entries(D.setups.settings.profiles).map(([tf,p])=>`<b>${tf}</b> (${p.name}): EMA ${p.ema.join("/")}, RSI ${p.rsi}, MACD ${p.macd.join("/")}, Bollinger ${p.bb}, volume avg ${p.vol}`).join("<br>") : "Shows after the next scan."}</div>
     <b style="display:block;font-size:16px;margin-top:20px">Exit rules</b>
-    <div class="note" style="margin-top:4px"><b>1D:</b> hard stop at 1.5 ATR, then close at the daily close when Supertrend (10, 3) flips against you. You get a push. Time limit 60 days.<br><b>4H and 1H:</b> stop to entry at 1R, half off at 2R, rest at 3R.</div>
+    <div class="note" style="margin-top:4px"><b>1D:</b> hard stop at 1.5 ATR, then close at the daily close when Supertrend (10, 3) flips against you. You get a push. Time limit 60 days.<br><b>4H and 1H:</b> stop to entry once a trade is up what you risked, half off at 2R, rest at 3R.</div>
     <b style="display:block;font-size:16px;margin-top:20px">Push alerts by timeframe</b>
     <div class="note" style="margin-top:4px">Alerts come through the free ntfy app. Install it, then tap Turn on for each timeframe you want. Turn one off by unsubscribing in ntfy.</div>
     ${["1D","4H","1H"].map(tf=>{ const v = verdict(tf), topic = (D.setups&&D.setups.settings.ntfy)? D.setups.settings.ntfy+"-"+tf.toLowerCase() : "";

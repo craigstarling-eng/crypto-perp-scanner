@@ -21,6 +21,11 @@ APP = ROOT / "docs" / "data"
 REFERENCE = {"plain_1y": 0.146, "live_1y": 0.229}   # round 3 out-of-sample, whole top 100 (Dec 2026)
 
 
+def pct(r):
+    from scanner import config as _C
+    return f"{r*_C.RISK_PCT:+.2f}%"
+
+
 def main():
     coins, _ = universe(top_n=C.TOP_N)
     now = pd.Timestamp.utcnow()
@@ -54,9 +59,9 @@ def main():
     filt = {n: window(r, cut1y) for n, r in per_filter.items()}
     flags = []
     if l1.get("trades", 0) and l1["avgR"] < REFERENCE["live_1y"] / 2:
-        flags.append(f"Live rule's last-year avg R is {l1['avgR']:+.2f}, under half the {REFERENCE['live_1y']:+.2f} it tested at.")
+        flags.append(f"Live rule's last year averages {pct(l1['avgR'])} of account a trade, under half the {pct(REFERENCE['live_1y'])} it tested at.")
     if l90.get("trades", 0) >= 10 and l90["avgR"] < 0:
-        flags.append(f"Last 90 days are losing: {l90['avgR']:+.2f}R a trade over {l90['trades']} trades.")
+        flags.append(f"Last 90 days are losing: {pct(l90['avgR'])} of account a trade over {l90['trades']} trades.")
     if l1.get("trades", 0) and p1.get("trades", 0) and l1["avgR"] <= p1["avgR"]:
         flags.append("The trend filters aren't beating the plain signals over the last year.")
     for n, s in filt.items():
@@ -68,7 +73,7 @@ def main():
         paper = json.loads(pf.read_text()).get("summary", {})
         p1d = paper.get("1D|passed", {})
         if p1d.get("closed", 0) >= 10 and (p1d.get("avgR") or 0) < 0:
-            flags.append(f"Paper trades on 1D alerts that passed the filters are losing: {p1d['avgR']:+.2f}R over {p1d['closed']}.")
+            flags.append(f"Paper trades on 1D alerts that passed the filters are losing: {pct(p1d['avgR'])} a trade over {p1d['closed']}.")
     verdict = "Edge holding" if not flags else "Worth a look"
     health = {"run": datetime.now(timezone.utc).isoformat(timespec="minutes"), "verdict": verdict, "flags": flags,
               "plain_1y": p1, "live_1y": l1, "live_90d": l90, "filters_1y": filt, "paper": paper, "reference": REFERENCE}
@@ -82,7 +87,7 @@ def main():
 
     topic = os.getenv("NTFY_TOPIC")
     if topic:
-        f = lambda s: f"{s['avgR']:+.2f}R over {s['trades']}" if s.get("trades") else "no trades"
+        f = lambda s: f"{pct(s['avgR'])} a trade over {s['trades']}" if s.get("trades") else "no trades"
         body = (f"Live 1D rule, last year: {f(l1)}. Last 90 days: {f(l90)}.\n"
                 + ("\n".join(flags) if flags else "Nothing fading. No settings changed, this is a report only."))
         try:

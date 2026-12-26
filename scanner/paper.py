@@ -158,7 +158,7 @@ def _push_exits(trades):
     topic = os.getenv("NTFY_TOPIC")
     for t in trades:
         why = "Supertrend flipped" if t["exit"] == "Supertrend flip" else "60-candle time limit"
-        body = f"Close {t['side'].lower()} {t['symbol']} {t['tf']}: {why} at the close ({t['R']:+.2f}R on paper)."
+        body = f"Close {t['side'].lower()} {t['symbol']} {t['tf']}: {why} at the close ({t['R']*C.RISK_PCT:+.1f}% of account on paper, ${t['R']*C.RISK_PCT*C.ACCOUNT_SIZE/100:+.0f})."
         print("exit:", body)
         if not topic:
             continue
@@ -178,7 +178,7 @@ def _limit_hit(trades, tf, day):
         return f"skipped: {C.MAX_OPEN} {tf} trades already open"
     lost = sum(t["R"] for t in same if "R" in t and (t.get("closed") or "")[:10] == day)
     if lost <= -C.DAILY_LOSS_R:
-        return f"skipped: {tf} daily loss limit ({lost:+.1f}R) hit"
+        return f"skipped: {tf} daily loss limit ({lost*C.RISK_PCT:+.1f}% of account) hit"
     return ""
 
 
