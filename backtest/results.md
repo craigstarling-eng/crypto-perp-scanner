@@ -1,71 +1,50 @@
 # Backtest: 3 of 5 indicators, top 30 on MEXC perps
 
-Run 2026-12-26 04:22 UTC. Coins: BTC ETH BNB XRP SOL TRX HYPE ZEC DOGE LINK ADA XLM BCH CC LTC NEAR UNI AVAX SUI GRAM HBAR TAO SHIB CRO ENA QNT OKB PEPE VVV AAVE
+Run 2026-12-26 07:09 UTC. Coins: BTC ETH BNB XRP SOL TRX HYPE ZEC DOGE LINK ADA XLM BCH CC LTC NEAR UNI AVAX SUI GRAM HBAR TAO SHIB CRO ENA QNT OKB PEPE VVV AAVE M JST PIEVERSE MORPHO ASTER SKY WLD ALGO DOT ICP ETC ARB ONDO KAS JUP LIT MNT PI BTW NIGHT POL RENDER CAKE ATOM INJ STRK ZRO VET RAY ETHFI STX AERO PYTH APT BSV SUN SPX TIA STABLE GRASS CRV VIRTUAL XTZ SEI LUNC SENT PENGU KITE FET LDO WLFI KAIA PENDLE FF CFX RUNE GRT OP FLOKI JASMY AR CAP USELESS XPL Q ENS IOTA DGAI UB S
 
-No MEXC perp so not included: FIGR_HELOC LEO XMR WBT EURSAFO
+No MEXC perp so not included: FIGR_HELOC LEO XMR WBT EURSAFO HTX RAIN PUMP BGB USTB GT JAAA PEARL XDC 币安人生 BDX NEXO EUTBL HASH DASH BTT FIL KCS APEPE FLR DRV ADI OUSG TRUMP SAFO ONYC BTSE MGLO MON PC0000031 OHM OZO BEAM GNO USTBL BONK NOPAL BP NVDAB PC0000033 KOGE NFT NVDAX KAG VSN ZBCN GEOD CARDS DCR PC0000097 MX CRCLB GOMINING SPCXB SOON APYUSD PC0000085 THBILL PC0000023 ALFW
 
 ## 1D
 
-30 coins, data from 2022-11-18 (newer coins start later)
+99 coins, data from 2022-11-18 (newer coins start later)
 
 | rule               | exit   |   trades |   win% |   avgR |   totalR |   maxDD_R |   worst_streak |   PF |
 |:-------------------|:-------|---------:|-------:|-------:|---------:|----------:|---------------:|-----:|
-| 2 of 5             | split  |     4060 |   35.5 | -0     |     -0.7 |    -162   |             40 | 1    |
-| 2 of 5             | 2R     |     4060 |   35.5 | -0.018 |    -72.2 |    -183.2 |             40 | 0.97 |
-| 2 of 5             | 3R     |     4060 |   32.1 |  0.019 |     78   |    -156.4 |             72 | 1.03 |
-| 3 of 5             | split  |     1638 |   39.6 |  0.117 |    191   |     -76.4 |             21 | 1.2  |
-| 3 of 5             | 2R     |     1638 |   39.6 |  0.091 |    148.7 |     -69.7 |             21 | 1.15 |
-| 3 of 5             | 3R     |     1638 |   35.4 |  0.139 |    228.2 |     -90.2 |             28 | 1.22 |
-| 3 of 5 longs only  | split  |      782 |   39.3 |  0.169 |    131.9 |     -59.7 |             22 | 1.28 |
-| 3 of 5 shorts only | split  |      856 |   39.8 |  0.069 |     59.2 |     -94.9 |             33 | 1.12 |
-| 4 of 5             | split  |      316 |   47.8 |  0.344 |    108.7 |     -13.8 |             10 | 1.66 |
-| 4 of 5             | 2R     |      316 |   47.8 |  0.308 |     97.3 |     -13.1 |             10 | 1.59 |
-| 4 of 5             | 3R     |      316 |   42.4 |  0.349 |    110.2 |     -24.6 |             15 | 1.61 |
-| 5 of 5             | split  |       48 |   50   |  0.482 |     23.2 |      -8.1 |              8 | 1.95 |
-| 5 of 5             | 2R     |       48 |   50   |  0.398 |     19.1 |      -8.1 |              8 | 1.79 |
-| 5 of 5             | 3R     |       48 |   43.8 |  0.566 |     27.2 |     -10.1 |             10 | 1.99 |
+| 2 of 5             | split  |    11496 |   36.6 |  0.026 |    293.9 |    -293   |             49 | 1.04 |
+| 2 of 5             | 2R     |    11496 |   36.6 |  0.01  |    110.4 |    -255.1 |             49 | 1.02 |
+| 2 of 5             | 3R     |    11496 |   33   |  0.044 |    502.8 |    -333.2 |             60 | 1.07 |
+| 3 of 5             | split  |     4874 |   38.6 |  0.079 |    383.6 |    -187.5 |             31 | 1.13 |
+| 3 of 5             | 2R     |     4874 |   38.6 |  0.061 |    295.7 |    -155.2 |             31 | 1.1  |
+| 3 of 5             | 3R     |     4874 |   34.3 |  0.101 |    491.6 |    -208.1 |             35 | 1.16 |
+| 3 of 5 longs only  | split  |     2329 |   37.4 |  0.097 |    225.1 |    -189.1 |             49 | 1.16 |
+| 3 of 5 shorts only | split  |     2545 |   39.6 |  0.062 |    158.4 |    -199.3 |             66 | 1.1  |
+| 4 of 5             | split  |     1007 |   44.1 |  0.252 |    253.5 |     -60.4 |             17 | 1.45 |
+| 4 of 5             | 2R     |     1007 |   44.1 |  0.221 |    222.3 |     -53.9 |             17 | 1.4  |
+| 4 of 5             | 3R     |     1007 |   38.9 |  0.279 |    281.2 |     -74.6 |             20 | 1.46 |
+| 5 of 5             | split  |      130 |   52.3 |  0.551 |     71.6 |      -9   |              6 | 2.14 |
+| 5 of 5             | 2R     |      130 |   52.3 |  0.457 |     59.4 |      -9.5 |              6 | 1.95 |
+| 5 of 5             | 3R     |      130 |   48.5 |  0.652 |     84.8 |      -9.5 |              9 | 2.25 |
 
 ## 4H
 
-30 coins, data from 2024-12-23 (newer coins start later)
+100 coins, data from 2024-12-23 (newer coins start later)
 
 | rule               | exit   |   trades |   win% |   avgR |   totalR |   maxDD_R |   worst_streak |   PF |
 |:-------------------|:-------|---------:|-------:|-------:|---------:|----------:|---------------:|-----:|
-| 2 of 5             | split  |    14969 |   36.7 | -0.002 |    -24   |    -513.1 |             54 | 1    |
-| 2 of 5             | 2R     |    14969 |   36.7 | -0.007 |    -99.2 |    -457.1 |             54 | 0.99 |
-| 2 of 5             | 3R     |    14969 |   32.9 |  0.002 |     32.7 |    -526.1 |             54 | 1    |
-| 3 of 5             | split  |     6714 |   38   |  0.042 |    278.7 |    -209   |             30 | 1.07 |
-| 3 of 5             | 2R     |     6714 |   38   |  0.037 |    248.4 |    -191   |             30 | 1.06 |
-| 3 of 5             | 3R     |     6714 |   33.8 |  0.049 |    331.1 |    -202.8 |             32 | 1.07 |
-| 3 of 5 longs only  | split  |     3108 |   33.7 | -0.07  |   -217.8 |    -348.8 |             47 | 0.89 |
-| 3 of 5 shorts only | split  |     3606 |   41.7 |  0.138 |    496.4 |    -138   |             53 | 1.23 |
-| 4 of 5             | split  |     1599 |   38.3 |  0.061 |     96.9 |    -108.3 |             23 | 1.1  |
-| 4 of 5             | 2R     |     1599 |   38.3 |  0.051 |     82   |    -104.7 |             23 | 1.08 |
-| 4 of 5             | 3R     |     1599 |   34.1 |  0.077 |    123.2 |    -104.8 |             23 | 1.12 |
-| 5 of 5             | split  |      239 |   35.6 |  0.006 |      1.5 |     -43.2 |             16 | 1.01 |
-| 5 of 5             | 2R     |      239 |   35.6 | -0.002 |     -0.4 |     -42.3 |             16 | 1    |
-| 5 of 5             | 3R     |      239 |   30.1 |  0     |      0   |     -48.4 |             16 | 1    |
-
-## 1H
-
-30 coins, data from 2025-12-26 (newer coins start later)
-
-| rule               | exit   |   trades |   win% |   avgR |   totalR |   maxDD_R |   worst_streak |   PF |
-|:-------------------|:-------|---------:|-------:|-------:|---------:|----------:|---------------:|-----:|
-| 2 of 5             | split  |    30675 |   36.3 | -0.051 |  -1572.1 |   -1886.4 |             46 | 0.92 |
-| 2 of 5             | 2R     |    30675 |   36.3 | -0.056 |  -1731.6 |   -1969.1 |             46 | 0.92 |
-| 2 of 5             | 3R     |    30675 |   31.9 | -0.054 |  -1664.4 |   -1996.4 |             53 | 0.92 |
-| 3 of 5             | split  |    14187 |   36.2 | -0.043 |   -606.3 |    -869.2 |             64 | 0.94 |
-| 3 of 5             | 2R     |    14187 |   36.2 | -0.053 |   -748.2 |    -984.4 |             64 | 0.92 |
-| 3 of 5             | 3R     |    14187 |   32.1 | -0.037 |   -523.2 |    -864.4 |             64 | 0.95 |
-| 3 of 5 longs only  | split  |     6513 |   34.7 | -0.077 |   -502.2 |    -624.3 |             61 | 0.89 |
-| 3 of 5 shorts only | split  |     7674 |   37.6 | -0.014 |   -104   |    -573.6 |             80 | 0.98 |
-| 4 of 5             | split  |     3593 |   34.7 | -0.094 |   -336.3 |    -422.2 |             38 | 0.86 |
-| 4 of 5             | 2R     |     3593 |   34.7 | -0.099 |   -357.5 |    -436.3 |             38 | 0.86 |
-| 4 of 5             | 3R     |     3593 |   30.2 | -0.097 |   -347.4 |    -427.4 |             38 | 0.87 |
-| 5 of 5             | split  |      568 |   35.6 | -0.082 |    -46.8 |     -65.4 |             19 | 0.88 |
-| 5 of 5             | 2R     |      568 |   35.6 | -0.071 |    -40.5 |     -56.1 |             19 | 0.89 |
-| 5 of 5             | 3R     |      568 |   31.3 | -0.087 |    -49.7 |     -68.3 |             19 | 0.88 |
+| 2 of 5             | split  |    47458 |   36.7 |  0.004 |    193.7 |   -1538.3 |             68 | 1.01 |
+| 2 of 5             | 2R     |    47458 |   36.7 | -0     |    -12.9 |   -1542.9 |             68 | 1    |
+| 2 of 5             | 3R     |    47458 |   32.8 |  0.008 |    389.4 |   -1509.5 |             77 | 1.01 |
+| 3 of 5             | split  |    21249 |   37.2 |  0.023 |    481.4 |    -722.7 |             59 | 1.04 |
+| 3 of 5             | 2R     |    21249 |   37.2 |  0.019 |    406.3 |    -701.1 |             59 | 1.03 |
+| 3 of 5             | 3R     |    21249 |   33.2 |  0.03  |    628.4 |    -769.1 |             73 | 1.04 |
+| 3 of 5 longs only  | split  |     9534 |   32.6 | -0.095 |   -902.3 |   -1140.2 |             74 | 0.86 |
+| 3 of 5 shorts only | split  |    11715 |   41   |  0.118 |   1383.8 |    -469.1 |             77 | 1.2  |
+| 4 of 5             | split  |     4956 |   37.6 |  0.044 |    218.1 |    -246.1 |             54 | 1.07 |
+| 4 of 5             | 2R     |     4956 |   37.6 |  0.035 |    171.6 |    -237.5 |             54 | 1.06 |
+| 4 of 5             | 3R     |     4956 |   33.5 |  0.055 |    271.2 |    -238.8 |             54 | 1.08 |
+| 5 of 5             | split  |      732 |   37.4 |  0.034 |     24.7 |     -71.5 |             24 | 1.05 |
+| 5 of 5             | 2R     |      732 |   37.4 |  0.045 |     32.7 |     -67.2 |             24 | 1.07 |
+| 5 of 5             | 3R     |      732 |   31.8 |  0.026 |     19.2 |     -81.8 |             24 | 1.04 |
 
 Exit styles: split = half off at 2R, stop to entry, rest at 3R. 2R/3R = all out there.
 maxDD_R = worst peak-to-trough run in R, trades ordered by exit time, all trades taken.
