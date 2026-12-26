@@ -15,7 +15,7 @@ with entry, stop, two targets, a leverage figure and a position size:
 An indicator counts if it fired in the last 3 candles and still holds. An alert goes out on the candle
 where the count first reaches 3.
 
-**Trade plan.** Stop 1.5 x ATR(14). Targets 2R and 3R. Leverage is the highest that keeps the isolated
+**Trade plan.** Stop 1.5 x ATR(14). 1D: close when Supertrend (10, 3) flips, with an exit push. 4H and 1H: stop to entry at 1R, targets 2R and 3R. Leverage is the highest that keeps the isolated
 liquidation price at least 1.5x the stop distance away, capped at 20x and at MEXC's own max.
 Sizing assumes 1% risk on a $1,000 account (change `ACCOUNT_SIZE` / `RISK_PCT` in `scanner/config.py`).
 

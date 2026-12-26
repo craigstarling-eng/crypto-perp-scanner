@@ -69,8 +69,8 @@ def alert_text(sym, tf, p, agree, btc_note):
         f"Signals: {', '.join(p['fired'])}",
         f"Entry: ~{fmt(p['entry'])}",
         f"Stop: {fmt(p['stop'])} ({p['stop_pct']*100:.1f}% away)",
-        f"TP1 (2R): {fmt(p['tp1'])}",
-        f"TP2 (3R): {fmt(p['tp2'])}",
+        *([f"Exit: close at the {tf} close when Supertrend flips (you'll get a push)"] if p.get("exit") == "supertrend"
+          else [f"TP1 (2R): {fmt(p['tp1'])}", f"TP2 (3R): {fmt(p['tp2'])}"]),
         f"Leverage: up to {p['leverage']}x (liq ~{fmt(p['liq'])})",
         f"Size at {C.RISK_PCT:g}% risk on ${C.ACCOUNT_SIZE:,.0f}: ${p['notional']:,.0f} position, ${p['margin']:,.0f} margin",
     ]
@@ -88,7 +88,8 @@ def alert_text(sym, tf, p, agree, btc_note):
         lines.append(filter_line(p["filters"]))
     if p.get("magnet"):
         lines.append("Estimated liquidations sit toward the target.")
-    lines.append("Plan: stop to entry at 1R, half off at TP1, rest at TP2.")
+    lines.append("Plan: hard stop as above, close when Supertrend flips. No fixed target." if p.get("exit") == "supertrend"
+                 else "Plan: stop to entry at 1R, half off at TP1, rest at TP2.")
     return "\n".join(lines)
 
 
@@ -185,6 +186,7 @@ def main():
                 if not bool(last[col]):
                     continue
                 p = trade_plan(last, side, c["mmr"], c["max_lev"])
+                p["exit"] = C.EXIT_MODE.get(tf, "targets")
                 if C.FILTERS_ON and tf in C.FILTER_TFS:
                     fl = filter_check(c["symbol"], c["contract"], side, fg_now)
                     agree_n = 0

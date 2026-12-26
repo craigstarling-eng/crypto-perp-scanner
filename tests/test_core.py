@@ -159,3 +159,21 @@ def test_depth_walls(monkeypatch):
     w = data.depth_walls("X_USDT", 0.01)
     assert w["bids"][0]["px"] == 99.0 and w["asks"][0]["px"] == 101.0
     assert all(b["pct"] > -5 for b in w["bids"])  # the 90.0 bid is outside the 5% band
+
+
+def test_paper_supertrend_exit():
+    import pandas as pd
+    from scanner.paper import resolve_st
+    step = 86400
+    base = dict(open=100.0, high=101.0, low=99.0, close=100.0)
+    df = pd.DataFrame([{**base, "time": i * step} for i in range(20)])
+    df.loc[3, "close"] = 104.0
+    st = pd.Series([1] * 20)
+    st[3] = -1  # flips against a long on bar 3
+    r = resolve_st(df, st, 0, step, "LONG", 97)
+    assert r["exit"] == "Supertrend flip" and r["R"] > 1.2
+    st2 = pd.Series([1] * 5)
+    r2 = resolve_st(df.iloc[:5], st2, 0, step, "LONG", 97)
+    assert r2["status"] == "open"
+    df3 = df.copy(); df3.loc[2, "low"] = 96
+    assert resolve_st(df3, st, 0, step, "LONG", 97)["exit"] == "stop"

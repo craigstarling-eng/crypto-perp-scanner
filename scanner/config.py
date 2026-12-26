@@ -55,3 +55,7 @@ MAX_OPEN = int(os.getenv("MAX_OPEN", "5"))
 # Indicator settings profile per timeframe (scanner/signals.PROFILES), from params_test.py (Dec 2026).
 TF_PROFILE = {"1D": "standard", "4H": "slow", "1H": "standard"}
 BE_AT_R = 1.0   # move the stop to entry once price reaches 1R (round 4 test)
+# Exit rule per timeframe. "supertrend": hard ATR stop, otherwise close at the candle close when Supertrend(10,3)
+# flips against the trade, 60-candle time limit (round 4 test on 1D). "targets": stop to entry at 1R, half at 2R, rest at 3R.
+EXIT_MODE = {"1D": "supertrend", "4H": "targets", "1H": "targets"}
+ST_TIME_STOP = 60

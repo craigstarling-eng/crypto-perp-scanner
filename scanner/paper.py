@@ -6,7 +6,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import os
+
+import numpy as np
 import pandas as pd
+import requests
 
 from . import config as C
 
@@ -59,6 +63,34 @@ def resolve(df: pd.DataFrame, t0: int, step: int, side: str, stop: float, tp1: f
             "half_off": half, "bars": n, "last": float(last["close"])}
 
 
+def resolve_st(df: pd.DataFrame, st_dir, t0: int, step: int, side: str, stop: float):
+    """Supertrend exit: hard stop, else out at the close of the first candle where Supertrend points the other way."""
+    idx = df.index[df["time"] >= t0 + step]
+    if len(idx) == 0:
+        return {"status": "waiting"}
+    s = 1 if side == "LONG" else -1
+    first = idx[0]
+    e = float(df.loc[first, "open"])
+    risk = s * (e - stop)
+    if risk <= 0:
+        return {"status": "skipped", "note": "opened past the stop", "entry": e}
+    R = lambda px: s * (px - e) / risk
+    n = min(len(idx), C.ST_TIME_STOP)
+    for j in idx[:n]:
+        b = df.loc[j]
+        adv = b["low"] if s == 1 else b["high"]
+        if s * (adv - stop) <= 0:
+            fill = b["open"] if s * (b["open"] - stop) < 0 else stop
+            return _done(R(fill), e, risk, "stop", int(b["time"]) + step)
+        if st_dir[j] == -s:
+            return _done(R(b["close"]), e, risk, "Supertrend flip", int(b["time"]) + step)
+    last = df.loc[idx[n - 1]]
+    if len(idx) >= C.ST_TIME_STOP:
+        return _done(R(last["close"]), e, risk, "time stop", int(last["time"]) + step)
+    return {"status": "open", "entry": e, "R_now": round(R(last["close"]) - C.FEE_ROUND_TRIP * e / risk, 2),
+            "bars": n, "last": float(last["close"])}
+
+
 def _done(got, e, risk, reason, t):
     r = got - C.FEE_ROUND_TRIP * e / risk
     return {"status": "win" if r > 0.05 else "loss" if r < -0.05 else "flat", "entry": e, "R": round(r, 2),
@@ -69,6 +101,7 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
     """get_frame(contract, tf) -> candles DataFrame or None."""
     book = json.loads(PAPER.read_text()) if PAPER.exists() else {"trades": {}}
     trades = book["trades"]
+    exits = []
     rows = list(csv.DictReader(history_csv.open())) if history_csv.exists() else []
     for r in rows:
         k = _key(r)
@@ -76,12 +109,14 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
             blocked = _limit_hit(trades, r["tf"], r["time_utc"][:10])
             trades[k] = {"time_utc": r["time_utc"], "tf": r["tf"], "symbol": r["symbol"], "side": r["side"],
                          "count": r.get("count"), "stop": float(r["stop"]), "tp1": float(r["tp1"]), "tp2": float(r["tp2"]),
-                         "plan_entry": float(r["entry"]), "passed": r.get("passed", "") != "0", "status": "waiting"}
+                         "plan_entry": float(r["entry"]), "passed": r.get("passed", "") != "0", "status": "waiting",
+                         "exit_rule": C.EXIT_MODE.get(r["tf"], "targets")}
             if blocked:
                 trades[k].update({"status": "skipped", "note": blocked})
     for k, t in trades.items():
         if t["status"] not in ("waiting", "open"):
             continue
+        t.setdefault("exit_rule", C.EXIT_MODE.get(t["tf"], "targets"))
         contract = symbols_contract.get(t["symbol"], f"{t['symbol']}_USDT")
         df = get_frame(contract, t["tf"])
         if df is None or df.empty:
@@ -90,12 +125,44 @@ def update(history_csv: Path, get_frame, symbols_contract: dict):
         step = C.TF_SECONDS[t["tf"]]
         if df["time"].min() > t0 + step:
             continue  # not enough history in this frame; try again with a longer fetch next time
-        t.update(resolve(df, t0, step, t["side"], t["stop"], t["tp1"], t["tp2"]))
+        was = t["status"]
+        if t.get("exit_rule") == "supertrend":
+            from indicators_test import supertrend
+            up, dn = supertrend(df)
+            st_dir = pd.Series(np.where(up, 1, np.where(dn, -1, 0)), index=df.index)
+            t.update(resolve_st(df, st_dir, t0, step, t["side"], t["stop"]))
+            if was in ("open", "waiting") and "R" in t and t.get("exit") in ("Supertrend flip", "time stop") and t["passed"]:
+                exits.append(t)
+        else:
+            t.update(resolve(df, t0, step, t["side"], t["stop"], t["tp1"], t["tp2"]))
+    book["exits_sent"] = book.get("exits_sent", [])
+    fresh = [t for t in exits if _key(t) not in book["exits_sent"]]
+    if fresh:
+        _push_exits(fresh)
+        book["exits_sent"] = (book["exits_sent"] + [_key(t) for t in fresh])[-500:]
     book["summary"] = summarise(trades)
     book["updated"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
     PAPER.parent.mkdir(parents=True, exist_ok=True)
     PAPER.write_text(json.dumps(book, separators=(",", ":")))
     return book
+
+
+def _push_exits(trades):
+    """One push per exit at the candle close, to that timeframe's ntfy topic. Signals only, you close the trade."""
+    topic = os.getenv("NTFY_TOPIC")
+    for t in trades:
+        why = "Supertrend flipped" if t["exit"] == "Supertrend flip" else "60-candle time limit"
+        body = f"Close {t['side'].lower()} {t['symbol']} {t['tf']}: {why} at the close ({t['R']:+.2f}R on paper)."
+        print("exit:", body)
+        if not topic:
+            continue
+        try:
+            from .export import APP_URL
+            requests.post(f"https://ntfy.sh/{topic}-{t['tf'].lower()}", data=body.encode(), timeout=20,
+                          headers={"Title": f"Exit {t['symbol']} {t['side'].lower()}", "Priority": "high",
+                                   "Tags": "rotating_light", "Click": APP_URL})
+        except requests.RequestException as e:
+            print("exit push error", e)
 
 
 def _limit_hit(trades, tf, day):
