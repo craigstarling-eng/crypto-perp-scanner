@@ -11,8 +11,8 @@ TP2 (3R): $1.793
 Leverage: up to 6x (liq ~$1.150)
 Size at 1% risk on $1,000: $98 position, $16 margin
 With the 200 EMA trend. BTC 1D is below its 50 EMA.
-Filters: OI +9.4% (3d) ✓, funding 0.010% ✓, Fear & Greed 15 ✓, trend filters 3/4 ✓ (Supertrend, OBV, Range)
-Plan: half off at TP1, stop to entry, rest at TP2.
+Filters: OI +8.8% (3d) ✓, funding 0.010% ✓, Fear & Greed 15 ✓, trend filters 3/4 ✓ (Supertrend, OBV, Range)
+Plan: stop to entry at 1R, half off at TP1, rest at TP2.
 
 score 28
 🟢 LONG CAP · 1D · 3/5
@@ -24,8 +24,8 @@ TP2 (3R): $0.1663
 Leverage: up to 3x (liq ~$0.0710)
 Size at 1% risk on $1,000: $51 position, $17 margin
 With the 200 EMA trend. BTC 1D is below its 50 EMA.
-Filters: OI +16.0% (3d) ✓, funding 0.079% ✗, Fear & Greed 15 ✓, trend filters 2/4 ✓ (OBV, Ichimoku)
-Plan: half off at TP1, stop to entry, rest at TP2.
+Filters: OI +14.2% (3d) ✓, funding 0.083% ✗, Fear & Greed 15 ✓, trend filters 2/4 ✓ (OBV, Ichimoku)
+Plan: stop to entry at 1R, half off at TP1, rest at TP2.
 
 score 23
 🟢 LONG SPX · 1D · 3/5
@@ -38,5 +38,5 @@ Leverage: up to 5x (liq ~$0.2191)
 Size at 1% risk on $1,000: $92 position, $18 margin
 Against the 200 EMA trend. BTC 1D is below its 50 EMA.
 Filters: OI +23.5% (3d) ✓, funding 0.005% ✓, Fear & Greed 15 ✓, trend filters 1/4 ✗ (OBV)
-Plan: half off at TP1, stop to entry, rest at TP2.
+Plan: stop to entry at 1R, half off at TP1, rest at TP2.
 ```
