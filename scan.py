@@ -12,7 +12,7 @@ from pathlib import Path
 import requests
 
 from scanner import config as C
-from scanner.data import klines, universe
+from scanner.data import depth_walls, klines, universe
 from indicators_test import CANDIDATES
 from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
@@ -253,6 +253,24 @@ def main():
     # Phone app data
     for tf in tfs:
         write_state(tf, coins, frame)
+
+    # Order book walls for coins with setups and the top 10 (live info for coin pages, not scored)
+    try:
+        dfile = ROOT / "docs" / "data" / "depth.json"
+        depth = json.loads(dfile.read_text()) if dfile.exists() else {}
+        want = {x["sym"] for x in found} | {c["symbol"] for c in coins[:10]}
+        for c in coins:
+            if c["symbol"] in want:
+                try:
+                    w = depth_walls(c["contract"], c.get("csize", 1))
+                    if w:
+                        depth[c["symbol"]] = w
+                except Exception as e:
+                    print("depth warn", c["symbol"], e)
+                time.sleep(0.1)
+        dfile.write_text(json.dumps(depth, separators=(",", ":")))
+    except Exception as e:
+        print("depth error", e)
 
     # Paper trades: reuse this run's candles, fetch more only for open trades on other timeframes
     by_contract = {c["contract"]: c for c in coins}

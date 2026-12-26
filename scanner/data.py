@@ -57,6 +57,7 @@ def mexc_contracts() -> dict:
             out[d["symbol"]] = {
                 "max_lev": int(d.get("maxLeverage") or 200),
                 "mmr": float(d.get("maintenanceMarginRate") or C.DEFAULT_MMR),
+                "csize": float(d.get("contractSize") or 1),
             }
     return out
 
@@ -70,7 +71,8 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
     With max_age_h > 0 a saved list younger than that is reused (saves the hourly runs time)."""
     if max_age_h and CACHE.exists():
         saved = json.loads(CACHE.read_text())
-        if time.time() - saved["ts"] < max_age_h * 3600 and len(saved["coins"]) >= top_n:
+        if (time.time() - saved["ts"] < max_age_h * 3600 and len(saved["coins"]) >= top_n
+                and all("csize" in c for c in saved["coins"])):
             return saved["coins"][:top_n], saved["skipped"]
     bad_ids = excluded_ids()
     contracts = mexc_contracts()
@@ -122,3 +124,29 @@ def klines(contract: str, tf: str, bars: int = 500, closed_only: bool = True) ->
         df = df[df["time"] + step <= time.time()]
     df["dt"] = pd.to_datetime(df["time"], unit="s", utc=True)
     return df.reset_index(drop=True)
+
+
+def depth_walls(contract: str, csize: float, band: float = 0.05, bucket: float = 0.005):
+    """Biggest resting buy and sell walls within +/-5% of the mid price, grouped in 0.5% buckets, in USDT."""
+    d = (_get(f"{MEXC}/depth/{contract}", {"limit": 500}) or {}).get("data") or {}
+    bids, asks = d.get("bids") or [], d.get("asks") or []
+    if not bids or not asks:
+        return None
+    mid = (float(bids[0][0]) + float(asks[0][0])) / 2
+
+    def walls(side, sign):
+        b = {}
+        for row in side:
+            px, vol = float(row[0]), float(row[1])
+            dist = sign * (px - mid) / mid
+            if dist > band:
+                continue
+            k = round(dist / bucket)
+            b.setdefault(k, [0.0, px])
+            b[k][0] += vol * csize * px
+        top = sorted(b.items(), key=lambda kv: -kv[1][0])[:3]
+        return [{"px": v[1], "usd": round(v[0]), "pct": round(sign * (v[1] - mid) / mid * 100, 2)} for _, v in top]
+    total_b = sum(float(r[1]) * csize * float(r[0]) for r in bids if (mid - float(r[0])) / mid <= band)
+    total_a = sum(float(r[1]) * csize * float(r[0]) for r in asks if (float(r[0]) - mid) / mid <= band)
+    return {"mid": mid, "bids": walls(bids, -1), "asks": walls(asks, 1), "bid_usd": round(total_b), "ask_usd": round(total_a),
+            "t": int(time.time())}

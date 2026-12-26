@@ -293,10 +293,23 @@ function openCoin(sym){
     ${live.length?`<div class="tags" style="margin:0 0 10px">${live.map(p=>`<span class="tag ${p.side==="LONG"?"good":"bad"}">Live ${p.side.toLowerCase()} setup on ${p.tf} · score ${p.score}</span>`).join("")}</div>`:""}
     ${rows||'<div class="note">Not in the scanned list.</div>'}
     <div class="row">${["1D","4H","1H"].map(tf=>EMBED?`<button class="btn" data-tv="${sym}|${tf}">${tf} chart</button>`:`<a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">${tf} chart</a>`).join("")}</div>
+    <b style="display:block;margin:18px 0 6px">Order book walls (MEXC)</b><div id="depthBox" class="note" style="margin:0">Loading…</div>
     <b style="display:block;margin:18px 0 6px">Past alerts on ${sym}</b>
     <div class="note" style="margin:0 0 6px">${closed.length?`${closed.length} closed, ${closed.filter(t=>t.R>0.05).length} won, average ${(avg>0?"+":"")+avg.toFixed(2)}R.`:"No closed paper trades yet."}</div>
     ${past.length? past.map(t=>`<div class="h"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span><span class="pill tf">${t.tf}</span>${statusPill(t)}<div class="when">${fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>`).join("") : ""}`;
   $("#sheet").classList.add("show");
+  showDepth(sym);
+}
+
+async function showDepth(sym){
+  const box = $("#depthBox"); if(!box) return;
+  let d = null;
+  try { const all = await getJSON("data/depth.json"); d = all[sym]; } catch(e){}
+  if(!d){ box.textContent = "No order book snapshot for this coin yet. Snapshots are taken for coins with setups and the top 10."; return; }
+  const usd = v => v>=1e6? "$"+(v/1e6).toFixed(1)+"m" : "$"+Math.round(v/1e3)+"k";
+  const row = (w,cls) => `<div style="display:flex;justify-content:space-between;padding:3px 0"><span class="${cls}">${fmt(w.px)} (${w.pct>0?"+":""}${w.pct}%)</span><b>${usd(w.usd)}</b></div>`;
+  box.innerHTML = `<div style="font-size:12px;margin-bottom:6px">Snapshot ${ago(new Date(d.t*1000).toISOString())}, within 5% of ${fmt(d.mid)}. Buyers ${usd(d.bid_usd)} vs sellers ${usd(d.ask_usd)}. Live info only, not used in the score.</div>
+    <div class="grid"><div class="cell"><span>Sell walls above</span>${d.asks.map(w=>row(w,"dn")).join("")}</div><div class="cell"><span>Buy walls below</span>${d.bids.map(w=>row(w,"up")).join("")}</div></div>`;
 }
 
 function openCalc(p){

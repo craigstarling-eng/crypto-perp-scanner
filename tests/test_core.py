@@ -150,3 +150,12 @@ def test_paper_limits():
     lost = {f"k{i}": {"tf": "1D", "status": "loss", "R": -1.05, "closed": "2026-12-26T03:00"} for i in range(3)}
     assert "daily loss" in paper._limit_hit(lost, "1D", "2026-12-26")
     assert paper._limit_hit(lost, "1D", "2026-12-27") == ""
+
+
+def test_depth_walls(monkeypatch):
+    from scanner import data
+    book = {"data": {"bids": [[99.9, 100, 1], [99.0, 5000, 1], [90.0, 9999, 1]], "asks": [[100.1, 100, 1], [101.0, 3000, 1]]}}
+    monkeypatch.setattr(data, "_get", lambda url, params=None, tries=4: book)
+    w = data.depth_walls("X_USDT", 0.01)
+    assert w["bids"][0]["px"] == 99.0 and w["asks"][0]["px"] == 101.0
+    assert all(b["pct"] > -5 for b in w["bids"])  # the 90.0 bid is outside the 5% band
