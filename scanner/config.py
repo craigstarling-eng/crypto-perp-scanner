@@ -1,0 +1,35 @@
+"""All the knobs in one place. Change these, not the code."""
+import os
+
+TOP_N = int(os.getenv("TOP_N", "30"))          # coins to scan (stablecoins excluded)
+TIMEFRAMES = ["1D", "4H", "1H"]                 # scanned timeframes
+MIN_SIGNALS = int(os.getenv("MIN_SIGNALS", "3"))  # how many of the 5 indicators must agree
+WINDOW = int(os.getenv("WINDOW", "3"))          # an indicator counts if it fired in the last N candles
+
+ATR_LEN = 14
+ATR_STOP_MULT = float(os.getenv("ATR_STOP_MULT", "1.5"))
+TARGETS_R = (2.0, 3.0)
+
+MAX_LEVERAGE = int(os.getenv("MAX_LEVERAGE", "20"))  # hard cap Trappy asked for
+LIQ_BUFFER = 1.5          # liquidation must sit at least 1.5x the stop distance away
+DEFAULT_MMR = 0.005       # maintenance margin rate if MEXC doesn't say
+
+ACCOUNT_SIZE = float(os.getenv("ACCOUNT_SIZE", "1000"))  # used for the example sizing line
+RISK_PCT = float(os.getenv("RISK_PCT", "1.0"))           # % of account risked per trade
+
+FEE_ROUND_TRIP = 0.001    # 0.1% of position, fees + slippage, used in the backtest
+
+# MEXC interval names and candle length in seconds
+TF_INTERVAL = {"1D": "Day1", "4H": "Hour4", "1H": "Min60"}
+TF_SECONDS = {"1D": 86400, "4H": 14400, "1H": 3600}
+
+# Stablecoins, gold tokens, wrapped and staked copies. Also pulled live from CoinGecko categories.
+EXCLUDE_SYMBOLS = {
+    "USDT", "USDC", "USDS", "DAI", "USDE", "FDUSD", "PYUSD", "TUSD", "USD1", "RLUSD", "USDD",
+    "USDTB", "BUSD", "GUSD", "FRAX", "USDF", "USD0", "EURC", "EURT", "USDP", "USDX", "SUSDE",
+    "BSC-USD", "BFUSD", "USDG", "USDY", "USDL", "LUSD", "CRVUSD", "GHO", "SUSDS", "USYC", "BUIDL",
+    "XAUT", "PAXG", "WBTC", "WETH", "STETH", "WSTETH", "WEETH", "CBBTC", "WBETH", "RETH",
+    "JITOSOL", "MSOL", "BNSOL", "LBTC", "SOLVBTC", "CLBTC", "WBNB", "METH", "EZETH", "RSETH",
+    "TBTC", "FBTC", "OSETH", "LSETH", "SAVAX", "STHYPE", "KHYPE", "WHYPE", "USDT0", "SYRUPUSDC",
+}
+EXCLUDE_CATEGORIES = ["stablecoins", "wrapped-tokens", "liquid-staking-tokens", "tokenized-gold"]

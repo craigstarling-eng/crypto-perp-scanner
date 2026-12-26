@@ -1,0 +1,85 @@
+import numpy as np
+import pandas as pd
+
+from scanner import config as C
+from scanner.signals import compute, leverage_for, trade_plan
+import backtest
+
+
+def walk(n=600, seed=1):
+    rng = np.random.default_rng(seed)
+    close = 100 * np.exp(np.cumsum(rng.normal(0, 0.03, n)))
+    open_ = np.r_[close[0], close[:-1]]
+    high = np.maximum(open_, close) * (1 + rng.uniform(0, 0.02, n))
+    low = np.minimum(open_, close) * (1 - rng.uniform(0, 0.02, n))
+    vol = rng.uniform(1e6, 3e6, n)
+    t = np.arange(n) * 86400 + 1_600_000_000
+    return pd.DataFrame({"time": t, "open": open_, "high": high, "low": low, "close": close, "volume": vol})
+
+
+def test_counts_and_fresh():
+    df = compute(walk())
+    assert df["n_long"].between(0, 5).all() and df["n_short"].between(0, 5).all()
+    assert df["fresh_long"].sum() > 0 and df["fresh_short"].sum() > 0
+    # fresh means the count just reached 3
+    fl = df[df["fresh_long"]]
+    assert (fl["n_long"] >= 3).all()
+    assert not (df["fresh_long"] & df["fresh_short"]).any()
+    assert not df["fresh_long"].iloc[:60].any()
+
+
+def test_leverage_cap_and_liq_past_stop():
+    assert leverage_for(0.001) == C.MAX_LEVERAGE == 20
+    assert leverage_for(0.04) == 15
+    assert leverage_for(0.10) == 6
+    assert leverage_for(0.5) == 1
+    assert leverage_for(0.01, exch_max=10) == 10
+    df = compute(walk())
+    row = df[df["fresh_long"]].iloc[0]
+    p = trade_plan(row, "LONG", mmr=0.005)
+    assert p["liq"] < p["stop"] < p["entry"] < p["tp1"] < p["tp2"]
+    assert (p["entry"] - p["liq"]) >= 1.4 * (p["entry"] - p["stop"])
+    row = df[df["fresh_short"]].iloc[0]
+    p = trade_plan(row, "SHORT", mmr=0.005)
+    assert p["liq"] > p["stop"] > p["entry"] > p["tp1"] > p["tp2"]
+
+
+def _flat(n, px=100.0):
+    return pd.DataFrame({"time": np.arange(n) * 86400, "open": px, "high": px + 1, "low": px - 1,
+                         "close": px, "volume": 1.0, "atr": 2.0})
+
+
+def test_simulate_win_and_loss():
+    # long signal at bar 0, close 100, stop dist 3 -> stop 97, 2R 106, 3R 109
+    df = _flat(40)
+    df.loc[2, "high"] = 110  # hits both targets on bar 2
+    r = backtest.simulate(df, 0, "LONG")
+    cost = C.FEE_ROUND_TRIP * 100 / 3
+    assert abs(r["2R"] - (2 - cost)) < 1e-9
+    assert abs(r["3R"] - (3 - cost)) < 1e-9
+    assert abs(r["split"] - (2.5 - cost)) < 1e-9
+    df = _flat(40)
+    df.loc[2, "low"] = 90
+    r = backtest.simulate(df, 0, "LONG")
+    assert abs(r["2R"] - (-1 - cost)) < 1e-9
+    # split: half at 2R then back to entry = +1R
+    df = _flat(40)
+    df.loc[2, "high"] = 107
+    df.loc[3, "low"] = 95
+    r = backtest.simulate(df, 0, "LONG")
+    assert abs(r["split"] - (1 - cost)) < 1e-9
+    assert abs(r["3R"] - (-1 - cost)) < 1e-9
+    # short mirror
+    df = _flat(40)
+    df.loc[2, "low"] = 90
+    r = backtest.simulate(df, 0, "SHORT")
+    assert abs(r["3R"] - (3 - cost)) < 1e-9
+
+
+def test_alert_text_reads_ok():
+    import scan
+    df = compute(walk())
+    row = df[df["fresh_long"]].iloc[0]
+    txt = scan.alert_text("SOL", "4H", trade_plan(row, "LONG"), ["1D"], "BTC 4H is above its 50 EMA")
+    assert "LONG SOL · 4H" in txt and "Also lined up on 1D" in txt and "x (liq" in txt
+    print(txt)
