@@ -5,6 +5,8 @@ TOP_N = int(os.getenv("TOP_N", "30"))          # coins to scan (stablecoins excl
 TIMEFRAMES = ["1D", "4H", "1H"]                 # scanned timeframes
 # Timeframes that can raise an alert. The others still count as "also lined up on" confirmation.
 ALERT_TFS = os.getenv("ALERT_TFS", "1D 4H 1H").split()
+# Timeframes that go to Telegram. Push alerts (ntfy) have one topic per timeframe, so you pick them in the ntfy app.
+TELEGRAM_TFS = os.getenv("TELEGRAM_TFS", "1D").split()
 MIN_SIGNALS = int(os.getenv("MIN_SIGNALS", "3"))  # how many of the 5 indicators must agree
 WINDOW = int(os.getenv("WINDOW", "3"))          # an indicator counts if it fired in the last N candles
 

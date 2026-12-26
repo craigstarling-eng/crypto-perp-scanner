@@ -63,31 +63,38 @@ def write_setups(found, now, tfs, history_csv: Path, stats):
             recent = list(csv.DictReader(h))[-80:][::-1]
     payload = {
         "updated": now.isoformat(timespec="minutes"), "scanned": tfs, "alert_tfs": C.ALERT_TFS,
-        "settings": {"max_lev": C.MAX_LEVERAGE, "atr_mult": C.ATR_STOP_MULT, "min_signals": C.MIN_SIGNALS},
+        "settings": {"max_lev": C.MAX_LEVERAGE, "atr_mult": C.ATR_STOP_MULT, "min_signals": C.MIN_SIGNALS,
+                     "ntfy": os.getenv("NTFY_TOPIC", "")},
         "latest": latest, "recent": recent, "stats": stats,
     }
     f.write_text(json.dumps(payload, separators=(",", ":")))
 
 
 def send_ntfy(found, tfs):
-    topic = os.getenv("NTFY_TOPIC")
-    if not topic:
+    """One ntfy topic per timeframe (<topic>-1d, -4h, -1h). Subscribe in the ntfy app to the ones you want."""
+    base = os.getenv("NTFY_TOPIC")
+    if not base:
         print("(ntfy not set up)")
         return
-    if found:
-        top = found[:5]
-        title = f"{len(found)} perp setup{'s' if len(found) > 1 else ''} ({', '.join(tfs)})"
-        lines = [f"{i}. {x['p']['side']} {x['sym']} {x['tf']} {x['p']['count']}/5 · score {x['score']} · up to {x['p']['leverage']}x"
-                 for i, x in enumerate(top, 1)]
-        if len(found) > 5:
-            lines.append(f"+{len(found) - 5} more in the app")
-        body, prio = "\n".join(lines), "high" if any(x["p"]["count"] >= 4 for x in found) else "default"
-        tags = "chart_with_upwards_trend"
-    else:
-        title, body, prio, tags = "Daily close scanned", "No 3-of-5 setups today.", "low", "zzz"
-    try:
-        r = requests.post(f"https://ntfy.sh/{topic}", data=body.encode(),
-                          headers={"Title": title, "Priority": prio, "Tags": tags, "Click": APP_URL}, timeout=20)
-        print(f"ntfy {r.status_code}")
-    except requests.RequestException as e:
-        print(f"ntfy error: {e}")
+    for tf in tfs:
+        mine = [x for x in found if x["tf"] == tf]
+        if mine:
+            top = mine[:5]
+            title = f"{len(mine)} {tf} perp setup{'s' if len(mine) > 1 else ''}"
+            lines = [f"{i}. {x['p']['side']} {x['sym']} {x['p']['count']}/5 · score {x['score']} · up to {x['p']['leverage']}x"
+                     for i, x in enumerate(top, 1)]
+            if len(mine) > 5:
+                lines.append(f"+{len(mine) - 5} more in the app")
+            body = "\n".join(lines)
+            prio = "high" if any(x["p"]["count"] >= 4 for x in mine) else "default"
+            tags = "chart_with_upwards_trend"
+        elif tf == "1D":
+            title, body, prio, tags = "Daily close scanned", "No 3-of-5 setups on the daily today.", "low", "zzz"
+        else:
+            continue
+        try:
+            r = requests.post(f"https://ntfy.sh/{base}-{tf.lower()}", data=body.encode(),
+                              headers={"Title": title, "Priority": prio, "Tags": tags, "Click": APP_URL}, timeout=20)
+            print(f"ntfy {tf} {r.status_code}")
+        except requests.RequestException as e:
+            print(f"ntfy error: {e}")

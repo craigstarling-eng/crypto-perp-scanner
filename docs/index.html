@@ -124,7 +124,7 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 <script>
 const $ = s => document.querySelector(s);
 const S = JSON.parse(localStorage.getItem("ps_settings") || '{"acct":1000,"risk":1}');
-const UI = {tf: localStorage.getItem("ps_tf") || "All", side: "All", btf: "1D"};
+const UI = {tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D"};
 let D = {setups: null, state: {}, bt: null};
 const NAMES = ["RSI","MACD","EMA","BB","VOL"];
 const TV = {"1D":"D","4H":"240","1H":"60"};
@@ -187,7 +187,8 @@ function renderSetups(){
   let h = `<div class="summary"><div class="kpi"><b>${all.length}</b><span>Setups live</span></div>
     <div class="kpi"><b>${all.filter(p=>p.side==="LONG").length}/${all.filter(p=>p.side==="SHORT").length}</b><span>Long / Short</span></div>
     <div class="kpi"><b>${best?best+"/5":"–"}</b><span>Strongest</span></div></div>
-    <div class="chips">${chips(["All","1D","4H","1H"],"tf")}<span style="width:6px;flex:none"></span>${chips(["All","Long","Short"],"side")}</div>`;
+    <div class="chips">${chips(["1D","4H","1H","All"],"tf")}<span style="width:6px;flex:none"></span>${chips(["All","Long","Short"],"side")}</div>`
+    + (UI.tf!=="All"? btStrip(UI.tf) : "");
   if(!list.length) h += `<div class="empty"><b>No setups right now</b>Nothing has 3 of 5 lined up${UI.tf!=="All"?" on "+UI.tf:""}. The scan runs just after every candle close.</div>`;
   else h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Top ${list.length}, best first. Tap a card for the chart.</div>` + list.map(card).join("");
   $("#v-setups").innerHTML = h;
@@ -213,6 +214,15 @@ function renderHist(){
     <b>${x.symbol}</b><span class="pill tf">${x.tf}</span><span style="font-size:12px;color:var(--mut)">${x.count}/5</span>
     <div class="when">${fmt(+x.entry)}<br>${syd(x.time_utc.replace(" ","T"))}</div></div>`).join("")+`</div>`;
 }
+
+function verdict(tf){ const t = D.bt&&D.bt.tables[tf]; if(!t) return null;
+  const r = t.rows.find(x=>x.rule==="3 of 5"&&x.exit==="split"), r4 = t.rows.find(x=>x.rule==="4 of 5"&&x.exit==="split");
+  if(!r) return null; const v = r.avgR>0.08? ["v-edge","Has an edge"] : r.avgR>-0.01? ["v-even","About breakeven"] : ["v-lose","Loses money"];
+  return {cls:v[0], txt:v[1], r, r4}; }
+function btStrip(tf){ const v = verdict(tf); if(!v) return "";
+  const f = x => (x>0?"+":"")+x.toFixed(2)+"R";
+  return `<div class="card" style="padding:11px 13px;display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="verdict ${v.cls}">${v.txt}</span>
+    <span style="font-size:13px;color:var(--mut)">${tf} backtest: 3 of 5 ${f(v.r.avgR)} a trade, ${v.r["win%"]}% wins${v.r4?`. 4 of 5 ${f(v.r4.avgR)}`:""}</span></div>`; }
 
 function renderStats(){
   if(!D.bt){ $("#v-stats").innerHTML = `<div class="empty"><b>No backtest yet</b></div>`; return; }
@@ -241,7 +251,13 @@ function openSettings(){
     <label>Account size (USDT)</label><input id="sAcct" type="number" inputmode="decimal" value="${S.acct}">
     <label>Risk per trade (%)</label><input id="sRisk" type="number" inputmode="decimal" step="0.25" value="${S.risk}">
     <div class="row"><button class="btn" id="sSave" style="background:var(--g);color:#04130d;border:0">Save</button></div>
-    <div class="note"><b>Alerts:</b> install the free ntfy app and subscribe to your topic. Pushes arrive when a new setup shows up, and once a day after the daily close. Tapping one opens this console.<br><br>
+    <b style="display:block;font-size:16px;margin-top:20px">Push alerts by timeframe</b>
+    <div class="note" style="margin-top:4px">Alerts come through the free ntfy app. Install it, then tap Turn on for each timeframe you want. Turn one off by unsubscribing in ntfy.</div>
+    ${["1D","4H","1H"].map(tf=>{ const v = verdict(tf), topic = (D.setups&&D.setups.settings.ntfy)? D.setups.settings.ntfy+"-"+tf.toLowerCase() : "";
+      return `<div style="display:flex;align-items:center;gap:10px;padding:12px;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px">
+        <span class="pill tf">${tf}</span>${v?`<span class="verdict ${v.cls}">${v.txt}</span>`:""}${tf==="1D"?'<span style="font-size:11px;color:var(--g)">Recommended</span>':""}
+        ${topic?`<a class="btn" style="flex:none;margin-left:auto;padding:8px 12px;text-decoration:none;text-align:center" href="https://ntfy.sh/${topic}" target="_blank" rel="noopener">Turn on</a>`:'<span style="margin-left:auto;font-size:12px;color:var(--mut)">Not set up</span>'}</div>`; }).join("")}
+    <div class="note">In the ntfy app you can also add a topic by name: ${(D.setups&&D.setups.settings.ntfy)? ["1d","4h","1h"].map(x=>D.setups.settings.ntfy+"-"+x).join(", ") : "–"}. Tapping an alert opens this console.<br><br>
     <b>Install:</b> iPhone: Share › Add to Home Screen. Android: menu › Install app.<br><br>
     Leverage shown is the highest that keeps liquidation at least 1.5x the stop distance away, capped at ${(D.setups&&D.setups.settings.max_lev)||20}x. Size uses your settings above. Saved on this phone only.</div>`;
   $("#sheet").classList.add("show");

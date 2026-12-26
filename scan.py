@@ -201,10 +201,14 @@ def main():
         write_state(tf, coins, frame)
     write_setups(found, now, tfs, OUT / "history.csv", stats)
 
-    # Hourly runs with nothing found stay quiet. The daily close always reports.
-    if alerts or "1D" in tfs:
-        send_telegram(body)
-        send_ntfy(found, tfs)
+    # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).
+    send_ntfy(found, tfs)
+    tg = [x for x in top if x["tf"] in C.TELEGRAM_TFS]
+    if tg or "1D" in tfs:
+        tg_alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(tg, 1)]
+        tg_body = (header + (f"\n{len(tg)} setup(s)\n\n" + "\n\n".join(tg_alerts) if tg else "\nNo 3-of-5 setups on " + "/".join(C.TELEGRAM_TFS) + ".")
+                   + "\n\nSignals only, not advice. You place every trade yourself.")
+        send_telegram(tg_body)
     return 0
 
 
