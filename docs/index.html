@@ -241,6 +241,12 @@ function spark(pts){ if(pts.length<2) return '<div class="note">The balance curv
   const up = pts[pts.length-1]>=pts[0];
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:120px;display:block"><polyline points="${d}" fill="none" stroke="${up?"#22d399":"#f87171"}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`; }
 
+function riskBar(){ const vals=[0.5,1,2,3,5,10];
+  const loss10 = (1-Math.pow(1-S.risk/100,10))*100;
+  return `<div class="card" style="padding:12px 13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:14px">% per trade</b><span style="font-size:12px;color:var(--mut)">on ${money(S.acct)}, risking ${money(S.acct*S.risk/100)} a trade</span></div>
+    <div class="chips" style="padding:0">${vals.map(v=>`<button class="chip ${S.risk===v?"on":""}" data-risk="${v}">${v}%</button>`).join("")}</div>
+    ${S.risk>2?`<div class="note" style="color:var(--y);margin-top:8px">Heads up: at ${S.risk}% a run of 10 losses, which the backtest has had more than once, takes ${loss10.toFixed(0)}% off your account.</div>`:""}</div>`; }
+
 function renderHist(){
   const all = tradeList();
   if(!all.length){ const r = (D.setups&&D.setups.recent)||[];
@@ -255,7 +261,7 @@ function renderHist(){
     return `<tr><td>${tf}</td><td class="${v&&v.r.avgR>0?"up":"dn"}">${v?(v.r.avgR>0?"+":"")+v.r.avgR+"R":"–"}</td><td>${v?v.r["win%"]+"%":"–"}</td><td class="${(q.avgR||0)>0?"up":"dn"}">${q.avgR!=null?(q.avgR>0?"+":"")+q.avgR+"R":"–"}</td><td>${q.closed?Math.round(100*q.wins/q.closed)+"%":"–"}</td><td>${q.closed||0}</td></tr>`; }).join("");
   let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every alert is paper traded with the same rules: enter at the next candle open, half off at TP1, stop to entry, rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
     <div class="chips">${chips(["All","1D","4H","1H"],"ptf")}<span style="width:6px;flex:none"></span>${chips(["All","Open","Closed"],"pst")}<span style="width:6px;flex:none"></span>${chips(["Any","Passed"],"ppass")}</div>
-    <div class="card"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">${money(E.bal)}</b><span class="${profit>=0?"up":"dn"}" style="font-weight:700">${profit>=0?"+":"-"}${money(Math.abs(profit))} (${(profit/S.acct*100).toFixed(1)}%)</span></div>
+    ${riskBar()}<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">${money(E.bal)}</b><span class="${profit>=0?"up":"dn"}" style="font-weight:700">${profit>=0?"+":"-"}${money(Math.abs(profit))} (${(profit/S.acct*100).toFixed(1)}%)</span></div>
       <div style="font-size:12px;color:var(--mut);margin-bottom:6px">Paper balance</div>${spark(E.pts)}
       <div class="grid" style="margin-top:10px"><div class="cell"><span>Closed · open</span><b>${E.n} · ${openN}</b></div><div class="cell"><span>Win rate</span><b>${E.n?Math.round(100*E.wins/E.n)+"%":"–"}</b></div>
       <div class="cell"><span>Avg R</span><b class="${(E.avg||0)>=0?"up":"dn"}">${E.avg==null?"–":(E.avg>0?"+":"")+E.avg.toFixed(2)+"R"}</b></div><div class="cell"><span>Max drawdown</span><b class="dn">${(E.dd*100).toFixed(1)}%</b></div></div></div>
@@ -321,14 +327,16 @@ function renderStats(){
       <div style="font-size:12px;color:var(--mut)">${syd(H.run)}. Report only, it never changes settings.</div>
       <table><tr><th>Live 1D rule</th><th>Result</th></tr><tr><td>Last year</td><td>${f(H.live_1y)}</td></tr><tr><td>Last 90 days</td><td>${f(H.live_90d)}</td></tr><tr><td>Plain 3 of 5, last year</td><td>${f(H.plain_1y)}</td></tr></table>
       ${H.flags.length?`<div class="note">${H.flags.join("<br>")}</div>`:""}</div>`; }
+  h += riskBar();
   h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 30, half off at 2R then the rest at 3R, 0.1% fees. R = what you risk on a trade. Run ${D.bt.run}.</div>`;
   for(const tf of ["1D","4H","1H"]){ const t = D.bt.tables[tf]; if(!t) continue;
     const rows = t.rows.filter(r=>r.exit==="split");
     const three = rows.find(r=>r.rule==="3 of 5")||{};
     const v = three.avgR>0.08? ["v-edge","Has an edge"] : three.avgR>-0.01? ["v-even","About breakeven"] : ["v-lose","Loses money"];
     h += `<div class="card stat"><h3>${tf} <span class="verdict ${v[0]}">${v[1]}</span></h3><div style="font-size:12px;color:var(--mut)">${t.coins} coins since ${t.from}</div>
-      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>PF</th><th>Max DD</th></tr>
-      ${rows.map(r=>`<tr><td>${r.rule.replace(" only","")}</td><td>${r.trades}</td><td>${r["win%"]}%</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR>0?"+":""}${r.avgR}</td><td>${r.PF??"–"}</td><td>${r.maxDD_R}R</td></tr>`).join("")}</table></div>`; }
+      <table><tr><th>Rule</th><th>Trades</th><th>Win</th><th>Avg R</th><th>Max DD</th><th>$ at ${S.risk}%</th></tr>
+      ${rows.map(r=>{ const usd = r.totalR*S.acct*S.risk/100; return `<tr><td>${r.rule.replace(" only","")}</td><td>${r.trades}</td><td>${r["win%"]}%</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR>0?"+":""}${r.avgR}</td><td>${r.maxDD_R}R</td><td class="${usd>=0?"up":"dn"}">${usd>=0?"+":"-"}${money(Math.abs(usd))}</td></tr>`; }).join("")}</table>
+      <div style="font-size:11px;color:var(--dim);margin-top:6px">$ column: every signal taken at a flat ${S.risk}% of ${money(S.acct)}, no compounding.</div></div>`; }
   if(D.filt){ h += `<div class="card stat"><h3>Extra filters on 1D</h3><div style="font-size:12px;color:var(--mut)">Each filter compared with the plain signals over the same dates. Kept: ${D.filt.keepers.join(", ")||"none"}.</div>
       <table><tr><th>Filter</th><th>From</th><th>Trades</th><th>Avg R</th><th>Max DD</th></tr>
       ${D.filt.rows.map(r=>`<tr style="${r.filter.startsWith("  ")?"color:var(--mut)":""}"><td>${r.filter.trim().replace("baseline, same dates as below","↳ plain signals, same dates")}</td><td>${(r.period||"").slice(0,7)}</td><td>${r.trades??""}</td><td class="${r.avgR>0?"up":"dn"}">${r.avgR==null?"":(r.avgR>0?"+":"")+r.avgR}</td><td>${r.maxDD_R==null?"":r.maxDD_R+"R"}</td></tr>`).join("")}</table></div>`; }
@@ -352,7 +360,8 @@ function openChart(sym, tf){
 function openSettings(){
   $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Settings</b>
     <label>Account size (USDT)</label><input id="sAcct" type="number" inputmode="decimal" value="${S.acct}">
-    <label>Risk per trade (%)</label><input id="sRisk" type="number" inputmode="decimal" step="0.25" value="${S.risk}">
+    <label>% per trade (0.5 to 10)</label><input id="sRisk" type="number" inputmode="decimal" min="0.5" max="10" step="0.25" value="${S.risk}">
+    <div class="note" style="margin-top:6px">1% is a sensible default. Above 2%, a normal losing streak hurts fast.</div>
     <div class="row"><button class="btn" id="sSave" style="background:var(--g);color:#04130d;border:0">Save</button></div>
     <b style="display:block;font-size:16px;margin-top:20px">Push alerts by timeframe</b>
     <div class="note" style="margin-top:4px">Alerts come through the free ntfy app. Install it, then tap Turn on for each timeframe you want. Turn one off by unsubscribing in ntfy.</div>
@@ -364,10 +373,11 @@ function openSettings(){
     <b>Install:</b> iPhone: Share › Add to Home Screen. Android: menu › Install app.<br><br>
     Leverage shown is the highest that keeps liquidation at least 1.5x the stop distance away, capped at ${(D.setups&&D.setups.settings.max_lev)||20}x. Size uses your settings above. Saved on this phone only.</div>`;
   $("#sheet").classList.add("show");
-  $("#sSave").onclick = () => { S.acct = +$("#sAcct").value||1000; S.risk = +$("#sRisk").value||1; localStorage.setItem("ps_settings", JSON.stringify(S)); $("#sheet").classList.remove("show"); render(); toast("Saved"); };
+  $("#sSave").onclick = () => { S.acct = +$("#sAcct").value||1000; S.risk = Math.min(10, Math.max(0.5, +$("#sRisk").value||1)); localStorage.setItem("ps_settings", JSON.stringify(S)); $("#sheet").classList.remove("show"); render(); toast("Saved"); };
 }
 
 document.addEventListener("click", e => {
+  const rk = e.target.closest("[data-risk]"); if(rk){ S.risk = +rk.dataset.risk; localStorage.setItem("ps_settings", JSON.stringify(S)); render(); return; }
   const fv = e.target.closest("[data-fav]"); if(fv){ toggleFav(fv.dataset.fav); render(); fv.classList.toggle("on"); fv.textContent = FAV.has(fv.dataset.fav)?"★":"☆"; return; }
   const cc = e.target.closest("[data-calc]"); if(cc){ openCalc(filtered()[+cc.dataset.calc]); return; }
   const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
