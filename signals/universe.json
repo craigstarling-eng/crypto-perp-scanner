@@ -1,5 +1,5 @@
 {
- "ts": 1798276676.0787656,
+ "ts": 1798277009.2847364,
  "coins": [
   {
    "symbol": "BTC",
@@ -245,22 +245,22 @@
    "csize": 0.1
   },
   {
-   "symbol": "PEPE",
-   "contract": "PEPE_USDT",
-   "rank": 47,
-   "cg_id": "pepe",
-   "max_lev": 300,
-   "mmr": 0.0023,
-   "csize": 10000000.0
-  },
-  {
    "symbol": "VVV",
    "contract": "VVV_USDT",
-   "rank": 48,
+   "rank": 47,
    "cg_id": "venice-token",
    "max_lev": 50,
    "mmr": 0.005,
    "csize": 0.1
+  },
+  {
+   "symbol": "PEPE",
+   "contract": "PEPE_USDT",
+   "rank": 48,
+   "cg_id": "pepe",
+   "max_lev": 300,
+   "mmr": 0.0023,
+   "csize": 10000000.0
   },
   {
    "symbol": "AAVE",
@@ -418,7 +418,7 @@
   {
    "symbol": "PI",
    "contract": "PI_USDT",
-   "rank": 81,
+   "rank": 82,
    "cg_id": "pi-network",
    "max_lev": 125,
    "mmr": 0.004,
@@ -535,7 +535,7 @@
   {
    "symbol": "ETHFI",
    "contract": "ETHFI_USDT",
-   "rank": 109,
+   "rank": 111,
    "cg_id": "ether-fi",
    "max_lev": 125,
    "mmr": 0.004,
@@ -616,7 +616,7 @@
   {
    "symbol": "STABLE",
    "contract": "STABLE_USDT",
-   "rank": 133,
+   "rank": 134,
    "cg_id": "stable-2",
    "max_lev": 20,
    "mmr": 0.005,
@@ -697,7 +697,7 @@
   {
    "symbol": "KITE",
    "contract": "KITE_USDT",
-   "rank": 147,
+   "rank": 148,
    "cg_id": "kite-2",
    "max_lev": 50,
    "mmr": 0.005,
@@ -796,7 +796,7 @@
   {
    "symbol": "OP",
    "contract": "OP_USDT",
-   "rank": 174,
+   "rank": 173,
    "cg_id": "optimism",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -859,7 +859,7 @@
   {
    "symbol": "ENS",
    "contract": "ENS_USDT",
-   "rank": 193,
+   "rank": 192,
    "cg_id": "ethereum-name-service",
    "max_lev": 75,
    "mmr": 0.007,
@@ -950,8 +950,8 @@
   "NVDAB",
   "PC0000033",
   "KOGE",
-  "NVDAX",
   "NFT",
+  "NVDAX",
   "VSN",
   "GEOD",
   "ZBCN",
