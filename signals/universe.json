@@ -1,5 +1,5 @@
 {
- "ts": 1798258955.3813405,
+ "ts": 1798261628.1106834,
  "coins": [
   {
    "symbol": "BTC",
@@ -60,7 +60,7 @@
   {
    "symbol": "DOGE",
    "contract": "DOGE_USDT",
-   "rank": 14,
+   "rank": 13,
    "max_lev": 300,
    "mmr": 0.0023
   },
