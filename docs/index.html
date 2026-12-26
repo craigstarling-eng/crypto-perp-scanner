@@ -157,6 +157,7 @@ async function load(){
   try { D.combo = await getJSON("data/combos.json"); } catch(e){}
   try { D.paper = await getJSON("data/paper.json"); } catch(e){}
   try { D.health = await getJSON("data/health.json"); } catch(e){}
+  try { D.live = await getJSON("data/live.json"); } catch(e){ D.live = null; }
   for(const k of ["risk","liquidity","params","structure"]) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e){} }
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
@@ -176,7 +177,7 @@ function card(p, i){
       .concat(Object.keys(fl.checks).filter(k=>k.startsWith("Tech")).map(k=>[k,k.replace("Tech","Trend filters")+" agree"]))
       .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
   const filtered = fl && !fl.pass;
-  const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${P(p.bt)} a trade</span>`;
+  const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Unfiltered signals like this: ${P(p.bt)} a trade</span>`;
   return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}">
     <div class="top"><div class="rank ${i===0?"r1":""}">${i+1}</div>
       <div><div class="coin"><span class="coinlink" data-coin="${p.sym}">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}${p.structure&&!filtered?'<span class="pill" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1200">A-SETUP</span>':""}</div></div>
@@ -204,20 +205,20 @@ function filtered(){ const l = (D.setups&&D.setups.latest)||[];
 
 function stopBanner(){ // uses paper trades as a stand-in for what you'd be holding
   if(!D.paper) return "";
-  const today = new Date().toISOString().slice(0,10), tfs = UI.tf==="All"? ["1D","4H","1H"] : [UI.tf], out = [];
+  const today = new Date().toISOString().slice(0,10), tfs = UI.tf==="All"? ["1D"] : [UI.tf], out = [];
   for(const tf of tfs){ const ts = Object.values(D.paper.trades).filter(t=>t.tf===tf);
     const open = ts.filter(t=>t.status==="open").length, lost = ts.filter(t=>"R" in t && (t.closed||"").slice(0,10)===today).reduce((a,t)=>a+t.R,0);
-    if(lost*S.risk <= -S.lossR) out.push(`${tf}: down ${P(lost,1)} of your account today, past your ${S.lossR}% limit.`);
-    else if(open >= S.maxOpen) out.push(`${tf}: ${open} trades open, at your limit of ${S.maxOpen}.`); }
-  return out.length? `<div class="card" style="border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)"><b style="color:var(--r);font-size:16px">Stop for today</b><div style="font-size:13px;margin-top:4px">${out.join("<br>")} No new trades until tomorrow (UTC day).</div></div>` : ""; }
+    if(lost*S.risk <= -S.lossR) out.push(["Stop for today", `${tf}: down ${P(lost,1)} of your account today, past your ${S.lossR}% limit. No new ${tf} trades until tomorrow (UTC day).`]);
+    else if(open >= S.maxOpen) out.push(["Hold off on new trades", `${tf}: ${open} trades open, at your limit of ${S.maxOpen}. Wait for one to close before taking another ${tf} setup.`]); }
+  return out.map(([t,m])=>`<div class="card" style="border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)"><b style="color:var(--r);font-size:16px">${t}</b><div style="font-size:13px;margin-top:4px">${m}</div></div>`).join(""); }
 
 function renderSetups(){
   const list = filtered(), all = (D.setups&&D.setups.latest)||[];
   const chips = (arr,key) => arr.map(v=>`<button class="chip ${UI[key]===v?"on":""}" data-k="${key}" data-v="${v}">${v}</button>`).join("");
   const best = all.reduce((m,p)=>Math.max(m,p.count),0);
   let h = `<div class="summary"><div class="kpi"><b>${all.length}</b><span>Setups live</span></div>
-    <div class="kpi"><b>${all.filter(p=>p.side==="LONG").length}/${all.filter(p=>p.side==="SHORT").length}</b><span>Long / Short</span></div>
-    <div class="kpi"><b>${best?best+"/5":"–"}</b><span>Strongest</span></div></div>
+    <div class="kpi"><b>${all.filter(p=>p.side==="LONG").length} · ${all.filter(p=>p.side==="SHORT").length}</b><span>Longs · Shorts</span></div>
+    <div class="kpi"><b>${best?best+" of 5":"–"}</b><span>Best signal</span></div></div>
     <div class="chips">${chips(["1D","4H","1H","All"],"tf")}<span style="width:6px;flex:none"></span>${chips(["All","Long","Short","★"],"side")}</div>`
     + stopBanner() + (UI.tf!=="All"? btStrip(UI.tf) : "");
   if(!list.length) h += `<div class="empty"><b>No setups right now</b>Nothing has 3 of 5 lined up${UI.tf!=="All"?" on "+UI.tf:""}. The scan runs just after every candle close.</div>`;
@@ -370,11 +371,54 @@ function verdict(tf){ const t = D.bt&&D.bt.tables[tf]; if(!t) return null;
   const r = t.rows.find(x=>x.rule==="3 of 5"&&x.exit==="split"), r4 = t.rows.find(x=>x.rule==="4 of 5"&&x.exit==="split");
   if(!r) return null; const v = r.avgR>0.08? ["v-edge","Has an edge"] : r.avgR>-0.01? ["v-even","About breakeven"] : ["v-lose","Loses money"];
   return {cls:v[0], txt:v[1], r, r4}; }
-function btStrip(tf){ const v = verdict(tf); if(!v) return "";
+function btStrip(tf){
+  const L = D.live && D.live.tfs[tf];
+  if(L && L.trades.length){ const r = liveRun(L.trades), prof = r.bal - S.acct;
+    const v = r.avg>0.15? ["v-edge","Makes money"] : r.avg>0? ["v-even","Small edge"] : ["v-lose","Loses money"];
+    return `<div class="card" style="padding:11px 13px;display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="verdict ${v[0]}">${v[1]}</span>
+    <span style="font-size:13px;color:var(--mut)">${tf} alerts since ${L.since}: ${money(S.acct)} became ${money(r.bal)} at ${S.risk}% a trade, ${r.n?Math.round(100*r.wins/r.n):0}% of trades won, worst drop ${(r.dd*100).toFixed(1)}%.</span></div>`; }
+  const v = verdict(tf); if(!v) return "";
   const f = x => P(x);
   return `<div class="card" style="padding:11px 13px;display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="verdict ${v.cls}">${v.txt}</span>
     <span style="font-size:13px;color:var(--mut)">${tf} backtest: 3 of 5 ${f(v.r.avgR)} a trade, ${v.r["win%"]}% wins${v.r4?`. 4 of 5 ${f(v.r4.avgR)}`:""}</span></div>`; }
 
+function liveRun(trades){
+  // Compounding run at the user's % per trade, max 5 open is already applied in the data.
+  const ev = [];
+  trades.forEach((t,k)=>{ ev.push([t.t,1,k]); ev.push([t.x,0,k]); });
+  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  let bal = S.acct, peak = S.acct, dd = 0; const stake = {}, months = {};
+  for(const [ts,kind,k] of ev){
+    if(kind===1){ stake[k] = bal*S.risk/100; continue; }
+    const usd = (stake[k]||0)*trades[k].R; bal += usd;
+    const m = new Date(ts*1000).toISOString().slice(0,7);
+    const M = months[m] || (months[m] = {start: bal-usd, usd: 0, n: 0, w: 0}); M.usd += usd; M.n++; if(trades[k].R>0.05) M.w++;
+    peak = Math.max(peak, bal); dd = Math.min(dd, bal/peak-1);
+  }
+  const n = trades.length, wins = trades.filter(t=>t.R>0.05).length, avg = n? trades.reduce((a,t)=>a+t.R,0)/n : 0;
+  const keys = Object.keys(months).sort();
+  const span = n? Math.max(1,(trades[n-1].x-trades[0].t)/86400/30.44) : 1;
+  return {n, wins, avg, bal, dd, months, keys, span, perMonth: (bal-S.acct)/span};
+}
+function liveCard(tf){
+  const L = D.live && D.live.tfs[tf]; if(!L || !L.trades.length) return "";
+  const r = liveRun(L.trades), prof = r.bal - S.acct;
+  const v = r.avg>0.15? ["v-edge","Makes money"] : r.avg>0? ["v-even","Small edge"] : ["v-lose","Loses money"];
+  const sgn = x => (x>=0?"+":"-")+money(Math.abs(x));
+  const last = r.keys.slice(-12).reverse();
+  return `<div class="card stat" style="border:1px solid var(--acc,#3ddc97)"><h3>${tf} · your live rule <span class="verdict ${v[0]}">${v[1]}</span></h3>
+    <div style="font-size:12px;color:var(--mut)">What the alerts you get would have done since ${L.since}, starting with ${money(S.acct)} at ${S.risk}% a trade, max 5 open, profits reinvested.</div>
+    <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
+      <div><div style="font-size:11px;color:var(--mut)">Profit</div><b class="${prof>=0?"up":"dn"}" style="font-size:20px">${sgn(prof)}</b><div style="font-size:11px;color:var(--dim)">${money(S.acct)} became ${money(r.bal)}</div></div>
+      <div><div style="font-size:11px;color:var(--mut)">Per month on average</div><b class="${r.perMonth>=0?"up":"dn"}" style="font-size:20px">${sgn(r.perMonth)}</b><div style="font-size:11px;color:var(--dim)">over ${Math.round(r.span)} months</div></div>
+      <div><div style="font-size:11px;color:var(--mut)">Win rate</div><b>${r.n?Math.round(100*r.wins/r.n):0}%</b><div style="font-size:11px;color:var(--dim)">${r.wins} of ${r.n} trades made money</div></div>
+      <div><div style="font-size:11px;color:var(--mut)">Worst drop</div><b class="dn">${(r.dd*100).toFixed(1)}%</b><div style="font-size:11px;color:var(--dim)">biggest fall from a high point</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--mut)">Average trade: ${P(r.avg)} of your account.${r.n && r.wins/r.n<0.45?" Fewer than half the trades win, so the winners have to be bigger than the losers.":""}</div>
+    <details style="margin-top:8px"><summary style="font-size:13px;cursor:pointer">Month by month (last ${last.length})</summary>
+    <table><tr><th>Month</th><th>Trades</th><th>Profit</th><th>% of balance</th></tr>
+    ${last.map(k=>{ const M=r.months[k]; return `<tr><td>${k}</td><td>${M.n}</td><td class="${M.usd>=0?"up":"dn"}">${sgn(M.usd)}</td><td class="${M.usd>=0?"up":"dn"}">${(M.usd>=0?"+":"")+(100*M.usd/M.start).toFixed(1)}%</td></tr>`; }).join("")}</table></details></div>`;
+}
 function renderStats(){
   if(!D.bt){ $("#v-stats").innerHTML = `<div class="empty"><b>No backtest yet</b></div>`; return; }
   let h = "";
@@ -384,6 +428,10 @@ function renderStats(){
       <table><tr><th>Live 1D rule</th><th>Result</th></tr><tr><td>Last year</td><td>${f(H.live_1y)}</td></tr><tr><td>Last 90 days</td><td>${f(H.live_90d)}</td></tr><tr><td>Plain 3 of 5, last year</td><td>${f(H.plain_1y)}</td></tr></table>
       ${H.flags.length?`<div class="note">${H.flags.join("<br>")}</div>`:""}</div>`; }
   h += riskBar();
+  if(D.live){ h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Past results for the exact rule you get alerts for. Change % per trade above and the dollars update. Past results don't promise future ones.</div>`;
+    for(const tf of ["1D","4H","1H"]) h += liveCard(tf);
+    h += `<div style="font-size:11px;color:var(--dim);margin:0 2px 12px">Win rate: share of trades that made money. Average trade: gain or loss per trade as % of your account. Worst drop: the biggest fall from a high point before it recovered.</div>`; }
+  h += `<details style="margin:4px 0 12px"><summary style="font-size:14px;font-weight:600;cursor:pointer;padding:6px 2px">Raw signals and research tests (not what you trade)</summary>`;
   h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 100 (stablecoins out), half off at TP1 then the rest at TP2, 0.1% fees. Results are % of your account at your % per trade, no compounding. Run ${D.bt.run}.</div>`;
   for(const tf of ["1D","4H","1H"]){ const t = D.bt.tables[tf]; if(!t) continue;
     const rows = t.rows.filter(r=>r.exit==="split");
@@ -411,6 +459,7 @@ function renderStats(){
       <table><tr><th>TF</th><th>Set</th><th>Trades</th><th>Avg / trade</th><th>Worst drop</th></tr>
       ${D.params.rows.map(r=>`<tr><td>${r.tf}</td><td>${r.profile}${r.chosen?" ✓":""}</td><td>${r["OOS trades"]}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${P(r["OOS avgR"])}</td><td>${P(r["OOS DD"],1)}</td></tr>`).join("")}</table></div>`; }
   h += `<div class="note">Caveats: only coins in today's top 100 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
+  h += `</details>`;
   $("#v-stats").innerHTML = h;
 }
 

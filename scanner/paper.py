@@ -113,6 +113,7 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
                          "exit_rule": C.EXIT_MODE.get(r["tf"], "targets")}
             if blocked:
                 trades[k].update({"status": "skipped", "note": blocked})
+    _enforce_max_open(trades)
     for k, t in trades.items():
         if t["status"] not in ("waiting", "open"):
             continue
@@ -169,6 +170,17 @@ def _push_exits(trades):
                                    "Tags": "rotating_light", "Click": APP_URL})
         except requests.RequestException as e:
             print("exit push error", e)
+
+
+def _enforce_max_open(trades):
+    """Never more than MAX_OPEN open or waiting per timeframe: the newest extras are marked skipped."""
+    for tf in {t["tf"] for t in trades.values()}:
+        live = sorted([t for t in trades.values() if t["tf"] == tf and t["status"] in ("open", "waiting")],
+                      key=lambda t: t["time_utc"])
+        for t in live[C.MAX_OPEN:]:
+            t.update({"status": "skipped", "note": f"skipped: {C.MAX_OPEN} {tf} trades already open"})
+            for f in ("R_now", "entry", "half_off", "bars", "last", "st_line"):
+                t.pop(f, None)
 
 
 def _limit_hit(trades, tf, day):

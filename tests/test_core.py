@@ -177,3 +177,12 @@ def test_paper_supertrend_exit():
     assert r2["status"] == "open"
     df3 = df.copy(); df3.loc[2, "low"] = 96
     assert resolve_st(df3, st, 0, step, "LONG", 97)["exit"] == "stop"
+
+
+def test_enforce_max_open():
+    from scanner import paper
+    tr = {str(i): {"tf": "1H", "status": "open", "time_utc": f"2026-12-26T0{i}:00"} for i in range(8)}
+    tr["d"] = {"tf": "1D", "status": "open", "time_utc": "2026-12-20T00:00"}
+    paper._enforce_max_open(tr)
+    assert sum(t["status"] == "open" for t in tr.values() if t["tf"] == "1H") == 5
+    assert tr["7"]["status"] == "skipped" and tr["0"]["status"] == "open" and tr["d"]["status"] == "open"
