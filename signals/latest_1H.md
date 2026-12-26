@@ -1,25 +1,15 @@
 # Latest 1H scan
 
 ```
-🔴 SHORT TAO · 1H · 3/5
-Signals: RSI, BB, VOL
-Entry: ~$174.84
-Stop: $178.04 (1.8% away)
-TP1 (2R): $168.43
-TP2 (3R): $165.23
-Leverage: up to 20x (liq ~$183.18)
-Size at 1% risk on $1,000: $546 position, $27 margin
-Against the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: half off at TP1, stop to entry, rest at TP2.
-
-🔴 SHORT OKB · 1H · 3/5
-Signals: RSI, MACD, VOL
-Entry: ~$82.07
-Stop: $82.83 (0.9% away)
-TP1 (2R): $80.55
-TP2 (3R): $79.79
-Leverage: up to 20x (liq ~$84.53)
-Size at 1% risk on $1,000: $1,081 position, $54 margin
-Against the 200 EMA trend. BTC 1H is above its 50 EMA.
+score 40
+🔴 SHORT LTC · 1H · 3/5
+Signals: RSI, MACD, EMA
+Entry: ~$41.66
+Stop: $42.23 (1.4% away)
+TP1 (2R): $40.52
+TP2 (3R): $39.95
+Leverage: up to 20x (liq ~$43.58)
+Size at 1% risk on $1,000: $733 position, $37 margin
+With the 200 EMA trend. BTC 1H is below its 50 EMA.
 Plan: half off at TP1, stop to entry, rest at TP2.
 ```

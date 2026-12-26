@@ -1,0 +1,222 @@
+{
+ "ts": 1798257617.062548,
+ "coins": [
+  {
+   "symbol": "BTC",
+   "contract": "BTC_USDT",
+   "rank": 1,
+   "max_lev": 500,
+   "mmr": 0.001
+  },
+  {
+   "symbol": "ETH",
+   "contract": "ETH_USDT",
+   "rank": 2,
+   "max_lev": 500,
+   "mmr": 0.001
+  },
+  {
+   "symbol": "BNB",
+   "contract": "BNB_USDT",
+   "rank": 5,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "XRP",
+   "contract": "XRP_USDT",
+   "rank": 6,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "SOL",
+   "contract": "SOL_USDT",
+   "rank": 7,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "TRX",
+   "contract": "TRX_USDT",
+   "rank": 9,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "HYPE",
+   "contract": "HYPE_USDT",
+   "rank": 10,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "ZEC",
+   "contract": "ZEC_USDT",
+   "rank": 11,
+   "max_lev": 150,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "DOGE",
+   "contract": "DOGE_USDT",
+   "rank": 13,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "LINK",
+   "contract": "LINK_USDT",
+   "rank": 16,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "ADA",
+   "contract": "ADA_USDT",
+   "rank": 18,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "XLM",
+   "contract": "XLM_USDT",
+   "rank": 21,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "BCH",
+   "contract": "BCH_USDT",
+   "rank": 22,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "CC",
+   "contract": "CC_USDT",
+   "rank": 23,
+   "max_lev": 100,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "LTC",
+   "contract": "LTC_USDT",
+   "rank": 24,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "NEAR",
+   "contract": "NEAR_USDT",
+   "rank": 26,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "UNI",
+   "contract": "UNI_USDT",
+   "rank": 28,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "AVAX",
+   "contract": "AVAX_USDT",
+   "rank": 29,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "SUI",
+   "contract": "SUI_USDT",
+   "rank": 34,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "GRAM",
+   "contract": "GRAM_USDT",
+   "rank": 37,
+   "max_lev": 20,
+   "mmr": 0.02
+  },
+  {
+   "symbol": "HBAR",
+   "contract": "HBAR_USDT",
+   "rank": 38,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "TAO",
+   "contract": "TAO_USDT",
+   "rank": 39,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "SHIB",
+   "contract": "SHIB_USDT",
+   "rank": 41,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "CRO",
+   "contract": "CRO_USDT",
+   "rank": 43,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "ENA",
+   "contract": "ENA_USDT",
+   "rank": 44,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "QNT",
+   "contract": "QNT_USDT",
+   "rank": 45,
+   "max_lev": 200,
+   "mmr": 0.004
+  },
+  {
+   "symbol": "OKB",
+   "contract": "OKB_USDT",
+   "rank": 46,
+   "max_lev": 25,
+   "mmr": 0.02
+  },
+  {
+   "symbol": "PEPE",
+   "contract": "PEPE_USDT",
+   "rank": 47,
+   "max_lev": 300,
+   "mmr": 0.0023
+  },
+  {
+   "symbol": "VVV",
+   "contract": "VVV_USDT",
+   "rank": 49,
+   "max_lev": 50,
+   "mmr": 0.005
+  },
+  {
+   "symbol": "AAVE",
+   "contract": "AAVE_USDT",
+   "rank": 53,
+   "max_lev": 200,
+   "mmr": 0.004
+  }
+ ],
+ "skipped": [
+  "FIGR_HELOC",
+  "LEO",
+  "XMR",
+  "WBT",
+  "EURSAFO"
+ ]
+}
