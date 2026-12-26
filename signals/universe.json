@@ -1,10 +1,11 @@
 {
- "ts": 1798267209.9290843,
+ "ts": 1798268101.9784968,
  "coins": [
   {
    "symbol": "BTC",
    "contract": "BTC_USDT",
    "rank": 1,
+   "cg_id": "bitcoin",
    "max_lev": 500,
    "mmr": 0.001,
    "csize": 0.0001
@@ -13,6 +14,7 @@
    "symbol": "ETH",
    "contract": "ETH_USDT",
    "rank": 2,
+   "cg_id": "ethereum",
    "max_lev": 500,
    "mmr": 0.001,
    "csize": 0.01
@@ -21,6 +23,7 @@
    "symbol": "BNB",
    "contract": "BNB_USDT",
    "rank": 5,
+   "cg_id": "binancecoin",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.01
@@ -29,6 +32,7 @@
    "symbol": "XRP",
    "contract": "XRP_USDT",
    "rank": 6,
+   "cg_id": "ripple",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 1.0
@@ -37,6 +41,7 @@
    "symbol": "SOL",
    "contract": "SOL_USDT",
    "rank": 7,
+   "cg_id": "solana",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 0.1
@@ -45,6 +50,7 @@
    "symbol": "TRX",
    "contract": "TRX_USDT",
    "rank": 9,
+   "cg_id": "tron",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
@@ -53,6 +59,7 @@
    "symbol": "HYPE",
    "contract": "HYPE_USDT",
    "rank": 10,
+   "cg_id": "hyperliquid",
    "max_lev": 100,
    "mmr": 0.005,
    "csize": 0.1
@@ -61,6 +68,7 @@
    "symbol": "ZEC",
    "contract": "ZEC_USDT",
    "rank": 11,
+   "cg_id": "zcash",
    "max_lev": 150,
    "mmr": 0.004,
    "csize": 0.01
@@ -69,6 +77,7 @@
    "symbol": "DOGE",
    "contract": "DOGE_USDT",
    "rank": 14,
+   "cg_id": "dogecoin",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 100.0
@@ -77,6 +86,7 @@
    "symbol": "LINK",
    "contract": "LINK_USDT",
    "rank": 16,
+   "cg_id": "chainlink",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 0.1
@@ -84,7 +94,8 @@
   {
    "symbol": "ADA",
    "contract": "ADA_USDT",
-   "rank": 19,
+   "rank": 18,
+   "cg_id": "cardano",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 1.0
@@ -93,6 +104,7 @@
    "symbol": "XLM",
    "contract": "XLM_USDT",
    "rank": 21,
+   "cg_id": "stellar",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 10.0
@@ -101,6 +113,7 @@
    "symbol": "BCH",
    "contract": "BCH_USDT",
    "rank": 22,
+   "cg_id": "bitcoin-cash",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.01
@@ -109,6 +122,7 @@
    "symbol": "CC",
    "contract": "CC_USDT",
    "rank": 23,
+   "cg_id": "canton-network",
    "max_lev": 100,
    "mmr": 0.005,
    "csize": 10.0
@@ -117,6 +131,7 @@
    "symbol": "LTC",
    "contract": "LTC_USDT",
    "rank": 24,
+   "cg_id": "litecoin",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.01
@@ -125,6 +140,7 @@
    "symbol": "NEAR",
    "contract": "NEAR_USDT",
    "rank": 26,
+   "cg_id": "near",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 1.0
@@ -133,6 +149,7 @@
    "symbol": "UNI",
    "contract": "UNI_USDT",
    "rank": 28,
+   "cg_id": "uniswap",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.1
@@ -141,6 +158,7 @@
    "symbol": "AVAX",
    "contract": "AVAX_USDT",
    "rank": 29,
+   "cg_id": "avalanche-2",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.1
@@ -149,6 +167,7 @@
    "symbol": "SUI",
    "contract": "SUI_USDT",
    "rank": 34,
+   "cg_id": "sui",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 1.0
@@ -157,6 +176,7 @@
    "symbol": "GRAM",
    "contract": "GRAM_USDT",
    "rank": 37,
+   "cg_id": "the-open-network",
    "max_lev": 20,
    "mmr": 0.02,
    "csize": 1.0
@@ -165,6 +185,7 @@
    "symbol": "HBAR",
    "contract": "HBAR_USDT",
    "rank": 38,
+   "cg_id": "hedera-hashgraph",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 1.0
@@ -173,6 +194,7 @@
    "symbol": "TAO",
    "contract": "TAO_USDT",
    "rank": 39,
+   "cg_id": "bittensor",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 0.01
@@ -181,6 +203,7 @@
    "symbol": "SHIB",
    "contract": "SHIB_USDT",
    "rank": 41,
+   "cg_id": "shiba-inu",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 1000.0
@@ -189,6 +212,7 @@
    "symbol": "CRO",
    "contract": "CRO_USDT",
    "rank": 43,
+   "cg_id": "crypto-com-chain",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
@@ -197,6 +221,7 @@
    "symbol": "ENA",
    "contract": "ENA_USDT",
    "rank": 44,
+   "cg_id": "ethena",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
@@ -205,6 +230,7 @@
    "symbol": "QNT",
    "contract": "QNT_USDT",
    "rank": 45,
+   "cg_id": "quant-network",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.01
@@ -213,6 +239,7 @@
    "symbol": "OKB",
    "contract": "OKB_USDT",
    "rank": 46,
+   "cg_id": "okb",
    "max_lev": 25,
    "mmr": 0.02,
    "csize": 0.1
@@ -221,6 +248,7 @@
    "symbol": "PEPE",
    "contract": "PEPE_USDT",
    "rank": 47,
+   "cg_id": "pepe",
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 10000000.0
@@ -229,6 +257,7 @@
    "symbol": "VVV",
    "contract": "VVV_USDT",
    "rank": 48,
+   "cg_id": "venice-token",
    "max_lev": 50,
    "mmr": 0.005,
    "csize": 0.1
@@ -237,6 +266,7 @@
    "symbol": "AAVE",
    "contract": "AAVE_USDT",
    "rank": 53,
+   "cg_id": "aave",
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 0.01
