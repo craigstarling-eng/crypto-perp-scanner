@@ -18,7 +18,7 @@ from scanner.signals import compute
 
 ROOT = Path(__file__).parent
 APP = ROOT / "docs" / "data"
-REFERENCE = {"plain_1y": 0.15, "live_1y": 0.28}   # round 3 out-of-sample numbers, whole top 100 (Dec 2026), updated after rerun
+REFERENCE = {"plain_1y": 0.146, "live_1y": 0.229}   # round 3 out-of-sample, whole top 100 (Dec 2026)
 
 
 def main():

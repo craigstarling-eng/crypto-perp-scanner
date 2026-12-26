@@ -242,11 +242,11 @@ async function liveFetch(){ // live prices for open paper trades, every 5 minute
   const open = tradeList().filter(t=>["open","waiting"].includes(t.status)); if(!open.length) return;
   try { const r = await fetch("https://contract.mexc.com/api/v1/contract/ticker"); const j = await r.json();
     for(const x of (j.data||[])) { const sym = x.symbol.replace("_USDT",""); if(open.some(t=>t.symbol===sym)) D.live[sym] = +x.lastPrice; }
-    D.liveSrc = "MEXC"; }
+    if(!(j.data||[]).length) throw new Error("empty"); D.liveSrc = "MEXC"; }
   catch(e){ try { const ids = [...new Set(open.map(t=>t.cg_id).filter(Boolean))];
       if(ids.length){ const j = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`)).json();
         for(const t of open) if(t.cg_id && j[t.cg_id]) D.live[t.symbol] = j[t.cg_id].usd; D.liveSrc = "CoinGecko"; } } catch(e2){} }
-  D.liveAt = new Date(); if(!$("#v-hist").hidden) renderHist(); }
+  if(open.some(t=>D.live[t.symbol]!=null)) D.liveAt = new Date(); if(!$("#v-hist").hidden) renderHist(); }
 function tradeDetail(t){
   const s = t.side==="LONG"?1:-1, e = t.entry||t.plan_entry, risk = Math.abs(e-t.stop), px = D.live[t.symbol] ?? t.last ?? e;
   const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk : t.R, usd = rNow*S.acct*S.risk/100;
