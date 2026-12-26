@@ -19,8 +19,8 @@ where the count first reaches 3.
 liquidation price at least 1.5x the stop distance away, capped at 20x and at MEXC's own max.
 Sizing assumes 1% risk on a $1,000 account (change `ACCOUNT_SIZE` / `RISK_PCT` in `scanner/config.py`).
 
-**When it runs.** GitHub Actions, 3 minutes past every hour UTC. 1H every run, 4H every 4th hour,
-1D at 00:03 UTC (11:03am Sydney in summer, 10:03am in winter). Hourly runs with nothing found stay quiet;
+**When it runs.** GitHub Actions, 7 minutes past every hour UTC. 1H every run, 4H every 4th hour,
+1D at 00:07 UTC (11:07am Sydney in summer, 10:07am in winter). Hourly runs with nothing found stay quiet;
 the daily run always reports.
 
 **Where alerts go.** Push notifications through ntfy, one topic per timeframe (turn them on from the app's settings).

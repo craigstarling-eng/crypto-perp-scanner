@@ -1,7 +1,7 @@
 name: Scan
 on:
   schedule:
-    - cron: "3 * * * *"   # 3 minutes past every hour (UTC), just after each candle close
+    - cron: "7 * * * *"   # 7 minutes past every hour (UTC), just after each candle close
   workflow_dispatch:
     inputs:
       tf:
