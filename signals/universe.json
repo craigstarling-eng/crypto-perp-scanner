@@ -1,5 +1,5 @@
 {
- "ts": 1798264783.26092,
+ "ts": 1798266686.453095,
  "coins": [
   {
    "symbol": "BTC",
@@ -244,7 +244,7 @@
   {
    "symbol": "JST",
    "contract": "JST_USDT",
-   "rank": 54,
+   "rank": 57,
    "max_lev": 50,
    "mmr": 0.01,
    "csize": 100.0
@@ -282,20 +282,20 @@
    "csize": 1.0
   },
   {
-   "symbol": "SKY",
-   "contract": "SKY_USDT",
-   "rank": 64,
-   "max_lev": 100,
-   "mmr": 0.005,
-   "csize": 10.0
-  },
-  {
    "symbol": "WLD",
    "contract": "WLD_USDT",
-   "rank": 65,
+   "rank": 64,
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 1.0
+  },
+  {
+   "symbol": "SKY",
+   "contract": "SKY_USDT",
+   "rank": 65,
+   "max_lev": 100,
+   "mmr": 0.005,
+   "csize": 10.0
   },
   {
    "symbol": "ALGO",
@@ -346,20 +346,20 @@
    "csize": 10.0
   },
   {
-   "symbol": "KAS",
-   "contract": "KAS_USDT",
-   "rank": 79,
-   "max_lev": 200,
-   "mmr": 0.004,
-   "csize": 1000.0
-  },
-  {
    "symbol": "JUP",
    "contract": "JUP_USDT",
    "rank": 78,
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
+  },
+  {
+   "symbol": "KAS",
+   "contract": "KAS_USDT",
+   "rank": 79,
+   "max_lev": 200,
+   "mmr": 0.004,
+   "csize": 1000.0
   },
   {
    "symbol": "LIT",
@@ -418,20 +418,20 @@
    "csize": 1.0
   },
   {
-   "symbol": "ATOM",
-   "contract": "ATOM_USDT",
-   "rank": 94,
-   "max_lev": 200,
-   "mmr": 0.004,
-   "csize": 0.1
-  },
-  {
    "symbol": "CAKE",
    "contract": "CAKE_USDT",
-   "rank": 95,
+   "rank": 94,
    "max_lev": 125,
    "mmr": 0.004,
    "csize": 1.0
+  },
+  {
+   "symbol": "ATOM",
+   "contract": "ATOM_USDT",
+   "rank": 95,
+   "max_lev": 200,
+   "mmr": 0.004,
+   "csize": 0.1
   },
   {
    "symbol": "INJ",
@@ -484,7 +484,7 @@
   {
    "symbol": "STX",
    "contract": "STX_USDT",
-   "rank": 111,
+   "rank": 110,
    "max_lev": 50,
    "mmr": 0.004,
    "csize": 10.0
@@ -556,7 +556,7 @@
   {
    "symbol": "GRASS",
    "contract": "GRASS_USDT",
-   "rank": 135,
+   "rank": 134,
    "max_lev": 100,
    "mmr": 0.004,
    "csize": 1.0
@@ -628,7 +628,7 @@
   {
    "symbol": "FET",
    "contract": "FET_USDT",
-   "rank": 149,
+   "rank": 150,
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
@@ -644,7 +644,7 @@
   {
    "symbol": "WLFI",
    "contract": "WLFI_USDT",
-   "rank": 154,
+   "rank": 153,
    "max_lev": 100,
    "mmr": 0.005,
    "csize": 1.0
@@ -674,18 +674,18 @@
    "csize": 1.0
   },
   {
-   "symbol": "RUNE",
-   "contract": "RUNE_USDT",
+   "symbol": "CFX",
+   "contract": "CFX_USDT",
    "rank": 165,
-   "max_lev": 125,
+   "max_lev": 50,
    "mmr": 0.004,
    "csize": 1.0
   },
   {
-   "symbol": "CFX",
-   "contract": "CFX_USDT",
+   "symbol": "RUNE",
+   "contract": "RUNE_USDT",
    "rank": 164,
-   "max_lev": 50,
+   "max_lev": 125,
    "mmr": 0.004,
    "csize": 1.0
   },
@@ -698,25 +698,25 @@
    "csize": 1.0
   },
   {
-   "symbol": "FLOKI",
-   "contract": "FLOKI_USDT",
-   "rank": 172,
-   "max_lev": 200,
-   "mmr": 0.004,
-   "csize": 100000.0
-  },
-  {
    "symbol": "OP",
    "contract": "OP_USDT",
-   "rank": 173,
+   "rank": 172,
    "max_lev": 300,
    "mmr": 0.0023,
    "csize": 1.0
   },
   {
+   "symbol": "FLOKI",
+   "contract": "FLOKI_USDT",
+   "rank": 173,
+   "max_lev": 200,
+   "mmr": 0.004,
+   "csize": 100000.0
+  },
+  {
    "symbol": "JASMY",
    "contract": "JASMY_USDT",
-   "rank": 181,
+   "rank": 178,
    "max_lev": 200,
    "mmr": 0.004,
    "csize": 10.0
@@ -724,7 +724,7 @@
   {
    "symbol": "AR",
    "contract": "AR_USDT",
-   "rank": 180,
+   "rank": 181,
    "max_lev": 100,
    "mmr": 0.005,
    "csize": 0.1
@@ -740,7 +740,7 @@
   {
    "symbol": "USELESS",
    "contract": "USELESS_USDT",
-   "rank": 184,
+   "rank": 185,
    "max_lev": 50,
    "mmr": 0.01,
    "csize": 100.0
@@ -772,7 +772,7 @@
   {
    "symbol": "IOTA",
    "contract": "IOTA_USDT",
-   "rank": 197,
+   "rank": 198,
    "max_lev": 125,
    "mmr": 0.004,
    "csize": 1.0
@@ -794,12 +794,12 @@
    "csize": 0.1
   },
   {
-   "symbol": "S",
-   "contract": "S_USDT",
-   "rank": 204,
-   "max_lev": 200,
+   "symbol": "WIF",
+   "contract": "WIF_USDT",
+   "rank": 205,
+   "max_lev": 50,
    "mmr": 0.004,
-   "csize": 1.0
+   "csize": 10.0
   }
  ],
  "skipped": [
@@ -826,9 +826,8 @@
   "BTT",
   "FIL",
   "KCS",
-  "KAU",
-  "FLR",
   "APEPE",
+  "FLR",
   "DRV",
   "ADI",
   "OUSG",
@@ -862,8 +861,8 @@
   "MX",
   "CRCLB",
   "GOMINING",
-  "SPCXB",
   "SOON",
+  "SPCXB",
   "APYUSD",
   "PC0000085",
   "THBILL",
