@@ -65,7 +65,7 @@ def mexc_contracts() -> dict:
 CACHE = Path(__file__).resolve().parent.parent / "signals" / "universe.json"
 
 
-def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
+def universe(top_n: int = C.TOP_N, max_age_h: float = 0, save: bool = True):
     """Top coins by market cap, stablecoins/wrapped/gold out, that have a MEXC USDT perp.
     Returns (list of dicts, list of skipped symbols with no perp).
     With max_age_h > 0 a saved list younger than that is reused (saves the hourly runs time)."""
@@ -76,7 +76,12 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
             return saved["coins"][:top_n], saved["skipped"]
     bad_ids = excluded_ids()
     contracts = mexc_contracts()
-    rows = _get(f"{CG}/coins/markets", {"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": 1})
+    rows = []
+    for page in range(1, 5):
+        rows += _get(f"{CG}/coins/markets", {"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": page}) or []
+        if top_n <= 120 or len(rows) >= top_n * 2.5:
+            break
+        time.sleep(2)
     picked, skipped = [], []
     for x in rows:
         sym = x["symbol"].upper()
@@ -89,8 +94,9 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0):
         picked.append({"symbol": sym, "contract": contract, "rank": x.get("market_cap_rank"), "cg_id": x["id"], **contracts[contract]})
         if len(picked) >= top_n:
             break
-    CACHE.parent.mkdir(exist_ok=True)
-    CACHE.write_text(json.dumps({"ts": time.time(), "coins": picked, "skipped": skipped}, indent=1))
+    if save:
+        CACHE.parent.mkdir(exist_ok=True)
+        CACHE.write_text(json.dumps({"ts": time.time(), "coins": picked, "skipped": skipped}, indent=1))
     return picked, skipped
 
 
