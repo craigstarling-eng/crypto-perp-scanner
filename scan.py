@@ -16,6 +16,7 @@ from scanner.data import klines, universe
 from indicators_test import CANDIDATES
 from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
+from scanner.paper import update as paper_update
 from scanner.signals import compute, trade_plan
 
 ROOT = Path(__file__).parent
@@ -210,7 +211,8 @@ def main():
                 rows.append({"time_utc": f"{last['dt']:%Y-%m-%d %H:%M}", "tf": tf, "symbol": c["symbol"],
                              "side": side, "count": p["count"], "signals": " ".join(p["fired"]),
                              "entry": p["entry"], "stop": p["stop"], "tp1": p["tp1"], "tp2": p["tp2"],
-                             "leverage": p["leverage"], "agree": " ".join(agree), "score": pts})
+                             "leverage": p["leverage"], "agree": " ".join(agree), "score": pts,
+                             "passed": "0" if (p.get("filters") and not p["filters"]["pass"]) else "1"})
 
     OUT.mkdir(exist_ok=True)
     found.sort(key=lambda x: -x["score"])
@@ -251,6 +253,27 @@ def main():
     # Phone app data
     for tf in tfs:
         write_state(tf, coins, frame)
+
+    # Paper trades: reuse this run's candles, fetch more only for open trades on other timeframes
+    by_contract = {c["contract"]: c for c in coins}
+    extra = {}
+
+    def paper_frame(contract, tf):
+        c = by_contract.get(contract)
+        if c is not None and (contract, tf) in cache and cache[(contract, tf)] is not None:
+            return cache[(contract, tf)]
+        if (contract, tf) not in extra:
+            try:
+                extra[(contract, tf)] = klines(contract, tf, bars=400)
+            except Exception as e:
+                print(f"paper warn {contract} {tf}: {e}")
+                extra[(contract, tf)] = None
+        return extra[(contract, tf)]
+    try:
+        book = paper_update(OUT / "history.csv", paper_frame, {c["symbol"]: c["contract"] for c in coins})
+        print("paper:", book["summary"].get("All"))
+    except Exception as e:
+        print(f"paper tracker error: {e}")
     write_setups(found, now, tfs, OUT / "history.csv", stats)
 
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).

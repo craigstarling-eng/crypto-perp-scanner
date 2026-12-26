@@ -96,6 +96,9 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 .note{font-size:12px;color:var(--mut);margin-top:14px;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.2s;z-index:10}
 .toast.show{opacity:1}
+.star{background:none;border:0;font-size:22px;color:var(--dim);cursor:pointer;padding:0 2px;line-height:1}.star.on{color:var(--y)}
+.coinlink{cursor:pointer;border-bottom:1px dashed var(--dim)}
+input[type=range]{padding:0;accent-color:var(--a)}
 .foot{font-size:11px;color:var(--dim);text-align:center;margin:18px 0 6px}
 @media(min-width:720px){main{max-width:680px;margin:0 auto}}
 </style>
@@ -116,7 +119,7 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 <nav id="nav">
   <button data-v="setups" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Setups</button>
   <button data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Board</button>
-  <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+  <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Trades</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtest</button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
@@ -124,8 +127,11 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 <script>
 const $ = s => document.querySelector(s);
 const S = JSON.parse(localStorage.getItem("ps_settings") || '{"acct":1000,"risk":1}');
-const UI = {tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D"};
-let D = {setups: null, state: {}, bt: null, filt: null};
+const UI = {tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D", ptf: "All", pst: "All", ppass: "Any"};
+let D = {setups: null, state: {}, bt: null, filt: null, paper: null, health: null};
+const FAV = new Set(JSON.parse(localStorage.getItem("ps_fav")||"[]"));
+function toggleFav(sym){ FAV.has(sym)?FAV.delete(sym):FAV.add(sym); localStorage.setItem("ps_fav", JSON.stringify([...FAV])); }
+const starBtn = sym => `<button class="star ${FAV.has(sym)?"on":""}" data-fav="${sym}" aria-label="Star ${sym}">${FAV.has(sym)?"★":"☆"}</button>`;
 const NAMES = ["RSI","MACD","EMA","BB","VOL"];
 const TV = {"1D":"D","4H":"240","1H":"60"};
 const EMBED = location.hostname.endsWith("github.io");
@@ -147,6 +153,8 @@ async function load(){
   try { D.bt = await getJSON("data/backtest.json"); } catch(e){}
   try { D.filt = await getJSON("data/filters.json"); } catch(e){}
   try { D.combo = await getJSON("data/combos.json"); } catch(e){}
+  try { D.paper = await getJSON("data/paper.json"); } catch(e){}
+  try { D.health = await getJSON("data/health.json"); } catch(e){}
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
@@ -168,8 +176,8 @@ function card(p, i){
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Backtest ${p.bt>0?"+":""}${p.bt.toFixed(2)}R avg</span>`;
   return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}">
     <div class="top"><div class="rank ${i===0?"r1":""}">${i+1}</div>
-      <div><div class="coin">${p.sym}</div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}</div></div>
-      <div class="score"><b>${p.score}</b><span>score</span></div></div>
+      <div><div class="coin"><span class="coinlink" data-coin="${p.sym}">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}</div></div>
+      <div class="score">${starBtn(p.sym)}<b>${p.score}</b><span>score</span></div></div>
     <div class="inds">${NAMES.map(n=>`<span class="ind ${p.fired.includes(n)?"on "+cls:""}">${n}</span>`).join("")}</div>
     <div class="grid">
       <div class="cell"><span>Entry</span><b>${fmt(p.entry)}</b></div>
@@ -183,12 +191,12 @@ function card(p, i){
       ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
       <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
       <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). Take half off at TP1 and move the stop to entry, let the rest run to TP2. Skip it if price has already run past TP1.</div>
-      <div class="row"><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
+      <div class="row"><button class="btn" data-calc="${i}">Size it</button><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
     </div></div>`;
 }
 
 function filtered(){ const l = (D.setups&&D.setups.latest)||[];
-  return l.filter(p=>(UI.tf==="All"||p.tf===UI.tf)&&(UI.side==="All"||p.side===UI.side.toUpperCase())).sort((a,b)=>b.score-a.score).slice(0,10); }
+  return l.filter(p=>(UI.tf==="All"||p.tf===UI.tf)&&(UI.side==="All"||(UI.side==="★"?FAV.has(p.sym):p.side===UI.side.toUpperCase()))).sort((a,b)=>b.score-a.score).slice(0,10); }
 
 function renderSetups(){
   const list = filtered(), all = (D.setups&&D.setups.latest)||[];
@@ -197,7 +205,7 @@ function renderSetups(){
   let h = `<div class="summary"><div class="kpi"><b>${all.length}</b><span>Setups live</span></div>
     <div class="kpi"><b>${all.filter(p=>p.side==="LONG").length}/${all.filter(p=>p.side==="SHORT").length}</b><span>Long / Short</span></div>
     <div class="kpi"><b>${best?best+"/5":"–"}</b><span>Strongest</span></div></div>
-    <div class="chips">${chips(["1D","4H","1H","All"],"tf")}<span style="width:6px;flex:none"></span>${chips(["All","Long","Short"],"side")}</div>`
+    <div class="chips">${chips(["1D","4H","1H","All"],"tf")}<span style="width:6px;flex:none"></span>${chips(["All","Long","Short","★"],"side")}</div>`
     + (UI.tf!=="All"? btStrip(UI.tf) : "");
   if(!list.length) h += `<div class="empty"><b>No setups right now</b>Nothing has 3 of 5 lined up${UI.tf!=="All"?" on "+UI.tf:""}. The scan runs just after every candle close.</div>`;
   else h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Top ${list.length}, best first. Tap a card for the chart.</div>` + list.map(card).join("");
@@ -209,20 +217,91 @@ function renderBoard(){
   const seg = ["1D","4H","1H"].map(v=>`<button class="chip ${UI.btf===v?"on":""}" data-k="btf" data-v="${v}">${v}</button>`).join("");
   let h = `<div class="chips">${seg}</div><div style="font-size:12px;color:var(--mut);margin:0 2px 10px">How many of the 5 indicators point long (green) or short (red) on each coin. 3 or more is a setup.</div>`;
   if(!st){ $("#v-board").innerHTML = h+`<div class="empty"><b>No ${UI.btf} data yet</b>It fills in after the next ${UI.btf} close.</div>`; return; }
-  const coins = [...st.coins].sort((a,b)=>Math.max(b.nL,b.nS)-Math.max(a.nL,a.nS)||a.rank-b.rank);
+  const coins = [...st.coins].sort((a,b)=>(FAV.has(b.sym)-FAV.has(a.sym))||Math.max(b.nL,b.nS)-Math.max(a.nL,a.nS)||a.rank-b.rank);
   const meter = (n,c) => `<div class="meter ${c}">${[0,1,2,3,4].map(k=>`<i class="${k<n?"f":""}"></i>`).join("")}</div>`;
-  h += coins.map(c=>`<div class="brow" data-tv="${c.sym}|${UI.btf}"><div class="nm">${c.sym}<small>#${c.rank??""}</small></div>
+  h += coins.map(c=>`<div class="brow" data-coin="${c.sym}">${starBtn(c.sym)}<div class="nm">${c.sym}<small>#${c.rank??""}</small></div>
     <div class="meters">${meter(c.nL,"L")}${meter(c.nS,"S")}</div><div class="rsi">${c.rsi==null?"":Math.round(c.rsi)}<br><small style="font-size:9px">RSI</small></div>
     <div class="px">${fmt(c.price)}<small class="${c.chg>=0?"up":"dn"}">${c.chg>=0?"+":""}${(c.chg||0).toFixed(2)}%</small></div></div>`).join("");
   $("#v-board").innerHTML = h;
 }
 
+function tradeList(){ return D.paper? Object.values(D.paper.trades).sort((a,b)=>b.time_utc.localeCompare(a.time_utc)) : []; }
+function statusPill(t){
+  if(t.status==="open") return `<span class="pill tf">OPEN ${t.R_now!=null?(t.R_now>0?"+":"")+t.R_now+"R":""}</span>`;
+  if("R" in t) return `<span class="pill ${t.R>0?"L":"S"}">${t.R>0?"WIN":t.R<0?"LOSS":"FLAT"} ${t.R>0?"+":""}${t.R}R</span>`;
+  return `<span class="pill" style="background:var(--line);color:var(--mut)">${(t.status||"").toUpperCase()}</span>`; }
+function equity(trades){ // compounding: each trade risks S.risk % of the balance at the time
+  const cl = trades.filter(t=>"R" in t).sort((a,b)=>(a.closed||"").localeCompare(b.closed||""));
+  let bal = S.acct, peak = S.acct, dd = 0; const pts = [bal], pnl = {};
+  for(const t of cl){ const r = bal*S.risk/100*t.R; pnl[t.time_utc+t.tf+t.symbol+t.side] = r; bal += r; pts.push(bal); peak = Math.max(peak,bal); dd = Math.min(dd,(bal-peak)/peak); }
+  return {bal, pts, dd, pnl, n: cl.length, wins: cl.filter(t=>t.R>0.05).length, avg: cl.length? cl.reduce((a,t)=>a+t.R,0)/cl.length : null}; }
+function spark(pts){ if(pts.length<2) return '<div class="note">The balance curve starts once the first paper trade closes.</div>';
+  const w=600,h=120,mn=Math.min(...pts),mx=Math.max(...pts),y=v=>h-6-(mx===mn?0.5:(v-mn)/(mx-mn))*(h-12);
+  const d = pts.map((v,i)=>`${(i/(pts.length-1)*w).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const up = pts[pts.length-1]>=pts[0];
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:120px;display:block"><polyline points="${d}" fill="none" stroke="${up?"#22d399":"#f87171"}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`; }
+
 function renderHist(){
-  const r = (D.setups&&D.setups.recent)||[];
-  if(!r.length){ $("#v-hist").innerHTML = `<div class="empty"><b>No alerts yet</b>Every alert lands here.</div>`; return; }
-  $("#v-hist").innerHTML = `<div class="card" style="padding:4px 2px">`+r.map(x=>`<div class="h"><span class="pill ${x.side==="LONG"?"L":"S"}">${x.side}</span>
-    <b>${x.symbol}</b><span class="pill tf">${x.tf}</span><span style="font-size:12px;color:var(--mut)">${x.count}/5</span>
-    <div class="when">${fmt(+x.entry)}<br>${syd(x.time_utc.replace(" ","T"))}</div></div>`).join("")+`</div>`;
+  const all = tradeList();
+  if(!all.length){ const r = (D.setups&&D.setups.recent)||[];
+    $("#v-hist").innerHTML = r.length? `<div class="card" style="padding:4px 2px">`+r.map(x=>`<div class="h"><span class="pill ${x.side==="LONG"?"L":"S"}">${x.side}</span><b>${x.symbol}</b><span class="pill tf">${x.tf}</span><div class="when">${fmt(+x.entry)}<br>${syd(x.time_utc.replace(" ","T"))}</div></div>`).join("")+`</div>`
+      : `<div class="empty"><b>No alerts yet</b>Every alert lands here and gets paper traded.</div>`; return; }
+  const sm = D.paper.summary||{}, key = (UI.ptf==="All"?"All":UI.ptf)+(UI.ppass==="Passed"?"|passed":""), k = sm[key]||{};
+  const chips = (arr,key) => arr.map(v=>`<button class="chip ${UI[key]===v?"on":""}" data-k="${key}" data-v="${v}">${v}</button>`).join("");
+  const list = all.filter(t=>(UI.ptf==="All"||t.tf===UI.ptf)&&(UI.ppass!=="Passed"||t.passed)&&(UI.pst==="All"||(UI.pst==="Open"?["open","waiting"].includes(t.status):"R" in t)));
+  const base = all.filter(t=>(UI.ptf==="All"||t.tf===UI.ptf)&&(UI.ppass!=="Passed"||t.passed)), E = equity(base);
+  const profit = E.bal - S.acct, openN = base.filter(t=>t.status==="open").length;
+  const cmp = ["1D","4H","1H"].map(tf=>{ const v = verdict(tf), q = sm[tf+(UI.ppass==="Passed"?"|passed":"")]||{};
+    return `<tr><td>${tf}</td><td class="${v&&v.r.avgR>0?"up":"dn"}">${v?(v.r.avgR>0?"+":"")+v.r.avgR+"R":"–"}</td><td>${v?v.r["win%"]+"%":"–"}</td><td class="${(q.avgR||0)>0?"up":"dn"}">${q.avgR!=null?(q.avgR>0?"+":"")+q.avgR+"R":"–"}</td><td>${q.closed?Math.round(100*q.wins/q.closed)+"%":"–"}</td><td>${q.closed||0}</td></tr>`; }).join("");
+  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every alert is paper traded with the same rules: enter at the next candle open, half off at TP1, stop to entry, rest at TP2. Nothing real is traded. Balance starts at ${money(S.acct)} risking ${S.risk}% a trade (change it in settings).</div>
+    <div class="chips">${chips(["All","1D","4H","1H"],"ptf")}<span style="width:6px;flex:none"></span>${chips(["All","Open","Closed"],"pst")}<span style="width:6px;flex:none"></span>${chips(["Any","Passed"],"ppass")}</div>
+    <div class="card"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:26px">${money(E.bal)}</b><span class="${profit>=0?"up":"dn"}" style="font-weight:700">${profit>=0?"+":"-"}${money(Math.abs(profit))} (${(profit/S.acct*100).toFixed(1)}%)</span></div>
+      <div style="font-size:12px;color:var(--mut);margin-bottom:6px">Paper balance</div>${spark(E.pts)}
+      <div class="grid" style="margin-top:10px"><div class="cell"><span>Closed · open</span><b>${E.n} · ${openN}</b></div><div class="cell"><span>Win rate</span><b>${E.n?Math.round(100*E.wins/E.n)+"%":"–"}</b></div>
+      <div class="cell"><span>Avg R</span><b class="${(E.avg||0)>=0?"up":"dn"}">${E.avg==null?"–":(E.avg>0?"+":"")+E.avg.toFixed(2)+"R"}</b></div><div class="cell"><span>Max drawdown</span><b class="dn">${(E.dd*100).toFixed(1)}%</b></div></div></div>
+    <div class="card stat"><h3>Backtest vs paper</h3><div style="font-size:12px;color:var(--mut)">Backtest is the plain 3 of 5 history. Paper is what the live alerts have done since they started.</div>
+      <table><tr><th>TF</th><th>Test avg R</th><th>Test win</th><th>Paper avg R</th><th>Paper win</th><th>Paper trades</th></tr>${cmp}</table></div>`;
+  h += list.length? `<div class="card" style="padding:4px 2px">`+list.slice(0,150).map(t=>`<div class="h" data-coin="${t.symbol}" style="cursor:pointer"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span>
+    <b>${t.symbol}</b><span class="pill tf">${t.tf}</span>${statusPill(t)}${t.passed?"":'<span style="font-size:11px;color:var(--y)">filtered</span>'}
+    <div class="when">${(()=>{ const v = E.pnl[t.time_utc+t.tf+t.symbol+t.side]; return v==null? fmt(t.entry||t.plan_entry) : `<b class="${v>=0?"up":"dn"}">${v>=0?"+":"-"}${money(Math.abs(v))}</b>`; })()} · ${t.exit||"in at "+fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>`).join("")+`</div>` : `<div class="empty"><b>Nothing here yet</b></div>`;
+  $("#v-hist").innerHTML = h;
+}
+
+function openCoin(sym){
+  const rows = ["1D","4H","1H"].map(tf=>{ const c = D.state[tf]&&D.state[tf].coins.find(x=>x.sym===sym); if(!c) return "";
+    const m = (n,cl) => `<div class="meter ${cl}">${[0,1,2,3,4].map(k=>`<i class="${k<n?"f":""}"></i>`).join("")}</div>`;
+    return `<div class="brow" style="cursor:default"><span class="pill tf">${tf}</span><div class="meters">${m(c.nL,"L")}${m(c.nS,"S")}</div><div class="rsi">${c.rsi==null?"":Math.round(c.rsi)}<br><small style="font-size:9px">RSI</small></div><div class="px">${fmt(c.price)}<small class="${c.chg>=0?"up":"dn"}">${c.chg>=0?"+":""}${(c.chg||0).toFixed(2)}%</small></div></div>`; }).join("");
+  const past = tradeList().filter(t=>t.symbol===sym), closed = past.filter(t=>"R" in t);
+  const avg = closed.length? closed.reduce((a,t)=>a+t.R,0)/closed.length : null;
+  const live = ((D.setups&&D.setups.latest)||[]).filter(p=>p.sym===sym);
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:22px">${sym}</b><span style="font-size:12px;color:var(--mut)">MEXC perp</span><span style="margin-left:auto">${starBtn(sym)}</span></div>
+    ${live.length?`<div class="tags" style="margin:0 0 10px">${live.map(p=>`<span class="tag ${p.side==="LONG"?"good":"bad"}">Live ${p.side.toLowerCase()} setup on ${p.tf} · score ${p.score}</span>`).join("")}</div>`:""}
+    ${rows||'<div class="note">Not in the scanned list.</div>'}
+    <div class="row">${["1D","4H","1H"].map(tf=>EMBED?`<button class="btn" data-tv="${sym}|${tf}">${tf} chart</button>`:`<a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">${tf} chart</a>`).join("")}</div>
+    <b style="display:block;margin:18px 0 6px">Past alerts on ${sym}</b>
+    <div class="note" style="margin:0 0 6px">${closed.length?`${closed.length} closed, ${closed.filter(t=>t.R>0.05).length} won, average ${(avg>0?"+":"")+avg.toFixed(2)}R.`:"No closed paper trades yet."}</div>
+    ${past.length? past.map(t=>`<div class="h"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span><span class="pill tf">${t.tf}</span>${statusPill(t)}<div class="when">${fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>`).join("") : ""}`;
+  $("#sheet").classList.add("show");
+}
+
+function openCalc(p){
+  const s = p.side==="LONG"?1:-1;
+  $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Size ${p.side.toLowerCase()} ${p.sym} ${p.tf}</b>
+    <div class="note" style="margin-top:4px">Entry ${fmt(p.entry)}, stop ${fmt(p.stop)} (${(p.stop_pct*100).toFixed(1)}% away). Leverage tops out at ${p.leverage}x for this setup.</div>
+    <label>Balance (USDT)</label><input id="cA" type="number" inputmode="decimal" value="${S.acct}">
+    <label>Risk per trade (%)</label><input id="cR" type="number" inputmode="decimal" step="0.25" value="${S.risk}">
+    <label>Leverage: <b id="cLv">${p.leverage}x</b></label><input id="cL" type="range" min="1" max="${p.leverage}" value="${p.leverage}">
+    <div class="grid" style="margin-top:14px" id="cOut"></div>
+    <div class="note">Liquidation is approximate (isolated margin). Position size comes from your risk, so leverage only changes how much margin you put up.</div>`;
+  const calc = () => { const A=+$("#cA").value||0, Rk=+$("#cR").value||0, lev=+$("#cL").value;
+    const risk=A*Rk/100, pos=risk/p.stop_pct, mg=pos/lev, liq=p.entry*(1-s*(1/lev-0.005));
+    $("#cLv").textContent = lev+"x";
+    $("#cOut").innerHTML = [["Risk",money(risk)],["Position",money(pos)],["Margin",money(mg)],["Liq ~",fmt(liq)],
+      ["If stopped",`-${money(risk)}`],["Plan hits TP2",`+${money(risk*2.5)}`]].map(([a,b])=>`<div class="cell"><span>${a}</span><b>${b}</b></div>`).join("");
+    if(mg>A) $("#cOut").innerHTML += `<div class="cell stop" style="grid-column:1/-1"><b>Margin is more than your balance. Lower the risk or raise leverage.</b></div>`;
+    S.acct=A; S.risk=Rk; localStorage.setItem("ps_settings", JSON.stringify(S)); };
+  ["cA","cR","cL"].forEach(id=>$("#"+id).addEventListener("input",calc)); calc();
+  $("#sheet").classList.add("show");
 }
 
 function verdict(tf){ const t = D.bt&&D.bt.tables[tf]; if(!t) return null;
@@ -236,7 +315,13 @@ function btStrip(tf){ const v = verdict(tf); if(!v) return "";
 
 function renderStats(){
   if(!D.bt){ $("#v-stats").innerHTML = `<div class="empty"><b>No backtest yet</b></div>`; return; }
-  let h = `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 30, half off at 2R then the rest at 3R, 0.1% fees. R = what you risk on a trade. Run ${D.bt.run}.</div>`;
+  let h = "";
+  if(D.health){ const H = D.health, f = x => x&&x.trades? `${x.avgR>0?"+":""}${x.avgR}R over ${x.trades}` : "no trades";
+    h += `<div class="card stat"><h3>Weekly self-check <span class="verdict ${H.flags.length?"v-even":"v-edge"}">${H.verdict}</span></h3>
+      <div style="font-size:12px;color:var(--mut)">${syd(H.run)}. Report only, it never changes settings.</div>
+      <table><tr><th>Live 1D rule</th><th>Result</th></tr><tr><td>Last year</td><td>${f(H.live_1y)}</td></tr><tr><td>Last 90 days</td><td>${f(H.live_90d)}</td></tr><tr><td>Plain 3 of 5, last year</td><td>${f(H.plain_1y)}</td></tr></table>
+      ${H.flags.length?`<div class="note">${H.flags.join("<br>")}</div>`:""}</div>`; }
+  h += `<div style="font-size:12px;color:var(--mut);margin:0 2px 10px">Every past signal on today's top 30, half off at 2R then the rest at 3R, 0.1% fees. R = what you risk on a trade. Run ${D.bt.run}.</div>`;
   for(const tf of ["1D","4H","1H"]){ const t = D.bt.tables[tf]; if(!t) continue;
     const rows = t.rows.filter(r=>r.exit==="split");
     const three = rows.find(r=>r.rule==="3 of 5")||{};
@@ -283,6 +368,9 @@ function openSettings(){
 }
 
 document.addEventListener("click", e => {
+  const fv = e.target.closest("[data-fav]"); if(fv){ toggleFav(fv.dataset.fav); render(); fv.classList.toggle("on"); fv.textContent = FAV.has(fv.dataset.fav)?"★":"☆"; return; }
+  const cc = e.target.closest("[data-calc]"); if(cc){ openCalc(filtered()[+cc.dataset.calc]); return; }
+  const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
   const t = e.target.closest("[data-k]"); if(t){ UI[t.dataset.k]=t.dataset.v; if(t.dataset.k==="tf") localStorage.setItem("ps_tf",t.dataset.v); render(); return; }
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
     ["setups","board","hist","stats"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); scrollTo(0,0); return; }

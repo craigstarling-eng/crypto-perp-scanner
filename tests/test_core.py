@@ -122,3 +122,21 @@ def test_export_handles_numpy(tmp_path):
     X.write_setups([{"score": 40, "sym": "X", "tf": "1D", "agree": [], "bt": None, "p": p}],
                    datetime.now(timezone.utc), ["1D"], tmp_path / "none.csv", {})
     assert (tmp_path / "setups.json").exists()
+
+
+def test_paper_resolve():
+    import pandas as pd
+    from scanner.paper import resolve
+    step = 3600
+    base = dict(open=100.0, high=101.0, low=99.0, close=100.0)
+    df = pd.DataFrame([{**base, "time": i * step} for i in range(40)])
+    # long, stop 97, tp1 106, tp2 109; bar 2 hits tp1, bar 3 back to entry -> +1R
+    df.loc[2, "high"] = 107
+    df.loc[3, "low"] = 95
+    r = resolve(df, 0, step, "LONG", 97, 106, 109)
+    assert r["status"] == "win" and abs(r["R"] - (1 - 0.001 * 100 / 3)) < 0.01 and r["exit"] == "TP1 then breakeven"
+    df2 = pd.DataFrame([{**base, "time": i * step} for i in range(5)])
+    r2 = resolve(df2, 0, step, "LONG", 97, 106, 109)
+    assert r2["status"] == "open" and r2["bars"] == 4
+    df3 = df2.copy(); df3.loc[1, "low"] = 96
+    assert resolve(df3, 0, step, "LONG", 97, 106, 109)["status"] == "loss"
