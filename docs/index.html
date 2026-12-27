@@ -524,7 +524,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v44"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v45"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1157,7 +1157,7 @@ function openTake(o){
     if(dup){ Object.assign(dup, {entry:e, size:sz, lev:+$("#tkL").value||dup.lev, stop:st||dup.stop, confirmed:true}); addEv(dup, "You logged it again, so this one was updated"); saveReal(); $("#sheet").classList.remove("show"); toast("Already logged, so I updated it"); render(); return; }
     REAL.push({id:Date.now().toString(36), sym:o.sym, tf:o.tf, side:o.side, entry:e, size:sz, lev:+$("#tkL").value||null, stop:st,
       tp1: st? e + s*2*Math.abs(e-st) : null, exit:o.exit||"safer", t:o.t||null, src:o.src||"scanner", srcName:o.srcName||"Scanner", opened:Date.now(), closed:null, exitPx:null});
-    saveReal(); $("#sheet").classList.remove("show"); UI.acc = "live"; localStorage.setItem("ps_acc","live"); toast("Saved to Live ✓ (tap In Live to see it)"); liveFetch(); render(); };
+    saveReal(); $("#sheet").classList.remove("show"); UI.acc = "live"; localStorage.setItem("ps_acc","live"); toast("Saved to Live ✓ (tap In Live to see it)"); if(BACK_TO_BOT){ const b = BACK_TO_BOT; BACK_TO_BOT = null; setTimeout(()=>openBotPage(b), 60); } liveFetch(); render(); };
 }
 function openClose(t, edit){
   $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b style="font-size:18px">${edit?"Edit":"Close"} ${esc(t.sym)} ${t.side.toLowerCase()}</b></div>
@@ -1218,36 +1218,77 @@ function realInsight(t){
   else tip = `Past TP1. Take half if you haven't, keep the stop at entry${t.exit==="safer"||t.exit==="supertrend"||t.exit==="st"?", and close the rest when Supertrend flips on a daily close":""}.`;
   return `<div style="font-size:12px;color:var(--mut);margin-top:4px">In for ${dur(hrs)}${toStop!=null?` · stop ${toStop.toFixed(1)}% away`:""}${Rn!=null?` · ${Rn>=0?"up":"down"} ${Math.abs(Rn).toFixed(1)}x the risk`:""}</div><div style="font-size:12px;margin-top:4px">${tip}</div>`;
 }
-function runningNow(){
-  const liveOpen = REAL.filter(t=>!t.closed).sort((a,b)=>isAssumed(b)-isAssumed(a)), bots = STRATS.filter(s=>s.dep && !s.paused);
-  let h = `<div class="sec" style="font-size:14px;color:var(--txt);margin-top:2px">Running now</div>`;
-  if(!liveOpen.length && !bots.length) return h + `<div class="card" style="font-size:13px;color:var(--mut)">Nothing running. Deploy a paper bot from a strategy below, or tap "I took this trade" on a setup to track a real one.</div>`;
-  if(liveOpen.length){
-    const tot = liveOpen.filter(t=>!isAssumed(t)).reduce((a,t)=>a+realPnl(t, D.live[t.sym] ?? t.entry),0), nAsm = liveOpen.filter(isAssumed).length;
-    h += `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b><b class="${tot>=0?"up":"dn"}" style="margin-left:auto">${sgnM(tot)}</b></div>
-      <div style="font-size:12px;color:var(--mut)">${liveOpen.length-nAsm} open${nAsm?`, ${nAsm} waiting for you to confirm`:""}. Charts, timeline and notes for each are on the Live tab.</div>
-      <div class="row"><button class="btn" style="flex:none;padding:8px 14px;font-size:12px;background:var(--o);color:#1a0d00;border:0" data-go="hist">Open Live</button></div></div>`;
-  }
-  for(const s of bots){
-    const run = botRun(s); if(!run) continue; const rep = stratReport(s), prof = run.profit + run.openPnl;
+function botCardHtml(s, openDet){
+    const run = botRun(s); if(!run) return ""; const rep = stratReport(s), prof = run.profit + run.openPnl;
     run.openT.forEach((t,k)=>{ t._sid = s.id; t._k = k; });
     const btAvg = rep? rep.own.b.avg*s.cfg.risk : null, liveAvg = run.n? run.avg*s.cfg.risk : null;
     const vs = btAvg==null? "" : run.n < 10? `Too early to compare with the backtest (${run.n} closed, needs 10). The backtest made ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% a trade last year.`
       : `Averaging ${liveAvg>=0?"+":""}${liveAvg.toFixed(2)}% a trade vs ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% in the backtest, so it's ${liveAvg>=btAvg*0.7?"tracking well":liveAvg>0?"behind the backtest but still making money":"doing worse than the backtest"}.`;
     const closedEv = run.closedT.slice().sort((a,b)=>b.x-a.x).slice(0,5);
-    h += `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${dd(sgnM(prof), ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))} (${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%)</b></div>
+    return `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${dd(sgnM(prof), ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))} (${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;margin-top:2px">Balance <b>${money(run.bal + run.openPnl)}</b> · started with ${money(run.start)}${run.netFlow?` · ${run.netFlow>0?"added":"taken out"} ${money(Math.abs(run.netFlow))}`:""} · profit ${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}% of money put in</div>
       <div style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${dd(run.n+" closed", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))}${run.n?`, ${dd(Math.round(100*run.wins/run.n)+"% won", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D", {filt:"win"}))}`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
       <div style="font-size:12px;margin-top:4px">${vs}</div>${(()=>{ const bi = botInsights(s, run, rep); BI_CACHE[s.id] = bi; return bi.flagHtml; })()}
-      <details style="margin-top:6px"><summary style="font-size:13px">Bot details</summary>${BI_CACHE[s.id].body}</details>
+      <details style="margin-top:6px" ${openDet?"open":""}><summary style="font-size:13px">Bot details</summary>${BI_CACHE[s.id].body}</details>
       ${run.openT.map(t=>paperTradeCard(t, s.cfg, run.start)).join("") || `<div style="font-size:12px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">No open trades. ${s.cfg.style==="scalp1h"?"Hourly signals come every hour.":(s.cfg.tf==="1D"||(s.cfg.style&&s.cfg.style!=="rule"))?"Daily signals come once a day, just after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`}
       ${flowList(s.flows)}
       <div class="row"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|${s.id}|in">Deposit</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|${s.id}|out">Withdraw</button></div>
       ${closedEv.length? `<details style="margin-top:6px"><summary style="font-size:12px;color:var(--mut)">Recently closed (${closedEv.length})</summary>${closedEv.map(t=>`<div style="display:flex;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line)"><span>${new Date(t.x*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</span><span>${t.side>0?"L":"S"} ${esc(t.sym)}</span><span class="${t.R>=0?"up":"dn"}" style="margin-left:auto">${sgnM(t.stake*t.R)}</span></div>`).join("")}</details>` : ""}
     </div>`;
+}
+function botTile(id, name, badges, prof, base, line, curve, flag){
+  return `<div class="card" data-bot="${id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badges}<b style="font-size:15px">${esc(name)}</b>
+      <span style="margin-left:auto;text-align:right"><b class="${prof>=0?"up":"dn"}">${sgnM(prof)}</b><span style="display:block;font-size:11px;color:var(--mut)">${(prof/(base||S.acct)*100>=0?"+":"")}${(prof/(base||S.acct)*100).toFixed(2)}%</span></span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="font-size:12px;color:var(--mut);flex:1">${line}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div>
+    ${flag||""}${curve? miniCurve(curve) : ""}</div>`;
+}
+function runningNow(){
+  const liveOpen = REAL.filter(t=>!t.closed), bots = STRATS.filter(s=>s.dep || s.live);
+  let h = `<div class="sec" style="font-size:14px;color:var(--txt);margin-top:2px">Running now</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Tap one to open its own page with trades and results.</div>`;
+  if(!REAL.length && !bots.length) return h + `<div class="card" style="font-size:13px;color:var(--mut)">Nothing running. Deploy a paper bot from a strategy below, or tap "I took this trade" on a setup to track a real one.</div>`;
+  if(REAL.length){
+    const conf = REAL.filter(t=>!isAssumed(t)), tot = conf.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0), nAsm = liveOpen.filter(isAssumed).length;
+    h += botTile("real", "Your real trades", BADGE.live, tot, liveStart(), `${liveOpen.length-nAsm} open${nAsm?`, ${nAsm} to confirm`:""} · ${conf.filter(t=>t.closed).length} closed · balance ${money(liveBalance())}`, null);
+  }
+  for(const s of bots){
+    const run = s.dep? botRun(s) : null, rep = stratReport(s), ri = riskInfo(s);
+    const badges = (s.dep? `<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>` : "") + (s.live? BADGE.live : "") + (ri&&ri.risky? `<span class="badge risky">⚠</span>` : "");
+    if(run){ const prof = run.profit + run.openPnl, bi = botInsights(s, run, rep);
+      h += botTile(s.id, s.name, badges, prof, run.start, `${run.openT.length} open · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}`, run.curve.concat([[Date.now()/1000, run.bal+run.openPnl]]), bi.flagHtml); }
+    else { const lt = REAL.filter(t=>srcKey(t)===s.id), conf = lt.filter(t=>!isAssumed(t)), p = conf.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0);
+      h += botTile(s.id, s.name, badges, p, liveStart(), `${lt.length} signals in Live since ${new Date(s.live*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${conf.length} confirmed`, null); }
   }
   return h;
 }
+let BOTPAGE = null, BACK_TO_BOT = null;
+function openBotPage(id, keepScroll, fromStack){
+  BOTPAGE = id; if(!fromStack) DDSTACK.length = 0; const inn = $("#sheetIn"), y = keepScroll? inn.scrollTop : 0; let body = "";
+  if(id==="real"){ body = `<div style="margin-top:4px">${realView()}</div><div class="row"><button class="btn" data-go="hist">Open the Live tab</button></div>`; }
+  else { const s = STRATS.find(x=>x.id===id); if(!s){ $("#sheet").classList.remove("show"); return; }
+    const rep = stratReport(s), run = s.dep? botRun(s) : null, ri = riskInfo(s);
+    if(run) run.openT.forEach(t=>{ t._sid = s.id; });
+    const closed = run? run.closedT.slice().sort((a,b)=>b.x-a.x) : [];
+    body = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:18px">${esc(s.name)}</b>${s.dep?`<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>`:""}${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
+        ${rep? `<span style="margin-left:auto">${dd(`<b>${rep.score}/100</b>`, {kind:"rating", title:s.name+": rating", rep, risk:s.cfg.risk, tf:s.cfg.tf||"1D"})}</span>` : ""}</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(stratDesc(s.cfg))}</div>
+      ${rep? `<div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest at ${s.cfg.risk}% a trade: last year ${dd(`<b class="${rep.own.b.bal>=S.acct?"up":"dn"}">${sgnM(rep.own.b.bal-S.acct)}</b>`, ddRun(rep.own.b, s.name+": backtest last year", s.cfg.tf||"1D"))} on ${money(S.acct)}, worst drop ${dd(rep.ddOwn.toFixed(0)+"%", ddDrop(rep.own.b.dd < rep.own.a.dd? rep.own.b : rep.own.a, s.name+": worst drop in testing", s.cfg.tf||"1D"))}.</div>` : ""}
+      ${run? botCardHtml(s, true) : s.dep? `<div class="note">Loading its trades…</div>` : `<div class="note" style="margin-top:8px">No paper bot running for this one.</div>`}
+      ${closed.length? `<div class="sec" style="margin-top:12px">Closed trades (${closed.length})</div>` + (()=>{ const sp = ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"); DDSTACK.length = 0; DDSTACK.push(sp);
+          const r = ddRows(sp.trades.filter(t=>!t.open).sort((a,b)=>b.x-a.x).slice(0,50), run.start); DDSTACK.length = 0; return r + (closed.length>50? `<div style="font-size:12px;margin-top:6px">${dd("See all "+closed.length, sp)}</div>` : ""); })() : ""}
+      ${s.live? liveDetails(s, rep).replace("<details ", "<details open ") : ""}
+      <div class="row" style="flex-wrap:wrap;margin-top:12px">${!s.dep? `<button class="btn" style="background:var(--p);color:#fff;border:0" data-st="deploy|${s.id}">Deploy paper bot</button>`
+          : s.paused? `<button class="btn" data-st="resume|${s.id}">Resume</button>` : `<button class="btn" data-st="pause|${s.id}">Pause</button>`}
+        <button class="btn" data-st="rename|${s.id}">Rename</button><button class="btn" data-st="load|${s.id}">Open in Lab</button>
+        ${s.live? `<button class="btn" style="flex-basis:100%;border:1px solid var(--o);color:#ffb067" data-st="unlive|${s.id}">Stop live</button>` : `<button class="btn" style="flex-basis:100%;background:var(--o);color:#1a0d00;border:0" data-st="golive|${s.id}">Go live</button>`}</div>`;
+  }
+  inn.innerHTML = `<div class="grab"></div><span id="botPageMark" hidden></span>${body}`;
+  showSheet(); inn.scrollTop = y;
+  inn.querySelectorAll("details.tx[open]").forEach(d=>loadTx(d.dataset.tid));
+}
+function refreshBotPage(){ if(BOTPAGE && $("#sheet").classList.contains("show") && document.getElementById("botPageMark")) openBotPage(BOTPAGE, true, true); }
+document.addEventListener("click", e=>{ const t = e.target.closest("[data-bot]"); if(!t || e.target.closest("[data-dd],[data-st],button")) return; openBotPage(t.dataset.bot); });
+document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches && e.target.matches("[data-bot]")) openBotPage(e.target.dataset.bot); });
 
 async function renderBots(){
   const el = $("#v-bots");
@@ -1279,7 +1320,7 @@ async function renderBots(){
           If you tweaked settings until last year looked good, treat the rating as too high.</details>`; }
     else h += `<div class="note" style="margin-top:8px">Loading the backtest…</div>`;
     if(rep) h += stratMore(s, rep);
-    if(run && !s.paused){ h += `<div style="font-size:12px;margin-top:8px">${BADGE.paper} Running: ${sgnM(run.profit+run.openPnl)} so far, ${run.openT.length} open. Details under Running now at the top.</div>`; }
+    if(run && !s.paused){ h += `<div style="font-size:12px;margin-top:8px">${BADGE.paper} Running: ${sgnM(run.profit+run.openPnl)} so far, ${run.openT.length} open. <span class="dd" data-bot="${s.id}">Open its page</span></div>`; }
     else if(run){ const prof = run.profit;
       h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
         <div style="display:flex;align-items:center;gap:8px">${BADGE.paper}<span style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${s.paused?", paused "+new Date(s.paused*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}):""}</span></div>
@@ -1304,6 +1345,7 @@ async function renderBots(){
   h += `<details id="paperSec" class="card" style="margin-top:12px"><summary style="font-size:14px"><b>Paper trades from the scanner alerts</b></summary>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Every alert the scanner sends, paper traded with the same rules. Moved here from the old Trades tab.</div><div id="paperHere" style="margin-top:8px"></div></details>`;
   el.innerHTML = h; try { renderPaperHist(); } catch(e){}
+  refreshBotPage();
 }
 function stratDesc(c){ const dir = {both:"Both ways", long:"Longs only", short:"Shorts only"};
   if(c.style!=="rule") return [STYN[c.style]||c.style, dir[c.dir], "top "+c.coins, c.risk+"% a trade"].join(", ");
@@ -1454,7 +1496,7 @@ function stratActionRaw(act, id, k){
   if(act==="rclose" || act==="redit"){ const t = REAL.find(x=>x.id===id); if(t) openClose(t, act==="redit"); return; }
   if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from your log? This can't be undone.")){ REAL.splice(i,1); saveReal(); render(); } return; }
   if(!s) return;
-  if(act==="lfilter"){ UI.liveFilter = id==="all"? null : id; if(curView()==="hist") renderHist(); else document.querySelector("nav button[data-v='hist']").click(); return; }
+  if(act==="lfilter"){ UI.liveFilter = id==="all"? null : id; if(curView()!=="hist") $("#sheet").classList.remove("show"); if(curView()==="hist") renderHist(); else document.querySelector("nav button[data-v='hist']").click(); return; }
   if(act==="golive"){ riskGate(s, "live", ()=>openGoLive(s)); return; }
   if(act==="golive2"){ if(!LIVEACC){ openStart("live", s.id); return; } s.live = Math.floor(Date.now()/1000); s.liveStop = null; $("#sheet").classList.remove("show"); toast("Live. New signals land in LIVE as Assumed trades."); }
   if(act==="unlive"){ if(!confirm(`Stop live for "${s.name}"? Trades already in LIVE stay. Also unsubscribe from its alerts in ntfy if you turned them on.`)) return; s.live = null; toast("Stopped. No new signals go to LIVE."); }
@@ -1464,7 +1506,7 @@ function stratActionRaw(act, id, k){
   if(act==="del"){ if(!confirm(`Delete "${s.name}"? Its paper bot results go too, and this can't be undone.`)) return; STRATS.splice(STRATS.indexOf(s),1); }
   if(act==="load"){ const {tf, ...rest} = s.cfg; LAB.tf = tf; Object.assign(LAB, rest); LAB.tries = 0; labSave();
     document.querySelector("nav button[data-v='lab']").click(); return; }
-  if(act==="btake"){ const run = botRun(s), [ks, kt, kd] = String(k).split("~");
+  if(act==="btake"){ BACK_TO_BOT = document.getElementById("botPageMark")? BOTPAGE : null; const run = botRun(s), [ks, kt, kd] = String(k).split("~");
     const t = run && run.openT.concat(run.closedT).find(x=>x.sym===ks && String(x.t)===kt && String(x.side)===kd);
     if(!t){ toast("Couldn't find that trade any more. Tap refresh at the top and try again."); return; }
     const e = t.entry || D.live[t.sym] || t.last;
@@ -1512,7 +1554,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("click", e => {
   const lv = e.target.closest("[data-labview]"); if(lv){ UI.labView = lv.dataset.labview; localStorage.setItem("ps_labview", UI.labView); showView("lab"); scrollTo(0,0); return; }
-  const go = e.target.closest("[data-go]"); if(go){ document.querySelector(`nav button[data-v='${go.dataset.go}']`).click(); return; }
+  const go = e.target.closest("[data-go]"); if(go){ $("#sheet").classList.remove("show"); document.querySelector(`nav button[data-v='${go.dataset.go}']`).click(); return; }
   const sb = e.target.closest("[data-st]"); if(sb){ const [a,b,c] = sb.dataset.st.split("|"); stratAction(a,b,c); return; }
   const tk2 = e.target.closest("[data-take]"); if(tk2){ const p = filtered()[+tk2.dataset.take], step = p.tf==="1D"?86400:p.tf==="4H"?14400:3600, sz = size(p);
     openTake({sym:p.sym, tf:p.tf, side:p.side, entry:p.entry, stop:p.stop, exit:p.exit, size:sz.notional, lev:p.leverage, t:Math.floor(Date.parse(p.time)/1000/step)*step}); return; }
@@ -1557,6 +1599,7 @@ function ddSummary(tr, base){ const cl = tr.filter(t=>!t.open), tot = tr.reduce(
   return `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0"><span>${tr.length} trades${tr.length-cl.length?` (${tr.length-cl.length} open)`:""}</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)} (${(tot/base*100>=0?"+":"")}${(tot/base*100).toFixed(1)}%)</b><span>${cl.length?Math.round(100*w/cl.length)+"% won":""}</span></div>`; }
 function renderDD(){
   const sp = DDSTACK[DDSTACK.length-1], base = sp.base || S.acct; let body = "";
+  if(sp.kind==="botpage"){ openBotPage(sp.id, true, true); return; }
   if(sp.kind==="trades" || sp.kind==="coin"){
     sp.sort = sp.sort || "new"; sp.filt = sp.filt || "all";
     let tr = sp.trades.slice();
@@ -1613,14 +1656,14 @@ document.addEventListener("click", e=>{
   const c = e.target.closest("[data-ddc]"); if(c){ e.stopPropagation(); const [k,v] = c.dataset.ddc.split("|"); DDSTACK[DDSTACK.length-1][k] = v; renderDD(); return; }
   const ch = e.target.closest("[data-ddchart]"); if(ch){ e.stopPropagation(); const [sy, tf] = ch.dataset.ddchart.split("|"); openChart(sy, tf); return; }
   const d = e.target.closest("[data-dd]"); if(d){ e.stopPropagation(); e.preventDefault(); const sp = DDR.get(d.dataset.dd); if(!sp){ toast("Tap refresh and try again"); return; }
-    const inSheet = !!d.closest("#sheetIn"); openDD(sp, inSheet); }
+    const inSheet = !!d.closest("#sheetIn"); if(inSheet && document.getElementById("botPageMark") && !DDSTACK.length) DDSTACK.push({kind:"botpage", id:BOTPAGE}); openDD(sp, inSheet); }
 }, true);
 
 // Sheets: close with ✕, a tap outside, a swipe down, Escape or the phone's back button. Drill-downs go back one level at a time.
 let SHEET_HIST = false, IGNORE_POP = false;
 new MutationObserver(()=>{ const open = $("#sheet").classList.contains("show");
   if(open && !SHEET_HIST){ history.pushState({sheet:1}, ""); SHEET_HIST = true; }
-  if(!open){ DDSTACK.length = 0; $("#sheetIn").style.transform = ""; if(SHEET_HIST){ SHEET_HIST = false; IGNORE_POP = true; history.back(); } }
+  if(!open){ DDSTACK.length = 0; BOTPAGE = null; $("#sheetIn").style.transform = ""; if(SHEET_HIST){ SHEET_HIST = false; IGNORE_POP = true; history.back(); } }
 }).observe($("#sheet"), {attributes:true, attributeFilter:["class"]});
 window.addEventListener("popstate", ()=>{ if(IGNORE_POP){ IGNORE_POP = false; return; } if(!SHEET_HIST) return; SHEET_HIST = false;
   if(DDSTACK.length > 1){ DDSTACK.pop(); renderDD(); history.pushState({sheet:1}, ""); SHEET_HIST = true; return; }
