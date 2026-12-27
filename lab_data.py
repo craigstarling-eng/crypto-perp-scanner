@@ -75,7 +75,7 @@ def main():
     extras = {}
     cut = int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp())
     for tf in ("1D", "4H"):
-        cols = {k: [] for k in ("t", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr")}
+        cols = {k: [] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr")}
         for ex in EXITS:
             cols["R_" + ex], cols["x_" + ex] = [], []
         cols["fee"] = []
@@ -124,7 +124,7 @@ def main():
                     btc_ok = None if not len(b) else (bool(b.iloc[-1]) == L)
                     tv = sum((1 << q) for q, n in enumerate(TECH) if cand[n][0 if L else 1][i])
                     cnt = int(df.n_long.iloc[i] if L else df.n_short.iloc[i])
-                    cols["t"].append(t0); cols["rank"].append(k + 1); cols["side"].append(1 if L else -1)
+                    cols["t"].append(t0); cols["sym"].append(c["symbol"]); cols["rank"].append(k + 1); cols["side"].append(1 if L else -1)
                     cols["cnt"].append(cnt); cols["tv"].append(tv); cols["oi"].append(flag(oi_ok)); cols["fu"].append(flag(fu_ok))
                     cols["fg"].append(flag(fg_ok)); cols["A"].append(int(bool(su.iloc[i] if L else sd.iloc[i])))
                     cols["btc"].append(flag(btc_ok)); cols["vr"].append(round(float(vr[i]), 2) if np.isfinite(vr[i]) else None)
