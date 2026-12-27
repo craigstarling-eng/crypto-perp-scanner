@@ -28,7 +28,7 @@ h1{font-size:19px;margin:0;letter-spacing:-.2px}
 main{padding:0 14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:9px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
+.chip{touch-action:manipulation;flex:none;padding:9px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
 .chip.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -165,7 +165,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
 <script>
 const $ = s => document.querySelector(s);
 const S = Object.assign({acct:1000, risk:1, lossR:3, maxOpen:5}, JSON.parse(localStorage.getItem("ps_settings") || "{}"));
-const UI = {tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D", ptf: "All", pst: "All", ppass: "Any"};
+const UI = {liveFilter: localStorage.getItem("ps_lfilter") || null, tf: localStorage.getItem("ps_tf") || "1D", side: "All", btf: "1D", ptf: "All", pst: "All", ppass: "Any"};
 let D = {setups: null, state: {}, bt: null, filt: null, paper: null, health: null};
 const FAV = new Set(JSON.parse(localStorage.getItem("ps_fav")||"[]"));
 function toggleFav(sym){ FAV.has(sym)?FAV.delete(sym):FAV.add(sym); localStorage.setItem("ps_fav", JSON.stringify([...FAV])); }
@@ -364,7 +364,8 @@ function riskBar(){ const vals=[0.5,1,2,3,5,10];
 
 function renderHist(){
   const draw = () => keepState($("#v-hist"), async()=>{ $("#v-hist").innerHTML = realView(); document.querySelectorAll("#v-hist details.tx[open]").forEach(d=>loadTx(d.dataset.tid)); });
-  draw(); Promise.all([liveLoad("1D"),liveLoad("4H")]).then(()=>{ if(curView()==="hist") draw(); });
+  const had = !!(LABD.live_1d && LABD.live_4h);
+  draw(); if(!had) Promise.all([liveLoad("1D"),liveLoad("4H")]).then(()=>{ if(curView()==="hist") draw(); });
 }
 function renderPaperHist(){
   const all = tradeList();
@@ -541,7 +542,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v51"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v52"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1136,7 +1137,7 @@ function realView(){
     return `<div class="card" style="${asm?"border:2px dashed var(--y)":"border-left:3px solid var(--o)"}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${asm?'<span class="badge assumed">TO CONFIRM</span>':'<span class="badge live">YOU TOOK IT</span>'}<span class="pill ${s>0?"L":"S"}">${t.side}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
       <b class="${pnl>=0?"up":"dn"}" style="margin-left:auto">${sgnM(pnl)} (${(pnl/S.acct*100>=0?"+":"")}${(pnl/S.acct*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;color:var(--mut);margin-top:6px">Entry ${fmt(t.entry)} · ${t.closed?"Exit "+fmt(t.exitPx):"Now "+fmt(px)} · Size ${money(t.size)}${t.lev?" at "+t.lev+"x":""}${t.stop?" · Stop "+fmt(t.stop):""}${t.tp1?" · TP1 "+fmt(t.tp1):""}</div>
-      <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc(t.srcName||"Scanner")} · opened ${whenTxt(t.opened || (t.t? t.t*1000 : null))}${t.closed?" · closed "+whenTxt(t.closed):""}</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc((STRATS.find(x=>x.id===t.src)||{}).name || t.srcName || "Scanner")} · opened ${whenTxt(t.opened || (t.t? t.t*1000 : null))}${t.closed?" · closed "+whenTxt(t.closed):""}</div>
       ${pastStop?`<div class="note" style="color:var(--r);margin-top:6px">Price is past your stop. If MEXC closed it, tap Close trade and enter the exit price.</div>`:""}
       ${ex?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule for this signal says close it now.</div>`:""}
       ${t.order?`<div style="font-size:12px;color:var(--dim)">${esc(t.order)}${t.tp2?` · TP2 ${fmt(t.tp2)}`:""}</div>`:""}
@@ -1593,6 +1594,10 @@ function stratActionRaw(act, id, k){
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
     const have = STRATS.find(x=>sameCfg(x.cfg, cfg)); if(have){ toast(`Already saved as "${have.name}"`); return; }
     STRATS.unshift({id:Date.now().toString(36), name, cfg, made:Math.floor(Date.now()/1000), dep:null, paused:null}); saveStrats(); toast(`Saved "${name}". See the Bots tab.`); return; }
+  if(act==="lfilter"){ UI.liveFilter = id==="all"? null : id; localStorage.setItem("ps_lfilter", UI.liveFilter||"");
+    document.querySelectorAll('[data-st^="lfilter|"]').forEach(b=>b.classList.toggle("on", b.dataset.st===("lfilter|"+(UI.liveFilter||"all"))));
+    if(curView()!=="hist"){ $("#sheet").classList.remove("show"); document.querySelector("nav button[data-v='hist']").click(); }
+    else setTimeout(renderHist, 16); return; }
   if(act==="rconf"){ const t = REAL.find(x=>x.id===id); if(t){ t.confirmed = true; addEv(t, "You confirmed you took it"); saveReal(); toast("Confirmed as a LIVE trade"); render(); } return; }
   if(act==="runconf"){ const t = REAL.find(x=>x.id===id); if(t){ t.confirmed = false; addEv(t, "You undid the confirm"); saveReal(); toast("Moved back to To confirm"); render(); } return; }
   if(act==="runconfall"){ let n = 0; REAL.forEach(t=>{ if(t.auto && t.confirmed && !t.closed){ t.confirmed = false; addEv(t, "Moved back to To confirm"); n++; } }); saveReal(); toast(`Moved ${n} back to To confirm`); render(); return; }
@@ -1600,7 +1605,6 @@ function stratActionRaw(act, id, k){
   if(act==="rclose" || act==="redit"){ const t = REAL.find(x=>x.id===id); if(t) openClose(t, act==="redit"); return; }
   if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from your log? This can't be undone.")){ REAL.splice(i,1); saveReal(); render(); } return; }
   if(!s) return;
-  if(act==="lfilter"){ UI.liveFilter = id==="all"? null : id; if(curView()!=="hist") $("#sheet").classList.remove("show"); if(curView()==="hist") renderHist(); else document.querySelector("nav button[data-v='hist']").click(); return; }
   if(act==="golive"){ riskGate(s, "live", ()=>openGoLive(s)); return; }
   if(act==="golive2"){ if(!LIVEACC){ openStart("live", s.id); return; } s.live = Math.floor(Date.now()/1000); s.liveStop = null; $("#sheet").classList.remove("show"); toast("Live. New signals land in LIVE as Assumed trades."); }
   if(act==="unlive"){ if(!confirm(`Stop live for "${s.name}"? Trades already in LIVE stay. Also unsubscribe from its alerts in ntfy if you turned them on.`)) return; s.live = null; toast("Stopped. No new signals go to LIVE."); }
@@ -1670,7 +1674,7 @@ document.addEventListener("click", e => {
   const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
   const t = e.target.closest("[data-k]"); if(t){ UI[t.dataset.k]=t.dataset.v; if(t.dataset.k==="tf") localStorage.setItem("ps_tf",t.dataset.v); render(); return; }
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
-    showView(n.dataset.v); scrollTo(0,0); return; }
+    localStorage.setItem("ps_view", n.dataset.v); showView(n.dataset.v); scrollTo(0,0); return; }
   const cp = e.target.closest("[data-copy]"); if(cp){ const p = filtered()[+cp.dataset.copy], sz = size(p);
     const txt = `${p.side} ${p.sym} ${p.tf} (${p.count}/5: ${p.fired.join(", ")})\nEntry ${fmt(p.entry)}\nStop ${fmt(p.stop)}${p.exit==="safer"?`\nTP1 (take half) ${fmt(p.tp1)}\nStop to entry once up what you risked\nRest: close when Supertrend flips`:p.exit==="supertrend"?"\nExit: close when Supertrend flips":`\nTP1 ${fmt(p.tp1)}\nTP2 ${fmt(p.tp2)}`}\nLeverage up to ${p.leverage}x, liq ~${fmt(p.liq)}\nSize ${money(sz.notional)} (${money(sz.margin)} margin) at ${S.risk}% risk`;
     navigator.clipboard.writeText(txt).then(()=>toast("Plan copied")); return; }
@@ -1785,7 +1789,11 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", {upd
   const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", ()=>{ const last = +sessionStorage.getItem("ps_sw_reload")||0;
     if(hadSW && !reloaded && Date.now()-last > 60000){ reloaded = true; sessionStorage.setItem("ps_sw_reload", Date.now()); location.reload(); } }); }
-load().then(liveFetch); setInterval(()=>load().then(liveFetch), 5*60*1000);
+// Reopen on the tab (and scroll spot) you were on, after a refresh or reload.
+let scrT; window.addEventListener("scroll", ()=>{ clearTimeout(scrT); scrT = setTimeout(()=>{ sessionStorage.setItem("ps_y_"+curView(), Math.round(window.scrollY)); }, 250); }, {passive:true});
+(function restoreView(){ const v = localStorage.getItem("ps_view"); if(!v || v==="setups") return; const b = document.querySelector(`nav button[data-v='${v}']`); if(!b) return;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x===b)); try { showView(v); } catch(e){} })();
+load().then(()=>{ const y = +sessionStorage.getItem("ps_y_"+curView()) || 0; if(y) setTimeout(()=>window.scrollTo(0, y), 300); return liveFetch(); }); setInterval(()=>load().then(liveFetch), 5*60*1000);
 </script>
 </body>
 </html>
