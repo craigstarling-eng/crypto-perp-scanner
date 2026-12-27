@@ -544,7 +544,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v53"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v54"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1146,10 +1146,23 @@ function realView(){
       ${asm? `<div class="note" style="color:var(--y);margin-top:6px">Assumed from the alert, not confirmed yet. ${t.closed?"It closed by the exit rule. ":""}Confirm if you took it as shown, edit it if your numbers were different, or remove it.</div>
         <div class="row"><button class="btn" style="background:var(--o);color:#1a0d00;border:0" data-st="rconf|${t.id}">Confirm</button><button class="btn" data-st="redit|${t.id}">Edit and save</button><button class="btn" data-st="rskip|${t.id}">Didn't take it</button></div>${txBlock(t)}`
       : t.closed? txBlock(t) : `${txBlock(t)}${t.ruleSaid?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule closed this signal (${esc(t.ruleSaid)}). Tap Close trade with your exit price.</div>`:""}${t.auto? `<div style="font-size:12px;color:var(--dim);margin-top:6px">Added from an alert and confirmed by you. Didn't really take it? <button class="oc" style="padding:5px 10px" data-st="runconf|${t.id}">Undo confirm</button></div>` : ""}<div class="row"><button class="btn" data-st="rclose|${t.id}">Close trade</button><button class="btn" data-st="redit|${t.id}">Edit</button><button class="btn" data-st="rdel|${t.id}">Delete from log</button></div>`}</div>`; };
-  return `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b></div>
-      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(liveBalance())}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${dd(sgnM(closedPnl), ddReal(done, "Your closed real trades"))} (${(closedPnl/liveStart()*100).toFixed(1)}%)</span></div>
-      <div style="font-size:12px;color:var(--mut)">Started with ${money(liveStart())}${(()=>{ const nf = (LIVEACC&&LIVEACC.flows||[]).reduce((a,f)=>a+f.amt,0); return nf? `, ${nf>0?"added":"taken out"} ${money(Math.abs(nf))}` : ""; })()}. The balance only moves when a trade closes: ${dd(done.length+" closed", ddReal(done, "Your closed real trades"))}${done.length?`, ${dd(Math.round(100*wins/done.length)+"% won", ddReal(done, "Your closed real trades", {filt:"win"}))}`:""}.</div>
-      ${open.length?`<div style="font-size:13px;margin-top:6px">${dd(open.length+" open", ddReal(open, "Your open real trades"))}, <b class="${openPnl>=0?"up":"dn"}">${sgnM(openPnl)}</b> right now if you closed them all.</div>`:""}
+  return `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>All your real trades</b></div>
+      ${(()=>{ const st = liveStart() || S.acct, bal = liveBalance(), tot = closedPnl + openPnl, now = bal + openPnl, pc = v => (v/st*100>=0?"+":"")+(v/st*100).toFixed(1)+"%";
+        const expo = open.reduce((a,t)=>a+(+t.size||0),0), x = bal>0? expo/bal : 0;
+        const fk = {}; CONF.forEach(t=>{ const k = srcKey(t); fk[k] = (fk[k]||0) + realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)); });
+        const fl = Object.entries(fk).sort((a,b)=>b[1]-a[1]), best = fl[0], worst = fl.length>1? fl[fl.length-1] : null;
+        const nf = (LIVEACC&&LIVEACC.flows||[]).reduce((a,f)=>a+f.amt,0);
+        const cell = (lab, val, sub) => `<div class="cell"><span>${lab}</span><b>${val}</b>${sub?`<span style="display:block">${sub}</span>`:""}</div>`;
+        return `<div style="display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap"><b style="font-size:28px">${money(now)}</b><span class="${tot>=0?"up":"dn"}" style="font-weight:700">${sgnM(tot)} (${pc(tot)})</span></div>
+          <div style="font-size:12px;color:var(--mut)">Worth now if you closed everything. Started with ${money(st)}${nf? `, ${nf>0?"added":"took out"} ${money(Math.abs(nf))}` : ""}.</div>
+          <div class="grid" style="margin-top:10px">
+            ${cell("Closed profit", `<span class="${closedPnl>=0?"up":"dn"}">${dd(sgnM(closedPnl), ddReal(done, "Your closed real trades"))}</span>`, `${pc(closedPnl)} · balance ${money(bal)}`)}
+            ${cell("Open right now", `<span class="${openPnl>=0?"up":"dn"}">${sgnM(openPnl)}</span>`, `${pc(openPnl)} · not locked in`)}
+            ${cell("Trades", `${dd(open.length+" open", ddReal(open, "Your open real trades"))} · ${dd(done.length+" closed", ddReal(done, "Your closed real trades"))}`, ASM.length? `<span style="color:var(--y)">${ASM.length} to confirm, not counted</span>` : `${fl.length} bot folder${fl.length===1?"":"s"}`)}
+            ${cell("Win rate", done.length? `${dd(Math.round(100*wins/done.length)+"%", ddReal(done, "Your closed real trades", {filt:"win"}))}` : "–", done.length? `${wins} of ${done.length} closed made money` : "No closed trades yet")}
+            ${cell("Open positions", money(expo), `<span class="${x>20?"dn":x>10?"":""}" style="${x>10?"color:var(--y)":""}">${x.toFixed(1)}x your balance</span>`)}
+            ${cell("Best / worst bot", best? `<span class="${best[1]>=0?"up":"dn"}">${sgnM(best[1])}</span>${worst?` / <span class="${worst[1]>=0?"up":"dn"}">${sgnM(worst[1])}</span>`:""}` : "–", best? `${esc(srcLabel(best[0]))}${worst?` / ${esc(srcLabel(worst[0]))}`:""}` : "")}
+          </div>`; })()}
       ${(()=>{ const expo = open.reduce((a,t)=>a+(+t.size||0),0), bal = liveBalance(), nAuto = open.filter(t=>t.auto).length;
         return expo > bal*20 ? `<div class="note" style="color:var(--y);margin-top:8px">These ${open.length} open trades add up to ${money(expo)} of positions on a ${money(bal)} balance. That's more than 20x, so some probably weren't really taken. ${nAuto?`${nAuto} were added from alerts and then confirmed.`:""}</div>${nAuto?`<div class="row"><button class="btn" data-st="runconfall">Move the ${nAuto} alert ones back to "To confirm"</button></div>`:""}` : ""; })()}
       ${flowList(LIVEACC&&LIVEACC.flows)}
@@ -1172,8 +1185,8 @@ function realView(){
           const kind = f.k==="manual"? `<span class="badge live">YOUR PICKS</span>` : f.k==="rule"? `<span class="badge muted">LIVE RULE</span>` : f.st && f.st.live? `<span class="badge live">LIVE BOT</span>` : `<span class="badge muted">OLD BOT</span>`;
           const counts = [f.O.length? f.O.length+" open":"", f.Ao.length? `<span style="color:var(--y)">${f.Ao.length} to confirm</span>`:"", f.D2.length? f.D2.length+" closed":""].filter(Boolean).join(" · ") || "No trades yet";
           h += `<details class="card folder" data-fk="${esc(f.k)}" ${isOpen?"open":""} style="padding:12px 14px">
-            <summary><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:18px">📁</span><b style="font-size:15px;overflow-wrap:anywhere">${esc(f.name)}</b>${kind}</div>
-              <div style="font-size:12px;color:var(--mut);margin-top:4px">${counts}</div></div>
+            <summary><div style="flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px"><span style="font-size:18px;flex:none;line-height:1.2">📁</span><div style="min-width:0">
+              <b style="font-size:15px;line-height:1.25;overflow-wrap:anywhere">${esc(f.name)}</b><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${kind}<span style="font-size:12px;color:var(--mut)">${counts}</span></div></div></div>
               <div style="text-align:right;flex:none"><b class="${f.prof>=0?"up":"dn"}">${sgnM(f.prof)}</b><span style="display:block;font-size:11px;color:var(--mut)">${pc>=0?"+":""}${pc.toFixed(2)}%</span></div></summary>
             <div style="font-size:12px;color:var(--mut);margin:6px 0 2px">Your trades from this bot: ${sgnM(f.prof)} (${pc>=0?"+":""}${pc.toFixed(2)}% of ${money(base)}), of which closed ${sgnM(f.closedP)}.${f.A.length? ` Not confirmed yet: ${sgnM(f.asmP)}, not counted.`:""}</div>
             ${f.Ao.length||f.Ad.length? `<div class="sec" style="color:var(--y)">To confirm (${f.Ao.length+f.Ad.length})</div>`+f.Ao.concat(f.Ad).map(row).join("") : ""}
