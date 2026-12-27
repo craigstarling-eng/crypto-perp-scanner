@@ -93,7 +93,8 @@ def record(log, tf, sym, contract, rank, side, df, checks, A, btc_ok, cnt):
     log[key] = {"tf": tf, "sym": sym, "contract": contract, "t": t0, "rank": rank, "side": 1 if side == "LONG" else -1,
                 "cnt": int(cnt), "tv": tv, "oi": flag(checks.get("OI")), "fu": flag(checks.get("Funding")),
                 "fg": flag(checks.get("F&G")), "A": int(bool(A)), "btc": flag(btc_ok),
-                "vr": round(vr, 2) if vr is not None else None, "done": {}, "out": {}}
+                "vr": round(vr, 2) if vr is not None else None, "done": {}, "out": {},
+                "stop": float(last["close"] - (1 if side == "LONG" else -1) * C.ATR_STOP_MULT * last["atr"])}
 
 
 def update(log, get_frame, supertrend):
@@ -139,7 +140,7 @@ def write(log):
     LOG.write_text(json.dumps(log, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     for tf in ("1D", "4H"):
         rs = sorted((r for r in log.values() if r["tf"] == tf), key=lambda r: r["t"])
-        cols = {k: [r.get(k) for r in rs] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "entry", "last")}
+        cols = {k: [r.get(k) for r in rs] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "entry", "last", "stop")}
         cols["fee"] = [r.get("fee", 0.0) for r in rs]
         cols["wait"] = [int(bool(r.get("wait"))) if len(r["done"]) < len(EXITS) else 0 for r in rs]
         for ex in EXITS:

@@ -13,7 +13,7 @@
 <title>Perp Scanner</title>
 <style>
 :root{--bg:#0b0f19;--panel:#111827;--panel2:#162033;--line:#1f2a3d;--txt:#e6edf7;--mut:#8b98ad;--dim:#5b6780;
---g:#22d399;--gs:rgba(34,211,153,.14);--r:#f87171;--rs:rgba(248,113,113,.14);--a:#60a5fa;--y:#fbbf24;--rad:16px}
+--g:#22d399;--gs:rgba(34,211,153,.14);--r:#f87171;--rs:rgba(248,113,113,.14);--a:#60a5fa;--y:#fbbf24;--o:#ff9f43;--p:#6d7cff;--rad:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
@@ -69,7 +69,7 @@ main{padding:0 14px}
 .brow .px{width:84px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
 .brow .px small{display:block;font-size:11px}
 .up{color:var(--g)}.dn{color:var(--r)}
-.meter{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.meter{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
 .meter i{height:8px;border-radius:3px;background:var(--line)}
 .meter.L i.f{background:var(--g)}.meter.S i.f{background:var(--r)}
 .meters{flex:1;display:flex;flex-direction:column;gap:4px}
@@ -83,6 +83,13 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;font-va
 th{font-size:11px;color:var(--mut);font-weight:600;text-align:right;padding:6px 4px;text-transform:uppercase;letter-spacing:.4px}
 td{text-align:right;padding:8px 4px;border-top:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
+.badge{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:6px;flex:none}
+.badge.paper{background:rgba(124,140,255,.18);color:#9aa6ff;border:1px solid rgba(124,140,255,.45)}
+.badge.live{background:rgba(255,159,67,.18);color:#ffb067;border:1px solid rgba(255,159,67,.55)}
+.badge.muted{background:var(--bg);color:var(--dim);border:1px solid var(--line)}
+.seg{display:flex;gap:6px;margin:0 0 12px}.seg button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-weight:700;font-size:12px;cursor:pointer}
+.seg button.on.paper{background:rgba(124,140,255,.18);color:#9aa6ff;border-color:rgba(124,140,255,.6)}.seg button.on.live{background:rgba(255,159,67,.18);color:#ffb067;border-color:rgba(255,159,67,.7)}
+.sec{font-size:12px;color:var(--mut);margin:12px 2px 6px;font-weight:700}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(13,18,30,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 nav button{background:none;border:0;color:var(--dim);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px}
 nav button svg{width:22px;height:22px}
@@ -115,6 +122,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
   <section id="v-hist" class="hist" hidden></section>
   <section id="v-stats" hidden></section>
   <section id="v-lab" hidden></section>
+  <section id="v-bots" hidden></section>
   <div class="foot">Signals only, not advice. You place every trade yourself.</div>
 </main>
 <nav id="nav">
@@ -123,6 +131,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Trades</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtest</button>
   <button data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
+  <button data-v="bots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></svg>Bots</button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
@@ -201,7 +210,7 @@ function card(p, i){
       ${EMBED?"":`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${tvLink(p.sym,p.tf)}" target="_blank" rel="noopener">Open ${p.sym} ${p.tf} chart in TradingView</a>`}
       <iframe class="chart" ${EMBED?"":'hidden'} loading="lazy" data-src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${p.sym}USDT.P&interval=${TV[p.tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&studies=%5B%5D&locale=en"></iframe>
       <div class="note">Plan: risk ${S.risk}% (${money(sz.risk)}). ${p.exit==="supertrend"?"Set the stop as a hard stop on MEXC. No fixed target: close when the Supertrend exit push arrives.":p.exit==="safer"?"Set the stop as a hard stop on MEXC. Move it to your entry once you're up what you risked, take half off at TP1, and close the rest when the Supertrend push arrives. You get a push for each step.":"Move the stop to entry once price is up what you risked, take half off at TP1, let the rest run to TP2."} Skip it if price has already run past TP1.</div>
-      <div class="row"><button class="btn" data-calc="${i}">Size it</button><button class="btn" data-copy="${i}">Copy plan</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
+      <div class="row"><button class="btn" data-calc="${i}">Size it</button><button class="btn" data-copy="${i}">Copy plan</button><button class="btn" data-take="${i}" style="border-color:var(--o);color:var(--o)">I took this trade</button>${EMBED?`<button class="btn" data-tv="${p.sym}|${p.tf}">Open chart</button>`:""}</div>
     </div></div>`;
 }
 
@@ -247,7 +256,7 @@ function renderBoard(){
 function tradeList(){ return D.paper? Object.entries(D.paper.trades).map(([k,t])=>({...t,_k:k})).sort((a,b)=>b.time_utc.localeCompare(a.time_utc)) : []; }
 D.live = {}; D.liveAt = null; D.liveSrc = "";
 async function liveFetch(){ // live prices for open paper trades, every 5 minutes
-  const open = tradeList().filter(t=>["open","waiting"].includes(t.status)); if(!open.length) return;
+  const open = tradeList().filter(t=>["open","waiting"].includes(t.status)).concat(REAL.filter(t=>!t.closed).map(t=>({symbol:t.sym}))); if(!open.length) return;
   try { const r = await fetch("https://contract.mexc.com/api/v1/contract/ticker"); const j = await r.json();
     for(const x of (j.data||[])) { const sym = x.symbol.replace("_USDT",""); if(open.some(t=>t.symbol===sym)) D.live[sym] = +x.lastPrice; }
     if(!(j.data||[]).length) throw new Error("empty"); D.liveSrc = "MEXC"; }
@@ -296,6 +305,10 @@ function riskBar(){ const vals=[0.5,1,2,3,5,10];
     ${S.risk>2?`<div class="note" style="color:var(--y);margin-top:8px">Heads up: at ${S.risk}% a run of 10 losses, which the backtest has had more than once, takes ${loss10.toFixed(0)}% off your account.</div>`:""}</div>`; }
 
 function renderHist(){
+  if(UI.acc==="live"){ Promise.all([liveLoad("1D"),liveLoad("4H")]).then(()=>{ if(UI.acc==="live") $("#v-hist").innerHTML = accSwitch() + realView(); }); $("#v-hist").innerHTML = accSwitch() + realView(); return; }
+  renderPaperHist(); $("#v-hist").insertAdjacentHTML("afterbegin", accSwitch());
+}
+function renderPaperHist(){
   const all = tradeList();
   if(!all.length){ const r = (D.setups&&D.setups.recent)||[];
     $("#v-hist").innerHTML = r.length? `<div class="card" style="padding:4px 2px">`+r.map(x=>`<div class="h"><span class="pill ${x.side==="LONG"?"L":"S"}">${x.side}</span><b>${x.symbol}</b><span class="pill tf">${x.tf}</span><div class="when">${fmt(+x.entry)}<br>${syd(x.time_utc.replace(" ","T"))}</div></div>`).join("")+`</div>`
@@ -470,7 +483,7 @@ function renderStats(){
   $("#v-stats").innerHTML = h;
 }
 
-function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); }
+function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); if(!$("#v-bots").hidden) renderBots(); }
 
 // ---------- Lab: test your own settings on past signals ----------
 const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2},
@@ -490,45 +503,6 @@ async function labLoad(name){
   if(LABD[name]) return LABD[name];
   try { LABD[name] = await getJSON(`data/${name}.json`); } catch(e){ LABD[name] = null; }
   return LABD[name];
-}
-function labRows(){
-  if(LAB.style!=="rule"){ const st = LABD.lab_styles && LABD.lab_styles.styles[LAB.style]; if(!st) return null;
-    const out = []; for(let i=0;i<st.t.length;i++){ if(LAB.dir!=="both" && (LAB.dir==="long")!==(st.side[i]>0)) continue;
-      if(st.rank[i] && st.rank[i] > LAB.coins) continue;
-      out.push({t:st.t[i], x:st.t[i]+st.x[i], R:st.R[i]}); }
-    return {rows:out, cut:LABD.lab_styles.cut}; }
-  const d = LABD["lab_"+LAB.tf.toLowerCase()]; if(!d) return null;
-  const c = d.cols, out = [], pc = v => ((v&1)+((v>>1)&1)+((v>>2)&1)+((v>>3)&1));
-  for(let i=0;i<c.t.length;i++){
-    if(c.cnt[i] < LAB.need) continue;
-    if(LAB.dir!=="both" && (LAB.dir==="long")!==(c.side[i]>0)) continue;
-    if(c.rank[i] > LAB.coins) continue;
-    if(pc(c.tv[i]) < LAB.tech) continue;
-    if(LAB.oi && c.oi[i]===0) continue; if(LAB.fu && c.fu[i]===0) continue; if(LAB.fg && c.fg[i]===0) continue;
-    if(LAB.A && !c.A[i]) continue; if(LAB.btc && c.btc[i]===0) continue;
-    if(LAB.vol && !(c.vr[i] >= LAB.vol)) continue;
-    // score like the scanner's: signals x10, A-setup +10, with BTC +5, all three extra filters known and passing +15, +5 per trend filter
-    const sc = 10*c.cnt[i] + 10*c.A[i] + 5*(c.btc[i]===1) + 15*(c.oi[i]===1 && c.fu[i]===1 && c.fg[i]===1) + 5*pc(c.tv[i]);
-    if(sc < (LAB.minScore||0)) continue;
-    out.push({t:c.t[i], x:c.t[i]+c["x_"+LAB.exit][i], R:c["R_"+LAB.exit][i] - c.fee[i]*LAB.fee/0.1, sc, rank:c.rank[i]});
-  }
-  if(LAB.perDay){ const by = {}; out.forEach(r=>{ const k = Math.floor(r.t/86400); (by[k] = by[k]||[]).push(r); });
-    const keep = new Set(); Object.values(by).forEach(rs=>rs.sort((a,b)=>b.sc-a.sc||a.rank-b.rank).slice(0,LAB.perDay).forEach(r=>keep.add(r)));
-    return {rows: out.filter(r=>keep.has(r)), cut:d.meta.cut}; }
-  return {rows:out, cut:d.meta.cut};
-}
-function labRun(rows, from, to){
-  const tr = rows.filter(r=>r.t>=from && r.t<to), ev = [];
-  tr.forEach((r,k)=>{ ev.push([r.t,1,k]); ev.push([r.x,0,k]); });
-  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-  let bal = S.acct, peak = S.acct, dd = 0, open = new Set(), taken = [], curve = [[tr.length? tr[0].t : from, S.acct]]; const stake = {};
-  for(const [ts,kind,k] of ev){
-    if(kind===1){ if(open.size >= LAB.maxOpen) continue; stake[k] = bal*LAB.risk/100; open.add(k); taken.push(k); continue; }
-    if(!open.has(k)) continue; open.delete(k); bal += stake[k]*tr[k].R; peak = Math.max(peak,bal); dd = Math.min(dd, bal/peak-1); curve.push([ts,bal]);
-  }
-  const n = taken.length, wins = taken.filter(k=>tr[k].R>0.05).length, avg = n? taken.reduce((a,k)=>a+tr[k].R,0)/n : 0;
-  const months = n? Math.max(1,(Math.min(to, Date.now()/1000) - (tr[taken[0]]||{t:from}).t)/86400/30.44) : 1;
-  return {n, wins, avg, bal, dd, curve, perMonth:(bal-S.acct)/months, months};
 }
 function labChart(a, b, cut){
   const pts = a.curve.concat(b.curve.map(([t,v])=>[t, v * (a.bal/S.acct)]));
@@ -587,12 +561,250 @@ async function renderLab(){
   h += `<div class="card stat"><h3>Result</h3>${labChart(a,b,R.cut)}
     <div style="display:flex;gap:14px">${col("Earlier years", a)}${col("Last year (kept aside)", b)}</div>
     <div style="font-size:11px;color:var(--dim);margin-top:8px">Each column starts fresh from ${money(S.acct)} at ${LAB.risk}% a trade, profits reinvested. Last year was kept aside when the rules were picked, so it's the fairer test. Past results don't promise future ones.${(()=>{const m=(LAB.style==="rule"?(LABD["lab_"+LAB.tf.toLowerCase()]||{}).meta:LABD.lab_styles)||{};return m.made?` Signals up to ${m.made.slice(0,10)}.`:"";})()}</div>${peek}</div>`;
+  h += labSaveCard();
   const bar = (lab, r) => `<span style="white-space:nowrap"><span style="color:var(--mut)">${lab}</span> <b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:16px">${r.n? sgn(r.bal-S.acct) : "–"}</b></span>`;
   h += `<div style="height:64px"></div><div style="position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5;background:rgba(13,18,30,.96);border-top:1px solid var(--line);padding:9px 16px;display:flex;justify-content:space-between;gap:10px;font-size:13px">
     ${bar("Earlier years", a)}${bar("Last year", b)}<span style="color:var(--dim);white-space:nowrap">${LAB.risk}% · ${a.n+b.n} trades</span></div>`;
   el.innerHTML = h;
 }
 function P2(r){ const v=r*LAB.risk; return (v>=0?"+":"-")+Math.abs(v).toFixed(2)+"%"; }
+
+// ---------- Strategies, paper bots and live (real) trades. Saved on this phone only. ----------
+const STRATS = JSON.parse(localStorage.getItem("ps_strats")||"[]");
+const REAL = JSON.parse(localStorage.getItem("ps_real")||"[]");
+UI.acc = localStorage.getItem("ps_acc") || "paper";
+function saveStrats(){ localStorage.setItem("ps_strats", JSON.stringify(STRATS)); }
+function saveReal(){ localStorage.setItem("ps_real", JSON.stringify(REAL)); }
+const BADGE = {paper:'<span class="badge paper">PAPER</span>', live:'<span class="badge live">LIVE</span>'};
+const EXN = {safer:"Safer", st:"Supertrend", targets:"Targets", trail:"Trail"};
+const STYN = {break20:"Breakout 20-day",break55:"Breakout 55-day",retest20:"Breakout retest",pull50:"Breakout pullback",scalp1h:"Short-term 1H"};
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sgnM = x => (x>=0?"+":"-")+money(Math.abs(x));
+function sensibleName(c){
+  if(c.style!=="rule") return `${STYN[c.style]||c.style} ${c.risk}%`;
+  const p = [c.tf==="1D"?"Daily":"4 Hour", EXN[c.exit]||c.exit];
+  if(c.need>3) p.push(c.need+" of 5"); if(c.tech) p.push("Trend "+c.tech+"+"); if(c.perDay) p.push("Best "+c.perDay);
+  if(c.minScore) p.push("Score "+c.minScore+"+"); if(c.dir!=="both") p.push(c.dir==="long"?"Longs":"Shorts");
+  if(c.coins<100) p.push("Top "+c.coins); p.push(c.risk+"%"); return p.join(" ");
+}
+function sillyName(){ const r = a => a[Math.floor(Math.random()*a.length)];
+  return [r(["Cranky","Sneaky","Lucky","Grumpy","Turbo","Sleepy","Feral","Cheeky","Wobbly","Rusty","Spicy","Shonky"]),
+    r(["Wombat","Drop Bear","Galah","Quokka","Bin Chicken","Possum","Dingo","Kookaburra","Platypus","Emu","Cockatoo","Echidna"]),
+    r(["Pump","Moonshot","Sniper","Hodler","Express","Special","Rocket","Tradie","Punter"])].join(" "); }
+function styleRows(cfg){
+  const st = LABD.lab_styles && LABD.lab_styles.styles[cfg.style]; if(!st) return null; const out = [];
+  for(let i=0;i<st.t.length;i++){ if(cfg.dir!=="both" && (cfg.dir==="long")!==(st.side[i]>0)) continue;
+    if(st.rank[i] && st.rank[i] > cfg.coins) continue; out.push({t:st.t[i], x:st.t[i]+st.x[i], R:st.R[i]}); }
+  return {rows:out, cut:LABD.lab_styles.cut};
+}
+function rowsFor(cfg, d, live){
+  const c = d.cols, out = [], pc = v => ((v&1)+((v>>1)&1)+((v>>2)&1)+((v>>3)&1));
+  for(let i=0;i<c.t.length;i++){
+    if(c.cnt[i] < cfg.need) continue;
+    if(cfg.dir!=="both" && (cfg.dir==="long")!==(c.side[i]>0)) continue;
+    if(c.rank[i] > cfg.coins) continue;
+    if(pc(c.tv[i]) < cfg.tech) continue;
+    if(cfg.oi && c.oi[i]===0) continue; if(cfg.fu && c.fu[i]===0) continue; if(cfg.fg && c.fg[i]===0) continue;
+    if(cfg.A && !c.A[i]) continue; if(cfg.btc && c.btc[i]===0) continue;
+    if(cfg.vol && !(c.vr[i] >= cfg.vol)) continue;
+    // score like the scanner's: signals x10, A-setup +10, with BTC +5, all three extra filters known and passing +15, +5 per trend filter
+    const sc = 10*c.cnt[i] + 10*c.A[i] + 5*(c.btc[i]===1) + 15*(c.oi[i]===1 && c.fu[i]===1 && c.fg[i]===1) + 5*pc(c.tv[i]);
+    if(sc < (cfg.minScore||0)) continue;
+    const fee = (c.fee[i]||0)*cfg.fee/0.1, Rf = c["R_"+cfg.exit][i];
+    if(live){ const open = Rf==null;
+      out.push({t:c.t[i], x: open? Infinity : c.t[i]+c["x_"+cfg.exit][i], R: open? (c["N_"+cfg.exit][i]||0)-fee : Rf-fee, sc, rank:c.rank[i], open,
+        sym:c.sym[i], side:c.side[i], wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf}); }
+    else out.push({t:c.t[i], x:c.t[i]+c["x_"+cfg.exit][i], R:Rf-fee, sc, rank:c.rank[i]});
+  }
+  if(cfg.perDay){ const by = {}; out.forEach(r=>{ const k = Math.floor(r.t/86400); (by[k] = by[k]||[]).push(r); });
+    const keep = new Set(); Object.values(by).forEach(rs=>rs.sort((a,b)=>b.sc-a.sc||a.rank-b.rank).slice(0,cfg.perDay).forEach(r=>keep.add(r)));
+    return out.filter(r=>keep.has(r)); }
+  return out;
+}
+function labRows(){
+  if(LAB.style!=="rule") return styleRows(LAB);
+  const d = LABD["lab_"+LAB.tf.toLowerCase()]; if(!d) return null;
+  return {rows:rowsFor(LAB, d), cut:d.meta.cut};
+}
+function labRun(rows, from, to){ return labRunFor(rows, from, to, LAB); }
+function labRunFor(rows, from, to, cfg){
+  const tr = rows.filter(r=>r.t>=from && r.t<to), ev = [];
+  tr.forEach((r,k)=>{ ev.push([r.t,1,k]); if(!r.open) ev.push([r.x,0,k]); });
+  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  let bal = S.acct, peak = S.acct, dd = 0, open = new Set(), taken = [], curve = [[tr.length? tr[0].t : from, S.acct]]; const stake = {};
+  for(const [ts,kind,k] of ev){
+    if(kind===1){ if(open.size >= cfg.maxOpen) continue; stake[k] = bal*cfg.risk/100; open.add(k); taken.push(k); continue; }
+    if(!open.has(k)) continue; open.delete(k); bal += stake[k]*tr[k].R; peak = Math.max(peak,bal); dd = Math.min(dd, bal/peak-1); curve.push([ts,bal]);
+  }
+  const closed = taken.filter(k=>!tr[k].open), n = closed.length, wins = closed.filter(k=>tr[k].R>0.05).length, avg = n? closed.reduce((a,k)=>a+tr[k].R,0)/n : 0;
+  const months = n? Math.max(1,(Math.min(to, Date.now()/1000) - (tr[taken[0]]||{t:from}).t)/86400/30.44) : 1;
+  const openT = taken.filter(k=>tr[k].open).map(k=>Object.assign({stake:stake[k]}, tr[k]));
+  const openPnl = openT.reduce((a,t)=>a+t.stake*t.R,0);
+  return {n, wins, avg, bal, dd, curve, perMonth:(bal-S.acct)/months, months, openT, openPnl, closedT: closed.map(k=>Object.assign({stake:stake[k]}, tr[k]))};
+}
+async function liveLoad(tf){
+  const k = "live_"+tf.toLowerCase();
+  if(!LABD[k] || !LABD[k+"_at"] || Date.now()-LABD[k+"_at"] > 4*60*1000){
+    try { LABD[k] = await getJSON(`data/${k}.json`); } catch(e){ LABD[k] = LABD[k]||null; } LABD[k+"_at"] = Date.now(); }
+  return LABD[k];
+}
+function botRun(s, cfg){
+  cfg = cfg || s.cfg; const d = LABD["live_"+cfg.tf.toLowerCase()]; if(!d || !s.dep) return null;
+  return labRunFor(rowsFor(cfg, d, true), s.dep, s.paused || 9e9, cfg);
+}
+function stratReport(s){
+  const run = cfg => { let rows, cut;
+    if(cfg.style==="rule"){ const d = LABD["lab_"+cfg.tf.toLowerCase()]; if(!d) return null; rows = rowsFor(cfg, d); cut = d.meta.cut; }
+    else { const R = styleRows(cfg); if(!R) return null; rows = R.rows; cut = R.cut; }
+    return {a:labRunFor(rows,0,cut,cfg), b:labRunFor(rows,cut,9e9,cfg), first:rows.length?rows[0].t:cut, cut}; };
+  const own = run(s.cfg), one = run(Object.assign({}, s.cfg, {risk:1})); if(!own || !one) return null;
+  const yrs = Math.max(0.5, (one.cut-one.first)/31557600);
+  const lastPct = (one.b.bal/S.acct-1)*100, earlyYr = (Math.pow(Math.max(one.a.bal,1)/S.acct, 1/yrs)-1)*100, dd = -Math.min(one.a.dd, one.b.dd)*100;
+  const live1 = s.cfg.style==="rule"? botRun(s, Object.assign({}, s.cfg, {risk:1})) : null;
+  const pts = {last: clamp01(lastPct/40)*40, early: clamp01(earlyYr/25)*20, drop: clamp01((25-dd)/20)*20, count: clamp01(one.b.n/60)*10,
+    live: (!live1 || live1.n<10)? 5 : 5+5*Math.max(-1, Math.min(1, live1.avg/0.4))};
+  const score = Math.round(Object.values(pts).reduce((x,y)=>x+y,0));
+  const verdict = score>=75? "Strong on both the earlier years and last year. Worth paper trading, then small real money if the paper bot agrees."
+    : score>=55? "Decent. Made money, but with weak spots. Paper trade it for a few weeks before trusting it."
+    : score>=35? "Weak. The profit is small or patchy and could be luck. I'd skip it or keep it as a paper bot only."
+    : "Loses money or is too risky. Skip it.";
+  return {own, score, pts, lastPct, earlyYr, dd, verdict};
+}
+function realPnl(t, px){ const s = t.side==="LONG"?1:-1; return s*(px/t.entry-1)*t.size - 0.001*t.size; }
+function realView(){
+  const open = REAL.filter(t=>!t.closed), done = REAL.filter(t=>t.closed).sort((a,b)=>b.closed-a.closed);
+  const closedPnl = done.reduce((a,t)=>a+realPnl(t,t.exitPx),0), openPnl = open.reduce((a,t)=>a+realPnl(t, D.live[t.sym] ?? t.entry),0);
+  const wins = done.filter(t=>realPnl(t,t.exitPx)>0).length;
+  const liveD = {}; ["1D","4H"].forEach(tf=>{ const d = LABD["live_"+tf.toLowerCase()]; if(d) liveD[tf] = d; });
+  const exitSaid = t => { const d = liveD[t.tf]; if(!d || !t.t) return null; const c = d.cols;
+    for(let i=0;i<c.t.length;i++) if(c.t[i]===t.t && c.sym[i]===t.sym && (c.side[i]>0)===(t.side==="LONG")) return c["R_"+(t.exit==="supertrend"?"st":t.exit||"safer")]?.[i]!=null;
+    return null; };
+  const row = t => { const px = t.closed? t.exitPx : (D.live[t.sym] ?? t.entry), pnl = realPnl(t, px), s = t.side==="LONG"?1:-1;
+    const pastStop = !t.closed && t.stop && s*(px - t.stop) <= 0, ex = !t.closed && exitSaid(t);
+    return `<div class="card" style="border-left:3px solid var(--o)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.live}<span class="pill ${s>0?"L":"S"}">${t.side}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+      <b class="${pnl>=0?"up":"dn"}" style="margin-left:auto">${sgnM(pnl)} (${(pnl/S.acct*100>=0?"+":"")}${(pnl/S.acct*100).toFixed(2)}%)</b></div>
+      <div style="font-size:12px;color:var(--mut);margin-top:6px">Entry ${fmt(t.entry)} · ${t.closed?"Exit "+fmt(t.exitPx):"Now "+fmt(px)} · Size ${money(t.size)}${t.lev?" at "+t.lev+"x":""}${t.stop?" · Stop "+fmt(t.stop):""}${t.tp1?" · TP1 "+fmt(t.tp1):""}</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc(t.srcName||"Scanner")} · opened ${new Date(t.opened).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${t.closed?" · closed "+new Date(t.closed).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):""}</div>
+      ${pastStop?`<div class="note" style="color:var(--r);margin-top:6px">Price is past your stop. If MEXC closed it, tap Closed and enter the exit price.</div>`:""}
+      ${ex?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule for this signal says close it now.</div>`:""}
+      ${t.closed?"":`<div class="row"><button class="btn" data-st="rclose|${t.id}">Closed</button><button class="btn" data-st="redit|${t.id}">Edit</button><button class="btn" data-st="rdel|${t.id}">Delete</button></div>`}</div>`; };
+  return `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b></div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(S.acct+closedPnl)}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${sgnM(closedPnl)} (${(closedPnl/S.acct*100).toFixed(1)}%)</span></div>
+      <div style="font-size:12px;color:var(--mut)">Starting from your ${money(S.acct)} account setting. ${done.length} closed · ${done.length?Math.round(100*wins/done.length):0}% won · ${open.length} open${open.length?` (${sgnM(openPnl)} right now)`:""}</div>
+      <div style="font-size:11px;color:var(--dim);margin-top:6px">Only trades you placed on MEXC yourself and logged with "I took this trade". Profit is after about 0.1% fees. Kept on this phone only, separate from paper trades.</div></div>`
+    + (open.length? `<div class="sec">Open</div>`+open.map(row).join("") : "")
+    + (done.length? `<div class="sec">Closed</div>`+done.slice(0,40).map(row).join("") : "")
+    + (!REAL.length? `<div class="empty"><b>No real trades yet</b>When you place a trade on MEXC yourself, tap "I took this trade" on the setup or paper bot trade, and it shows here.</div>` : "");
+}
+function accSwitch(){
+  return `<div class="seg"><button class="${UI.acc==="paper"?"on paper":""}" data-st="acc|paper">PAPER trades</button><button class="${UI.acc==="live"?"on live":""}" data-st="acc|live">LIVE (your real trades)</button></div>`;
+}
+function openTake(o){
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b style="font-size:18px">I took this trade</b></div>
+    <div class="note" style="margin-top:6px">${o.side} ${esc(o.sym)} ${o.tf}. Fill in what you actually got on MEXC. It's logged as a real trade, separate from paper.</div>
+    <label>Entry price you got</label><input id="tkE" type="number" inputmode="decimal" step="any" value="${o.entry}">
+    <label>Position size (USDT, not margin)</label><input id="tkS" type="number" inputmode="decimal" step="any" value="${Math.round(o.size||S.acct*S.risk/100/0.03)}">
+    <label>Leverage</label><input id="tkL" type="number" inputmode="decimal" step="any" value="${o.lev||""}">
+    <label>Stop</label><input id="tkStop" type="number" inputmode="decimal" step="any" value="${o.stop??""}">
+    <div class="row"><button class="btn" id="tkSave" style="background:var(--o);color:#1a0d00;border:0">Log LIVE trade</button></div>`;
+  $("#sheet").classList.add("show");
+  $("#tkSave").onclick = () => { const e = +$("#tkE").value, sz = +$("#tkS").value; if(!(e>0 && sz>0)){ toast("Entry and size needed"); return; }
+    const st = +$("#tkStop").value||null, s = o.side==="LONG"?1:-1;
+    REAL.push({id:Date.now().toString(36), sym:o.sym, tf:o.tf, side:o.side, entry:e, size:sz, lev:+$("#tkL").value||null, stop:st,
+      tp1: st? e + s*2*Math.abs(e-st) : null, exit:o.exit||"safer", t:o.t||null, src:o.src||"scanner", srcName:o.srcName||"Scanner", opened:Date.now(), closed:null, exitPx:null});
+    saveReal(); $("#sheet").classList.remove("show"); UI.acc = "live"; localStorage.setItem("ps_acc","live"); toast("Logged as a LIVE trade"); liveFetch(); render(); };
+}
+function openClose(t, edit){
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b style="font-size:18px">${edit?"Edit":"Close"} ${esc(t.sym)} ${t.side.toLowerCase()}</b></div>
+    ${edit? `<label>Entry price</label><input id="ceE" type="number" inputmode="decimal" step="any" value="${t.entry}">
+      <label>Position size (USDT)</label><input id="ceS" type="number" inputmode="decimal" step="any" value="${t.size}">
+      <label>Stop</label><input id="ceStop" type="number" inputmode="decimal" step="any" value="${t.stop??""}">`
+    : `<label>Exit price you got</label><input id="ceX" type="number" inputmode="decimal" step="any" value="${D.live[t.sym] ?? t.entry}">`}
+    <div class="row"><button class="btn" id="ceSave" style="background:var(--o);color:#1a0d00;border:0">Save</button></div>`;
+  $("#sheet").classList.add("show");
+  $("#ceSave").onclick = () => {
+    if(edit){ t.entry = +$("#ceE").value||t.entry; t.size = +$("#ceS").value||t.size; t.stop = +$("#ceStop").value||null; }
+    else { const x = +$("#ceX").value; if(!(x>0)){ toast("Exit price needed"); return; } t.exitPx = x; t.closed = Date.now(); }
+    saveReal(); $("#sheet").classList.remove("show"); toast(edit?"Saved":"Trade closed"); render(); };
+}
+function miniCurve(curve){
+  if(!curve || curve.length<2) return "";
+  const xs = curve.map(p=>p[0]), ys = curve.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs)||x0+1, y0=Math.min(...ys), y1=Math.max(...ys);
+  const X = x => 4+(x-x0)/Math.max(1,x1-x0)*292, Y = y => 46-(y-y0)/Math.max(1e-9,y1-y0)*40;
+  return `<svg viewBox="0 0 300 50" style="width:100%;height:50px;margin-top:6px"><path d="${curve.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${ys[ys.length-1]>=ys[0]?"var(--g)":"var(--r)"}" stroke-width="2"/></svg>`;
+}
+async function renderBots(){
+  const el = $("#v-bots");
+  const need = new Set(); STRATS.forEach(s=>{ if(s.cfg.style==="rule") need.add("lab_"+s.cfg.tf.toLowerCase()); else need.add("lab_styles"); });
+  await Promise.all([...need].map(labLoad).concat([liveLoad("1D"), liveLoad("4H")]));
+  let h = `<div class="card stat"><div style="display:flex;align-items:center;gap:8px">${BADGE.paper}<h3 style="margin:0">Strategies and paper bots</h3></div>
+    <div style="font-size:12px;color:var(--mut);margin-top:6px">Save a setup in the Lab, then deploy it as a paper bot. A bot follows the hourly scan from the moment you deploy it and never uses signals from before, so its results are a fair test. Paper only, nothing is traded. Saved on this phone.</div></div>`;
+  if(!STRATS.length) h += `<div class="empty"><b>No strategies yet</b>Set one up in the Lab tab and tap Save as strategy.</div>`;
+  for(const s of STRATS){
+    const rep = stratReport(s), run = s.dep && s.cfg.style==="rule"? botRun(s) : null, status = !s.dep? "Saved" : s.paused? "Paused" : "Running";
+    const realS = REAL.filter(t=>t.src===s.id), realPnlS = realS.filter(t=>t.closed).reduce((a,t)=>a+realPnl(t,t.exitPx),0);
+    const sc = rep? rep.score : null, scCls = sc==null? "" : sc>=75? "up" : sc>=55? "" : "dn";
+    h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(s.name)}</b>
+        <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>
+        ${sc!=null?`<b class="${scCls}" style="margin-left:auto;font-size:18px">${sc}/100</b>`:""}</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(sensibleName(s.cfg))}</div>`;
+    if(rep){ const o = rep.own;
+      h += `<div style="font-size:13px;margin-top:8px">${rep.verdict}</div>
+        <div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest from ${money(S.acct)} at ${s.cfg.risk}% a trade: earlier years <b class="${o.a.bal>=S.acct?"up":"dn"}">${sgnM(o.a.bal-S.acct)}</b> (${o.a.n} trades), last year <b class="${o.b.bal>=S.acct?"up":"dn"}">${sgnM(o.b.bal-S.acct)}</b> (${o.b.n} trades, ${o.b.n?Math.round(100*o.b.wins/o.b.n):0}% won). Worst drop ${Math.max(-o.a.dd,-o.b.dd)*100>0?(Math.max(-o.a.dd,-o.b.dd)*100).toFixed(0):0}%.</div>
+        <details style="font-size:12px;color:var(--mut);margin-top:6px"><summary>How the score works</summary>
+          Worked out at 1% a trade so different risk levels compare fairly.<br>
+          Last year's profit: ${rep.pts.last.toFixed(0)} of 40 (full marks at +40% or more, last year ${rep.lastPct>=0?"+":""}${rep.lastPct.toFixed(0)}%)<br>
+          Earlier years agree: ${rep.pts.early.toFixed(0)} of 20 (full at +25% a year, it made ${rep.earlyYr.toFixed(0)}% a year)<br>
+          Worst drop: ${rep.pts.drop.toFixed(0)} of 20 (full at 5% or less, 0 at 25%, it was ${rep.dd.toFixed(0)}%)<br>
+          Enough trades: ${rep.pts.count.toFixed(0)} of 10 (full at 60 trades last year)<br>
+          Paper bot so far: ${rep.pts.live.toFixed(0)} of 10 (5 until it has 10 closed trades)<br>
+          If you tweaked settings until last year looked good, treat the score as too high.</details>`; }
+    else h += `<div class="note" style="margin-top:8px">Loading the backtest…</div>`;
+    if(run){ const prof = run.bal - S.acct;
+      h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:8px">${BADGE.paper}<span style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${s.paused?", paused "+new Date(s.paused*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}):""}</span></div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><b class="${prof>=0?"up":"dn"}" style="font-size:20px">${sgnM(prof)}</b><span style="font-size:12px;color:var(--mut)">${(prof/S.acct*100).toFixed(2)}% of account · ${run.n} closed · ${run.n?Math.round(100*run.wins/run.n):0}% won</span></div>
+        <div style="font-size:12px;color:var(--mut)">${run.openT.length} open${run.openT.length?`, ${sgnM(run.openPnl)} right now`:""}</div>
+        ${miniCurve(run.curve)}
+        ${run.openT.map((t,k)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px"><span class="pill ${t.side>0?"L":"S"}">${t.side>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+          <span class="${t.R>=0?"up":"dn"}">${t.wait?"waiting for entry":sgnM(t.stake*t.R)}</span><button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px" data-st="btake|${s.id}|${k}">I took it</button></div>`).join("")}
+        ${!run.n && !run.openT.length? `<div style="font-size:12px;color:var(--dim);margin-top:6px">No trades yet. ${s.cfg.tf==="1D"?"Daily signals come once a day after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`:""}</div>`; }
+    if(realS.length) h += `<div style="font-size:12px;margin-top:8px">${BADGE.live} Your real trades from this strategy: ${realS.length}, closed profit <b class="${realPnlS>=0?"up":"dn"}">${sgnM(realPnlS)}</b></div>`;
+    const canBot = s.cfg.style==="rule";
+    h += `<div class="row" style="flex-wrap:wrap">${!canBot? "" : !s.dep? `<button class="btn" style="background:var(--p);color:#fff;border:0" data-st="deploy|${s.id}">Deploy paper bot</button>`
+        : s.paused? `<button class="btn" data-st="resume|${s.id}">Resume</button>` : `<button class="btn" data-st="pause|${s.id}">Pause</button>`}
+      <button class="btn" data-st="load|${s.id}">Open in Lab</button><button class="btn" data-st="del|${s.id}">Delete</button></div>
+      ${canBot?"":`<div class="note" style="margin-top:6px">Paper bots run on the scanner rule only. Breakout and short-term styles can be backtested but not run live yet.</div>`}</div>`;
+  }
+  el.innerHTML = h;
+}
+function labSaveCard(){
+  return `<div class="card stat"><h3>Save as strategy</h3><div style="font-size:12px;color:var(--mut)">Keep these settings, get a report and score, and deploy them as a paper bot in the Bots tab.</div>
+    <input id="stName" placeholder="${esc(sensibleName(LAB))}" maxlength="40" style="margin-top:8px">
+    <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
+}
+function stratAction(act, id, k){
+  const s = STRATS.find(x=>x.id===id);
+  if(act==="acc"){ UI.acc = id; localStorage.setItem("ps_acc", id); renderHist(); return; }
+  if(act==="sens"){ $("#stName").value = sensibleName(LAB); return; }
+  if(act==="silly"){ $("#stName").value = sillyName(); return; }
+  if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
+    STRATS.unshift({id:Date.now().toString(36), name, cfg, made:Math.floor(Date.now()/1000), dep:null, paused:null}); saveStrats(); toast(`Saved "${name}". See the Bots tab.`); return; }
+  if(act==="rclose" || act==="redit"){ const t = REAL.find(x=>x.id===id); if(t) openClose(t, act==="redit"); return; }
+  if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from the log?")){ REAL.splice(i,1); saveReal(); render(); } return; }
+  if(!s) return;
+  if(act==="deploy"){ s.dep = Math.floor(Date.now()/1000); s.paused = null; toast("Paper bot running from now"); }
+  if(act==="pause"){ s.paused = Math.floor(Date.now()/1000); toast("Paused. Open trades still play out."); }
+  if(act==="resume"){ if(confirm("Resume? Signals while it was paused stay skipped.")){ s.paused = null; } }
+  if(act==="del"){ if(!confirm(`Delete "${s.name}"? Its paper results go too.`)) return; STRATS.splice(STRATS.indexOf(s),1); }
+  if(act==="load"){ const {tf, ...rest} = s.cfg; LAB.tf = tf; Object.assign(LAB, rest); LAB.tries = 0; labSave();
+    document.querySelector("nav button[data-v='lab']").click(); return; }
+  if(act==="btake"){ const run = botRun(s), t = run && run.openT[+k]; if(!t) return; const e = t.entry || t.last;
+    openTake({sym:t.sym, tf:t.tf, side:t.side>0?"LONG":"SHORT", entry:e, stop:t.stop, exit:s.cfg.exit, t:t.t, src:s.id, srcName:s.name,
+      size: t.stop? S.acct*S.risk/100/(Math.abs(e-t.stop)/e) : null}); return; }
+  saveStrats(); renderBots();
+}
 
 function openChart(sym, tf){
   if(!EMBED){ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">${sym} ${tf}</b><div class="row"><a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">Open chart in TradingView</a></div>`; $("#sheet").classList.add("show"); return; }
@@ -628,6 +840,9 @@ function openSettings(){
 }
 
 document.addEventListener("click", e => {
+  const sb = e.target.closest("[data-st]"); if(sb){ const [a,b,c] = sb.dataset.st.split("|"); stratAction(a,b,c); return; }
+  const tk2 = e.target.closest("[data-take]"); if(tk2){ const p = filtered()[+tk2.dataset.take], step = p.tf==="1D"?86400:p.tf==="4H"?14400:3600, sz = size(p);
+    openTake({sym:p.sym, tf:p.tf, side:p.side, entry:p.entry, stop:p.stop, exit:p.exit, size:sz.notional, lev:p.leverage, t:Math.floor(Date.parse(p.time)/1000/step)*step}); return; }
   const lb = e.target.closest("[data-lab]"); if(lb){ labSet(lb.dataset.lab, lb.dataset.v); return; }
   const rk = e.target.closest("[data-risk]"); if(rk){ S.risk = +rk.dataset.risk; localStorage.setItem("ps_settings", JSON.stringify(S)); render(); return; }
   const fv = e.target.closest("[data-fav]"); if(fv){ toggleFav(fv.dataset.fav); render(); fv.classList.toggle("on"); fv.textContent = FAV.has(fv.dataset.fav)?"★":"☆"; return; }
@@ -636,7 +851,7 @@ document.addEventListener("click", e => {
   const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
   const t = e.target.closest("[data-k]"); if(t){ UI[t.dataset.k]=t.dataset.v; if(t.dataset.k==="tf") localStorage.setItem("ps_tf",t.dataset.v); render(); return; }
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
-    ["setups","board","hist","stats","lab"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); if(n.dataset.v==="lab") renderLab(); scrollTo(0,0); return; }
+    ["setups","board","hist","stats","lab","bots"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); if(n.dataset.v==="lab") renderLab(); if(n.dataset.v==="bots") renderBots(); if(n.dataset.v==="hist") renderHist(); scrollTo(0,0); return; }
   const cp = e.target.closest("[data-copy]"); if(cp){ const p = filtered()[+cp.dataset.copy], sz = size(p);
     const txt = `${p.side} ${p.sym} ${p.tf} (${p.count}/5: ${p.fired.join(", ")})\nEntry ${fmt(p.entry)}\nStop ${fmt(p.stop)}${p.exit==="safer"?`\nTP1 (take half) ${fmt(p.tp1)}\nStop to entry once up what you risked\nRest: close when Supertrend flips`:p.exit==="supertrend"?"\nExit: close when Supertrend flips":`\nTP1 ${fmt(p.tp1)}\nTP2 ${fmt(p.tp2)}`}\nLeverage up to ${p.leverage}x, liq ~${fmt(p.liq)}\nSize ${money(sz.notional)} (${money(sz.margin)} margin) at ${S.risk}% risk`;
     navigator.clipboard.writeText(txt).then(()=>toast("Plan copied")); return; }

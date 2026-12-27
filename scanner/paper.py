@@ -214,10 +214,10 @@ def _push_steps(items):
     topic = os.getenv("NTFY_TOPIC")
     for t, kind in items:
         if kind == "be":
-            title, body = (f"{t['tf']} STOP TO ENTRY: {t['symbol']} {t['side'].lower()}",
+            title, body = (f"{t['tf']} PAPER STOP TO ENTRY: {t['symbol']} {t['side'].lower()}",
                            f"{t['symbol']} {t['tf']} {t['side'].lower()} is up what you risked. Move the stop to your entry ({t.get('entry')}).")
         else:
-            title, body = (f"{t['tf']} TAKE HALF: {t['symbol']} {t['side'].lower()}",
+            title, body = (f"{t['tf']} PAPER TAKE HALF: {t['symbol']} {t['side'].lower()}",
                            f"{t['symbol']} {t['tf']} {t['side'].lower()} hit TP1 ({t['tp1']:.6g}). Take half off, stop stays at entry, "
                            f"the rest closes on the Supertrend flip.")
         print("step:", body)
@@ -243,7 +243,7 @@ def _push_exits(trades):
         try:
             from .export import APP_URL
             requests.post(f"https://ntfy.sh/{topic}-{t['tf'].lower()}", data=body.encode(), timeout=20,
-                          headers={"Title": f"{t['tf']} EXIT: {t['symbol']} {t['side'].lower()}", "Priority": "high",
+                          headers={"Title": f"{t['tf']} PAPER EXIT: {t['symbol']} {t['side'].lower()}", "Priority": "high",
                                    "Tags": "rotating_light", "Click": APP_URL})
         except requests.RequestException as e:
             print("exit push error", e)
