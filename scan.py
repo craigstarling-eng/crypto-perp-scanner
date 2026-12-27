@@ -489,6 +489,12 @@ def main():
     new_keys = {(r["tf"], r["symbol"], r["side"]) for r in fresh_rows}
     send_ntfy([x for x in found if (x["tf"], x["sym"], x["p"]["side"]) in new_keys
                and not (x["p"].get("filters") and not x["p"]["filters"]["pass"])], tfs)
+    if "1D" in tfs:
+        try:
+            from scanner.export import daily_summary
+            daily_summary()
+        except Exception as e:
+            print("daily summary error", e)
     tg = [x for x in top if x["tf"] in C.TELEGRAM_TFS]
     if C.TELEGRAM_ON and (tg or "1D" in tfs):
         tg_alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(tg, 1)]

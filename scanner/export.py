@@ -112,3 +112,66 @@ def send_ntfy(found, tfs):
             print(f"ntfy {tf} {r.status_code}")
         except requests.RequestException as e:
             print(f"ntfy error: {e}")
+
+
+def daily_summary(paper_path=None, risk_pct=1.0, sent_path=None, now=None):
+    """One push after the daily scan (about 11:10am Sydney): how the live rule's paper trades did in the last 24 hours.
+    Real trades and the user's own bots live on their phone, so they can't be in here. Skips if nothing is open or changed,
+    and sends at most once per UTC day."""
+    import json
+    import time as _t
+    from pathlib import Path as _P
+    import pandas as pd
+    base = os.getenv("NTFY_TOPIC")
+    root = _P(__file__).resolve().parent.parent
+    paper_path = paper_path or root / "docs" / "data" / "paper.json"
+    sent_path = sent_path or root / "signals" / "daily_push.txt"
+    now = now or _t.time()
+    day = _t.strftime("%Y-%m-%d", _t.gmtime(now))
+    if sent_path.exists() and sent_path.read_text().strip() == day:
+        return None
+    try:
+        trades = json.loads(_P(paper_path).read_text()).get("trades", {})
+    except Exception as e:
+        print("daily summary: no paper file", e)
+        return None
+    closed, opened = [], []
+    for t in trades.values():
+        if not t.get("passed") or t.get("status") == "skipped":
+            continue
+        if "R" in t and t.get("closed"):
+            try:
+                ct = pd.Timestamp(t["closed"]).timestamp()
+            except Exception:
+                continue
+            if now - ct <= 86400:
+                closed.append(t)
+        elif t.get("status") == "open":
+            opened.append(t)
+    if not closed and not opened:
+        return None
+    pct = lambda R: R * risk_pct
+    lines = []
+    if closed:
+        tot = sum(pct(t["R"]) for t in closed)
+        lines.append(f"Closed in the last 24h: {len(closed)}, {'+' if tot >= 0 else ''}{tot:.2f}% of account at {risk_pct:g}% a trade")
+        for t in closed[:6]:
+            lines.append(f"  {t['tf']} {t['side'].lower()} {t['symbol']}: {'+' if t['R'] >= 0 else ''}{pct(t['R']):.2f}% ({t.get('exit', 'closed')})")
+    if opened:
+        tot = sum(pct(t.get("R_now", 0) or 0) for t in opened)
+        lines.append(f"Still open: {len(opened)}, {'+' if tot >= 0 else ''}{tot:.2f}% of account right now")
+        for t in sorted(opened, key=lambda x: -(x.get("R_now") or 0))[:6]:
+            lines.append(f"  {t['tf']} {t['side'].lower()} {t['symbol']}: {'+' if (t.get('R_now') or 0) >= 0 else ''}{pct(t.get('R_now') or 0):.2f}%")
+    lines.append("Paper trades from the scanner alerts. Your real trades and your own bots are in the app.")
+    body = "\n".join(lines)
+    title = "DAILY: " + (f"{len(closed)} closed, " if closed else "") + f"{len(opened)} open"
+    if base:
+        try:
+            r = requests.post(f"https://ntfy.sh/{base}-1d", data=body.encode(),
+                              headers={"Title": title, "Priority": "low", "Tags": "memo", "Click": APP_URL}, timeout=20)
+            print("daily summary ntfy", r.status_code)
+            sent_path.parent.mkdir(parents=True, exist_ok=True)
+            sent_path.write_text(day)
+        except Exception as e:
+            print("daily summary push error", e)
+    return title, body
