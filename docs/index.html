@@ -92,6 +92,9 @@ th:first-child,td:first-child{text-align:left}
 .seg{display:flex;gap:6px;margin:0 0 12px}.seg button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-weight:700;font-size:12px;cursor:pointer}
 .seg button.on.paper{background:rgba(124,140,255,.18);color:#9aa6ff;border-color:rgba(124,140,255,.6)}.seg button.on.live{background:rgba(255,159,67,.18);color:#ffb067;border-color:rgba(255,159,67,.7)}
 .sec{font-size:12px;color:var(--mut);margin:12px 2px 6px;font-weight:700}
+.sec.bigsec{font-size:17px;color:var(--txt);margin:22px 2px 8px;padding-top:12px;border-top:2px solid var(--line)}
+.rk{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.rk .nm{flex:1;min-width:0}.rk .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button:focus-visible,a:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .x{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:20px;cursor:pointer}
 .sheet .in{position:relative}
@@ -524,7 +527,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v46"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v47"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1248,7 +1251,7 @@ function botTile(id, name, badges, prof, base, line, curve, flag){
 }
 function runningNow(){
   const liveOpen = REAL.filter(t=>!t.closed), bots = STRATS.filter(s=>s.dep || s.live);
-  let h = `<div class="sec" style="font-size:14px;color:var(--txt);margin-top:2px">Running now</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Tap one to open its own page with trades and results.</div>`;
+  let h = `<div class="sec bigsec" style="margin-top:4px;border-top:0;padding-top:0">Running now</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Tap one to open its own page with trades and results.</div>`;
   if(!REAL.length && !bots.length) return h + `<div class="card" style="font-size:13px;color:var(--mut)">Nothing running. Deploy a paper bot from a strategy below, or tap "I took this trade" on a setup to track a real one.</div>`;
   if(REAL.length){
     const conf = REAL.filter(t=>!isAssumed(t)), tot = conf.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0), nAsm = liveOpen.filter(isAssumed).length;
@@ -1296,8 +1299,10 @@ document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches
 async function renderBots(){
   const el = $("#v-bots");
   const need = new Set(); STRATS.forEach(s=>{ if(s.cfg.style==="rule") need.add("lab_"+s.cfg.tf.toLowerCase()); else need.add("lab_styles"); });
+  ["lab_1d","lab_4h","lab_styles"].forEach(k=>need.add(k));
   await Promise.all([...need].map(labLoad).concat([liveLoad("1D"), liveLoad("4H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables"), labLoad("top_bots")]));
-  let h = runningNow() + `<div class="sec" style="font-size:14px;color:var(--txt)">Your strategies</div>
+  let h = botJumpBar() + `<div id="bs-run"></div>` + runningNow() + rankedCard() + `<div id="bs-picks"></div>` + picksCard() + `<div id="bs-top"></div>` + topBotsCard()
+    + `<div id="bs-mine"></div><div class="sec bigsec">Your strategies</div>
     <div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Deploy one as a paper bot and it follows the hourly scan from that moment, never older signals, so its results are a fair test. Paper only, nothing is traded. Saved on this phone.</div>`;
 
   if(!STRATS.length) h += `<div class="empty"><b>No strategies yet</b>Set one up in the Lab, then tap Save as strategy at the bottom.<div class="row" style="justify-content:center"><button class="btn" style="flex:none;padding:11px 22px" data-go="lab">Open the Lab</button></div></div>`;
@@ -1344,9 +1349,7 @@ async function renderBots(){
       ${s.live? liveDetails(s, rep) : ""}
       ${ri&&ri.risky?`<div style="font-size:12px;color:#ff8a8a;margin-top:6px">⚠ Risky: ${ri.why.join(", ")}.${s.live||s.dep?" Keep a close eye on it.":" You'll get a full warning before it runs."}</div>`:""}</div>`;
   }
-  h += picksCard();
-  h += topBotsCard();
-  h += `<details id="paperSec" class="card" style="margin-top:12px"><summary style="font-size:14px"><b>Paper trades from the scanner alerts</b></summary>
+  h += `<div id="bs-paper"></div><div class="sec bigsec">Scanner paper trades</div><details id="paperSec" class="card" style="margin-top:12px"><summary style="font-size:14px"><b>Paper trades from the scanner alerts</b></summary>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Every alert the scanner sends, paper traded with the same rules. Moved here from the old Trades tab.</div><div id="paperHere" style="margin-top:8px"></div></details>`;
   el.innerHTML = h; try { renderPaperHist(); } catch(e){}
   refreshBotPage();
@@ -1439,7 +1442,7 @@ function topBotsCard(){
   const lv = T.live, desc = stratDesc;
   const _unused = c => [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"",
     c.oi?"OI/funding/F&G":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":""].filter(Boolean).join(", ");
-  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="toptoggle"><b style="font-size:16px">Top 10 from the search</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.topOpen?"true":"false"}">${UI.topOpen?"Close":"Open"}</button></div>
+  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="toptoggle"><b style="font-size:17px">Top 10 from the big search</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.topOpen?"true":"false"}">${UI.topOpen?"Close":"Open"}</button></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">I tried ${T.tried.toLocaleString()} mixes of Lab settings and ranked them on the earlier years only. Any that lost last year are gone. All from $1,000 at 1% a trade. The live rule for comparison: earlier years ${money(lv.earlier)}, last year ${money(lv.last)}, worst drop ${lv.dd}%.</div>`;
   if(UI.topOpen){
     h += `<div class="note" style="color:var(--y);margin-top:8px">Read this first: the earlier years were mostly a rising market, and "top 30" uses today's top 30, which are the coins that went up. That makes longs-only look far better than it really was. None of these beat the live rule on last year's profit and worst drop together.</div>`;
@@ -1451,6 +1454,42 @@ function topBotsCard(){
   }
   return h + `</div>`;
 }
+let RANKL = [];
+document.addEventListener("click", e=>{ const j = e.target.closest("[data-jump]"); if(!j) return; const t = document.getElementById(j.dataset.jump);
+  if(t){ const y = t.getBoundingClientRect().top + window.scrollY - 60; window.scrollTo({top:y, behavior:"smooth"}); } });
+function botJumpBar(){
+  const it = [["bs-run","Running now"],["bs-rank","Best ranked"],["bs-picks","2027 picks"],["bs-top","Top 10 search"],["bs-mine","Your strategies"],["bs-paper","Scanner paper trades"]];
+  return `<div class="chips" style="position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -2px">${it.map(([id,l])=>`<button class="chip" data-jump="${id}">${l}</button>`).join("")}</div>`;
+}
+function rankList(){
+  const T = LABD.top_bots || {}, out = [], noRisk = c => { const x = Object.assign({}, c); delete x.risk; return x; };
+  const add = (cfg, name, tag, saved) => { const k = noRisk(cfg); const ex = out.find(r=>sameCfg(noRisk(r.cfg), k));
+    if(ex){ if(saved && !ex.saved){ ex.saved = saved; ex.name = saved.name; ex.cfg = saved.cfg; } if(tag && !ex.tags.includes(tag)) ex.tags.push(tag); return; }
+    out.push({cfg, name, tags: tag? [tag] : [], saved}); };
+  STRATS.forEach(st=>add(st.cfg, st.name, null, st));
+  add(Object.assign({tf:"1D", risk:1}, LAB_LIVE["1D"]), "Live daily rule (your alerts)", "Live rule");
+  ((T.picks27||{}).picks||[]).forEach(p=>add(Object.assign({}, p.cfg), (p.scen.length>1?"2027 Both: ":p.scen[0]===1?"2027 Bottom in: ":"2027 Any: ")+p.name, p.scen.length>1?"2027 both":p.scen[0]===1?"2027 bottom in":"2027 assume nothing"));
+  (T.top||[]).forEach((r,i)=>add(Object.assign({}, r.cfg), "Search #"+(i+1)+": "+sensibleName(Object.assign({}, r.cfg)), "Top 10 search"));
+  out.forEach((r,i)=>{ const tmp = r.saved || {id:"rk_"+JSON.stringify(noRisk(r.cfg)).replace(/\W/g,"").slice(0,60), cfg:Object.assign({risk:1}, r.cfg), dep:null};
+    r.rep = stratReport(tmp); r.tmp = tmp; if(r.saved) r.tags.unshift("Yours"); });
+  return out.filter(r=>r.rep).sort((a,b)=>b.rep.score-a.rep.score);
+}
+function rankedCard(){
+  let L; try { L = rankList(); } catch(e){ return ""; } if(!L.length) return "";
+  RANKL = L; if(UI.rkAll===undefined) UI.rkAll = false;
+  const show = UI.rkAll? L : L.slice(0,8);
+  let h = `<div id="bs-rank"></div><div class="sec bigsec">Best ranked bots</div><div class="card"><div style="font-size:12px;color:var(--mut)">Every bot I've tested, ranked by rating. Profit and drop are last year, from ${money(S.acct)} at 1% a trade. Tap a name for how it's rated.</div>`;
+  show.forEach((r,i)=>{ const rp = r.rep, sc = rp.score, cls = sc>=75?"up":sc>=55?"":"dn", lp = rp.lastPct, st = r.saved;
+    const btn = st? (st.dep? (st.paused? `<button class="btn" style="flex:none;padding:7px 12px" data-st="resume|${st.id}">Resume</button>` : `<button class="btn" style="flex:none;padding:7px 12px" data-bot="${st.id}">Running</button>`)
+                         : `<button class="btn" style="flex:none;padding:7px 12px;background:var(--p);color:#fff;border:0" data-st="deploy|${st.id}">Deploy</button>`)
+                  : `<button class="btn" style="flex:none;padding:7px 12px;background:var(--p);color:#fff;border:0" data-st="rkdep|${i}">Deploy</button>`;
+    h += `<div class="rk"><b style="width:22px;color:var(--mut)">${i+1}</b><div class="nm">${dd(`<b>${esc(r.name)}</b>`, {kind:"rating", title:r.name+": rating", rep:rp, risk:1, tf:r.cfg.tf||"1D"})}
+        <div style="font-size:11px;margin-top:2px">${r.tags.map(t=>`<span class="badge ${t==="Yours"?"paper":"muted"}" style="font-size:10px;padding:2px 6px">${esc(t)}</span>`).join(" ")}${rp.dd>25?' <span class="badge risky" style="font-size:10px;padding:2px 6px">RISKY</span>':""}</div>
+        <div style="font-size:12px;color:var(--mut);margin-top:3px">Last year <b class="${lp>=0?"up":"dn"}">${lp>=0?"+":""}${lp.toFixed(0)}% (${sgnM(lp/100*S.acct)})</b> · drop <span class="dn">${rp.dd.toFixed(0)}%</span></div></div>
+        <b class="${cls}" style="font-size:17px">${sc}</b>${btn}</div>`; });
+  if(L.length>8) h += `<div class="row"><button class="btn" data-st="rkall">${UI.rkAll?"Show top 8":"Show all "+L.length}</button></div>`;
+  return h + `</div>`;
+}
 function picksCard(){
   const T = LABD.top_bots, K = T && T.picks27; if(!K) return "";
   if(UI.pkOpen===undefined) UI.pkOpen = true;
@@ -1459,7 +1498,7 @@ function picksCard(){
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(p.why)} 1% of your account a trade.</div>
       <div style="font-size:12px;margin-top:6px;line-height:1.6">${p.r1[1]?`Recovery Jun 23 to Mar 24: ${pc(p.r1[0],p.r1[1])}<br>`:""}${p.r2[1]?`Recovery Aug 24 to Jan 25: ${pc(p.r2[0],p.r2[1])}<br>`:""}All earlier years: ${pc(p.earlier[0],p.earlier[1])}<br>Crash year (Dec 25 to now): ${pc(p.crash[0],p.crash[1])}<br>Worst drop: <span class="dn">${p.dd}%</span></div>
       <div class="row"><button class="btn" data-st="pkadd|${i}">Save</button><button class="btn" style="background:var(--p);color:#fff;border:0" data-st="pkdep|${i}">Save and deploy paper bot</button></div></div>`;
-  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="pktoggle"><b style="font-size:16px">2027 picks</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.pkOpen?"true":"false"}">${UI.pkOpen?"Close":"Open"}</button></div>
+  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="pktoggle"><b style="font-size:17px">2027 picks: bottom is in, or assume nothing</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.pkOpen?"true":"false"}">${UI.pkOpen?"Close":"Open"}</button></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">From ${K.tried.toLocaleString()} mixes, $1,000 at 1% a trade. Dollar figures are on $1,000.</div>`;
   if(UI.pkOpen){
     h += `<div class="note" style="color:var(--y);margin-top:8px">Be careful with these. The best of ${K.tried.toLocaleString()} tries always looks better than it is. "Top 30" uses today's top 30, which flatters longs. The "assume nothing" picks used the crash year to choose, so that year isn't a fair test for them.</div>`;
@@ -1501,6 +1540,9 @@ function stratActionRaw(act, id, k){
   if(act==="toptoggle"){ UI.topOpen = !UI.topOpen; renderBots(); return; }
   if(act==="flow"){ openFlow(id, k); return; }
   if(act==="livebal"){ openStart("live"); return; }
+  if(act==="rkall"){ UI.rkAll = !UI.rkAll; renderBots(); return; }
+  if(act==="rkdep"){ const r = RANKL[+id]; if(!r) return; const now = Math.floor(Date.now()/1000); const cfg = Object.assign({risk:1}, r.cfg);
+    const ns = {id:now.toString(36)+"r"+id, name:r.name, cfg, made:now, dep:null, paused:null}; STRATS.unshift(ns); saveStrats(); riskGate(ns, "paper", ()=>openStart("paper", ns.id)); return; }
   if(act==="pktoggle"){ UI.pkOpen = !UI.pkOpen; renderBots(); return; }
   if(act==="pkadd" || act==="pkdep"){ const p = LABD.top_bots.picks27.picks[+id]; const cfg = Object.assign({}, p.cfg); const now = Math.floor(Date.now()/1000);
     const have = STRATS.find(x=>sameCfg(x.cfg, cfg));
