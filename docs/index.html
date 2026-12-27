@@ -544,7 +544,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v54"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v55"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1160,7 +1160,10 @@ function realView(){
             ${cell("Open right now", `<span class="${openPnl>=0?"up":"dn"}">${sgnM(openPnl)}</span>`, `${pc(openPnl)} · not locked in`)}
             ${cell("Trades", `${dd(open.length+" open", ddReal(open, "Your open real trades"))} · ${dd(done.length+" closed", ddReal(done, "Your closed real trades"))}`, ASM.length? `<span style="color:var(--y)">${ASM.length} to confirm, not counted</span>` : `${fl.length} bot folder${fl.length===1?"":"s"}`)}
             ${cell("Win rate", done.length? `${dd(Math.round(100*wins/done.length)+"%", ddReal(done, "Your closed real trades", {filt:"win"}))}` : "–", done.length? `${wins} of ${done.length} closed made money` : "No closed trades yet")}
-            ${cell("Open positions", money(expo), `<span class="${x>20?"dn":x>10?"":""}" style="${x>10?"color:var(--y)":""}">${x.toFixed(1)}x your balance</span>`)}
+            ${(()=>{ const out = open.reduce((a,t)=>a+marginOf(t),0), nEst = open.filter(t=>!+t.lev).length;
+              return cell("Outlaid on trades", `<span class="dd" data-st="baskets" role="button" tabindex="0">${money(out)}</span>`, `${money(Math.max(0, bal - out))} free${nEst?` · ${nEst} at suggested leverage`:""}`)
+                + cell("Open positions", money(expo), `<span style="${x>10?"color:var(--y)":""}">${x.toFixed(1)}x your balance</span>`); })()}
+            ${cell("Total basket balance", `<span class="dd" data-st="baskets" role="button" tabindex="0">${money(now)}</span>`, `${fl.length} folder${fl.length===1?"":"s"}, one shared MEXC balance`)}
             ${cell("Best / worst bot", best? `<span class="${best[1]>=0?"up":"dn"}">${sgnM(best[1])}</span>${worst?` / <span class="${worst[1]>=0?"up":"dn"}">${sgnM(worst[1])}</span>`:""}` : "–", best? `${esc(srcLabel(best[0]))}${worst?` / ${esc(srcLabel(worst[0]))}`:""}` : "")}
           </div>`; })()}
       ${(()=>{ const expo = open.reduce((a,t)=>a+(+t.size||0),0), bal = liveBalance(), nAuto = open.filter(t=>t.auto).length;
@@ -1188,7 +1191,7 @@ function realView(){
             <summary><div style="flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px"><span style="font-size:18px;flex:none;line-height:1.2">📁</span><div style="min-width:0">
               <b style="font-size:15px;line-height:1.25;overflow-wrap:anywhere">${esc(f.name)}</b><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${kind}<span style="font-size:12px;color:var(--mut)">${counts}</span></div></div></div>
               <div style="text-align:right;flex:none"><b class="${f.prof>=0?"up":"dn"}">${sgnM(f.prof)}</b><span style="display:block;font-size:11px;color:var(--mut)">${pc>=0?"+":""}${pc.toFixed(2)}%</span></div></summary>
-            <div style="font-size:12px;color:var(--mut);margin:6px 0 2px">Your trades from this bot: ${sgnM(f.prof)} (${pc>=0?"+":""}${pc.toFixed(2)}% of ${money(base)}), of which closed ${sgnM(f.closedP)}.${f.A.length? ` Not confirmed yet: ${sgnM(f.asmP)}, not counted.`:""}</div>
+            <div style="font-size:12px;color:var(--mut);margin:6px 0 2px">Your trades from this bot: ${sgnM(f.prof)} (${pc>=0?"+":""}${pc.toFixed(2)}% of ${money(base)}), of which closed ${sgnM(f.closedP)}.${f.O.length? ` Outlaid on its open trades: ${money(f.O.reduce((a,t)=>a+marginOf(t),0))}.`:""}${f.A.length? ` Not confirmed yet: ${sgnM(f.asmP)}, not counted.`:""}</div>
             ${f.Ao.length||f.Ad.length? `<div class="sec" style="color:var(--y)">To confirm (${f.Ao.length+f.Ad.length})</div>`+f.Ao.concat(f.Ad).map(row).join("") : ""}
             ${f.O.length? `<div class="sec">Open (${f.O.length})</div>`+f.O.map(row).join("") : ""}
             ${f.D2.length? `<div class="sec">Closed (${f.D2.length})</div>`+f.D2.slice(0,30).map(row).join("")+(f.D2.length>30?`<div style="font-size:12px;color:var(--mut)">Showing the newest 30.</div>`:"") : ""}
@@ -1515,6 +1518,22 @@ function topBotsCard(){
   return h + `</div>`;
 }
 let RANKL = [];
+function estLev(t){ const d = t.entry && t.stop? Math.abs(t.entry - t.stop)/t.entry : 0; return d > 0? Math.max(1, Math.min(20, Math.floor(1/(1.5*d)))) : 10; }
+function levOf(t){ return +t.lev || estLev(t); }
+function marginOf(t){ return (+t.size||0) / levOf(t); }
+function openBaskets(){
+  const conf = REAL.filter(t=>!isAssumed(t)), keys = [...new Set(conf.map(srcKey))], bal = liveBalance();
+  const rows = keys.map(k=>{ const L = conf.filter(t=>srcKey(t)===k), O = L.filter(t=>!t.closed);
+    const pnl = L.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0), out = O.reduce((a,t)=>a+marginOf(t),0), pos = O.reduce((a,t)=>a+(+t.size||0),0);
+    return {k, name:srcLabel(k), open:O.length, out, pos, pnl, est:O.filter(t=>!+t.lev).length}; }).sort((a,b)=>b.out-a.out);
+  const tot = rows.reduce((a,r)=>({out:a.out+r.out, pos:a.pos+r.pos, pnl:a.pnl+r.pnl}), {out:0,pos:0,pnl:0});
+  $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Each bot folder</b>
+    <div class="note" style="margin-top:6px">Your real trades all share one MEXC balance, so the folders don't have balances of their own. This shows what each one has outlaid on open trades and what it has made.</div>
+    <table><tr><th>Folder</th><th>Outlaid</th><th>Profit</th></tr>${rows.map(r=>`<tr><td style="text-align:left">${esc(r.name)}<span style="display:block;font-size:11px;color:var(--mut)">${r.open} open · ${money(r.pos)} positions</span></td><td>${money(r.out)}</td><td class="${r.pnl>=0?"up":"dn"}">${sgnM(r.pnl)}</td></tr>`).join("")}
+    <tr><td style="text-align:left"><b>Total</b></td><td><b>${money(tot.out)}</b></td><td class="${tot.pnl>=0?"up":"dn"}"><b>${sgnM(tot.pnl)}</b></td></tr></table>
+    <div style="font-size:12px;color:var(--mut);margin-top:8px">Balance ${money(bal)} after closed trades. Outlaid ${money(tot.out)}, so ${money(Math.max(0, bal - tot.out))} is free.${rows.some(r=>r.est)?` Where you didn't log the leverage, I used the leverage the app suggests for that stop.`:""}</div>
+    <div class="row"><button class="btn" data-close>Close</button></div>`;
+  showSheet(); }
 function whenTxt(v){ if(v==null || v==="") return "date unknown"; const n = typeof v==="number" && v < 1e11 ? v*1000 : v; const d = new Date(n);
   return isNaN(d)? "date unknown" : d.toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }
 function setHH(){ const h = document.querySelector("header"); if(h) document.documentElement.style.setProperty("--hh", h.offsetHeight + "px"); }
@@ -1632,6 +1651,7 @@ function stratActionRaw(act, id, k){
     document.querySelectorAll('[data-st^="lfilter|"]').forEach(b=>b.classList.toggle("on", b.dataset.st===("lfilter|"+(UI.liveFilter||"all"))));
     if(curView()!=="hist"){ $("#sheet").classList.remove("show"); document.querySelector("nav button[data-v='hist']").click(); }
     else setTimeout(renderHist, 16); return; }
+  if(act==="baskets"){ openBaskets(); return; }
   if(act==="rconf"){ const t = REAL.find(x=>x.id===id); if(t){ t.confirmed = true; addEv(t, "You confirmed you took it"); saveReal(); toast("Confirmed as a LIVE trade"); render(); } return; }
   if(act==="runconf"){ const t = REAL.find(x=>x.id===id); if(t){ t.confirmed = false; addEv(t, "You undid the confirm"); saveReal(); toast("Moved back to To confirm"); render(); } return; }
   if(act==="runconfall"){ let n = 0; REAL.forEach(t=>{ if(t.auto && t.confirmed && !t.closed){ t.confirmed = false; addEv(t, "Moved back to To confirm"); n++; } }); saveReal(); toast(`Moved ${n} back to To confirm`); render(); return; }
