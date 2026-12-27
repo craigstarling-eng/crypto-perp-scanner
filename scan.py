@@ -410,6 +410,19 @@ def main():
         except Exception as e:
             print("breadth warn", e)
 
+    # Stablecoin supply for the app's Lab switch and paper bots, once per daily close
+    if "1D" in tfs:
+        try:
+            from stable_test import supply
+            sp = supply()
+            c7, c30 = (sp / sp.shift(7) - 1) * 100, (sp / sp.shift(30) - 1) * 100
+            ok = c30.dropna().index
+            (Path(__file__).parent / "docs" / "data" / "stables.json").write_text(json.dumps({"made": now.isoformat(timespec="minutes"),
+                "t": [int(x) for x in ok], "c7": [round(float(c7[x]), 2) for x in ok], "c30": [round(float(c30[x]), 2) for x in ok],
+                "usd_bn": round(float(sp.iloc[-1]) / 1e9, 1)}, separators=(",", ":")))
+        except Exception as e:
+            print("stables warn", e)
+
     # Paper bots: bring the live signal log up to date for every logged signal still running
     try:
         def bot_frame(contract, tf):
