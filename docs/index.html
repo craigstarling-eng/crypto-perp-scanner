@@ -499,7 +499,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v35"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v36"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -643,7 +643,13 @@ function sensibleName(c){
   if(c.minScore) p.push("Score "+c.minScore+"+"); if(c.dir!=="both") p.push(c.dir==="long"?"Longs":"Shorts");
   if(c.coins<100) p.push("Top "+c.coins); if(c.mkt) p.push(c.mkt===50?"With market":"Strong market"); if(c.stab) p.push("Stables "+c.stab+"d"); p.push(c.risk+"%"); return p.join(" ");
 }
+const CHEEKY = () => localStorage.getItem("ps_cheeky") !== "0";
+const CHEEKY_FULL = ["Big Pump Energy","Firm Grip Long Holder","Early Exit Disappointment","Deep Dip Specialist","Hard Stop Harry","Pulls Out Early","Rides It To The Top","Goes Long All Night",
+  "Stiff Resistance","Thrusting Breakout","Size Matters","Short And Sweaty","Soft Landing Merchant","Bottom Feeder Deluxe","Full Position Fiona","Back Door Exit","Tight Spread Tony","Hold Me Longer",
+  "Premature Liquidator","Double Top Dave","Loose Stop Larry","Wet Market Warrior","Rubs The Trendline","Can't Get It Up Coin"];
+const CHEEKY_TAIL = ["Big Pump Energy","Pulls Out Early","Hard Stop Harry","Deep Dipper","Firm Grip","Long Hard Hold","Thrust Merchant","Back Door Exit","Stiff Resistance","Size Queen","Soft Landing","Rides It Up","Premature Exit","Tight Spread","Bottom Feeder","Double Dipper"];
 function sillyName(){ const r = a => a[Math.floor(Math.random()*a.length)];
+  if(CHEEKY()) return r(CHEEKY_FULL);
   return [r(["Cranky","Sneaky","Lucky","Grumpy","Turbo","Sleepy","Feral","Cheeky","Wobbly","Rusty","Spicy","Shonky"]),
     r(["Wombat","Drop Bear","Galah","Quokka","Bin Chicken","Possum","Dingo","Kookaburra","Platypus","Emu","Cockatoo","Echidna"]),
     r(["Pump","Moonshot","Sniper","Hodler","Express","Special","Rocket","Tradie","Punter"])].join(" "); }
@@ -651,15 +657,17 @@ function descSillyName(c){ const r = a => a[Math.floor(Math.random()*a.length)];
   const tf = c.style!=="rule"? (STYN[c.style]||"") : c.tf==="1D"? "Daily" : "4hr";
   const what = c.style!=="rule"? "" : [c.dir==="long"?"Longs":c.dir==="short"?"Shorts":"", c.coins<100?"Top "+c.coins:"", c.perDay?"Best "+c.perDay:"",
     {safer:"Safe Exit",st:"Trend Rider",targets:"Target",trail:"Trailing"}[c.exit]||""].filter(Boolean).slice(0,2).join(" ");
-  const tail = r(["Pretzel Beater","Possum Wrangler","Wombat Whisperer","Galah Botherer","Snag Flipper","Drop Bear Dodger","Bin Chicken Chaser","Thong Slapper","Meat Pie Muncher","Ute Pusher","Dingo Tamer","Emu Herder"]);
+  const tail = CHEEKY()? r(CHEEKY_TAIL) : r(["Pretzel Beater","Possum Wrangler","Wombat Whisperer","Galah Botherer","Snag Flipper","Drop Bear Dodger","Bin Chicken Chaser","Thong Slapper","Meat Pie Muncher","Ute Pusher","Dingo Tamer","Emu Herder"]);
   return [tf, what, tail].filter(Boolean).join(" "); }
 function openRename(s){
   $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Rename strategy</b>
     <label>Name</label><input id="rnName" maxlength="40" value="${esc(s.name)}">
     <div class="row"><button class="btn" data-rn="sens">Sensible</button><button class="btn" data-rn="silly">Silly</button><button class="btn" data-rn="desc">Descriptive silly</button></div>
+    <div style="font-size:12px;color:var(--mut);margin-top:6px">Silly names are <button class="oc" style="padding:4px 10px" id="rnCheeky">${CHEEKY()?"cheeky":"clean"}</button>, tap to switch.</div>
     <div class="row"><button class="btn" id="rnSave" style="background:var(--g);color:#04130d;border:0">Save name</button><button class="btn" data-close>Cancel</button></div>`;
   showSheet();
   $("#sheetIn").querySelectorAll("[data-rn]").forEach(b=>b.onclick = () => { $("#rnName").value = b.dataset.rn==="sens"? sensibleName(s.cfg) : b.dataset.rn==="silly"? sillyName() : descSillyName(s.cfg); });
+  $("#rnCheeky").onclick = () => { localStorage.setItem("ps_cheeky", CHEEKY()?"0":"1"); $("#rnCheeky").textContent = CHEEKY()?"cheeky":"clean"; };
   $("#rnSave").onclick = () => { const n = $("#rnName").value.trim(); if(!n){ toast("Enter a name first"); return; }
     s.name = n; REAL.forEach(t=>{ if(t.src===s.id) t.srcName = n; }); saveStrats(); saveReal(); $("#sheet").classList.remove("show"); toast("Renamed"); render(); };
 }
@@ -1130,7 +1138,9 @@ function topBotsCard(){
 function labSaveCard(){
   return `<div class="card stat"><h3>Save as strategy</h3><div style="font-size:12px;color:var(--mut)">Keep these settings, get a report and rating, and deploy them as a paper bot in the Bots tab.</div>
     <input id="stName" placeholder="${esc(sensibleName(LAB))}" maxlength="40" style="margin-top:8px">
-    <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" data-st="descsilly">Descriptive silly</button><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
+    <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" data-st="descsilly">Descriptive silly</button></div>
+    <div style="font-size:12px;color:var(--mut);margin-top:6px">Silly names are <button class="oc" style="padding:4px 10px" data-st="cheeky">${CHEEKY()?"cheeky":"clean"}</button>, tap to switch.</div>
+    <div class="row"><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
 }
 function stratTid(s){ const T = LABD.top_bots; if(!T || !T.top) return null; const m = T.top.find(r=>sameCfg(r.cfg, s.cfg)); return m && m.tid && D.setups && D.setups.settings.ntfy ? m.tid : null; }
 function openGoLive(s){
@@ -1160,6 +1170,7 @@ function stratAction(act, id, k){
     STRATS.unshift(ns); saveStrats(); if(act==="topdep"){ openStart("paper", ns.id); return; } toast("Saved"); renderBots(); return; }
   if(act==="sens"){ $("#stName").value = sensibleName(LAB); return; }
   if(act==="silly"){ $("#stName").value = sillyName(); return; }
+  if(act==="cheeky"){ localStorage.setItem("ps_cheeky", CHEEKY()?"0":"1"); const n = $("#stName").value; renderLab().then(()=>{ $("#stName").value = n; }); return; }
   if(act==="descsilly"){ $("#stName").value = descSillyName(LAB); return; }
   if(act==="rename"){ const s2 = STRATS.find(x=>x.id===id); if(s2) openRename(s2); return; }
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
