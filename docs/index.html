@@ -92,6 +92,10 @@ th:first-child,td:first-child{text-align:left}
 .seg{display:flex;gap:6px;margin:0 0 12px}.seg button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-weight:700;font-size:12px;cursor:pointer}
 .seg button.on.paper{background:rgba(124,140,255,.18);color:#9aa6ff;border-color:rgba(124,140,255,.6)}.seg button.on.live{background:rgba(255,159,67,.18);color:#ffb067;border-color:rgba(255,159,67,.7)}
 .sec{font-size:12px;color:var(--mut);margin:12px 2px 6px;font-weight:700}
+.rb{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border-radius:12px;font-weight:800;font-size:17px;line-height:1;flex-direction:column;border:2px solid}
+.rb small{font-size:9px;font-weight:600;opacity:.8;margin-top:2px}
+.rb.g{color:#34d399;border-color:#34d399;background:rgba(52,211,153,.12)}.rb.a{color:#fbbf24;border-color:#fbbf24;background:rgba(251,191,36,.12)}.rb.r{color:#f87171;border-color:#f87171;background:rgba(248,113,113,.12)}
+.rb.dd{text-decoration:none}.rb.dd::after{content:none}
 .sec.bigsec{font-size:17px;color:var(--txt);margin:22px 2px 8px;padding-top:12px;border-top:2px solid var(--line)}
 .rk{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .rk .nm{flex:1;min-width:0}.rk .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -527,7 +531,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v47"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v48"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1242,9 +1246,16 @@ function botCardHtml(s, openDet){
       ${closedEv.length? `<details style="margin-top:6px"><summary style="font-size:12px;color:var(--mut)">Recently closed (${closedEv.length})</summary>${closedEv.map(t=>`<div style="display:flex;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line)"><span>${new Date(t.x*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</span><span>${t.side>0?"L":"S"} ${esc(t.sym)}</span><span class="${t.R>=0?"up":"dn"}" style="margin-left:auto">${sgnM(t.stake*t.R)}</span></div>`).join("")}</details>` : ""}
     </div>`;
 }
-function botTile(id, name, badges, prof, base, line, curve, flag){
+function repFor(cfg){ const k = JSON.stringify(Object.keys(cfg).sort().map(x=>[x,cfg[x]]));
+  const have = STRATS.find(x=>sameCfg(x.cfg, cfg)); if(have) return stratReport(have);
+  return stratReport({id:"rf_"+k.replace(/\W/g,"").slice(0,80), cfg:Object.assign({risk:1}, cfg), dep:null}); }
+function rateBadge(rep, title, tf){ if(!rep) return `<span class="rb a" title="Rating loading">…</span>`;
+  const sc = rep.score, c = sc>=80? "g" : sc>=50? "a" : "r";
+  const id = "d"+(++DDN); DDR.set(id, {kind:"rating", title:(title||"")+": rating", rep, risk:1, tf:tf||"1D"});
+  return `<span class="rb ${c} dd" data-dd="${id}" role="button" tabindex="0" aria-label="Rating ${sc} out of 100">${sc}<small>/100</small></span>`; }
+function botTile(id, name, badges, prof, base, line, curve, flag, rb){
   return `<div class="card" data-bot="${id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badges}<b style="font-size:15px">${esc(name)}</b>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rb||""}${badges}<b style="font-size:15px">${esc(name)}</b>
       <span style="margin-left:auto;text-align:right"><b class="${prof>=0?"up":"dn"}">${sgnM(prof)}</b><span style="display:block;font-size:11px;color:var(--mut)">${(prof/(base||S.acct)*100>=0?"+":"")}${(prof/(base||S.acct)*100).toFixed(2)}%</span></span></div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="font-size:12px;color:var(--mut);flex:1">${line}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div>
     ${flag||""}${curve? miniCurve(curve) : ""}</div>`;
@@ -1261,9 +1272,9 @@ function runningNow(){
     const run = s.dep? botRun(s) : null, rep = stratReport(s), ri = riskInfo(s);
     const badges = (s.dep? `<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>` : "") + (s.live? BADGE.live : "") + (ri&&ri.risky? `<span class="badge risky">⚠</span>` : "");
     if(run){ const prof = run.profit + run.openPnl, bi = botInsights(s, run, rep);
-      h += botTile(s.id, s.name, badges, prof, run.start, `${run.openT.length} open · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}`, run.curve.concat([[Date.now()/1000, run.bal+run.openPnl]]), bi.flagHtml); }
+      h += botTile(s.id, s.name, badges, prof, run.start, `${run.openT.length} open · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}`, run.curve.concat([[Date.now()/1000, run.bal+run.openPnl]]), bi.flagHtml, rateBadge(rep, s.name, s.cfg.tf)); }
     else { const lt = REAL.filter(t=>srcKey(t)===s.id), conf = lt.filter(t=>!isAssumed(t)), p = conf.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0);
-      h += botTile(s.id, s.name, badges, p, liveStart(), `${lt.length} signals in Live since ${new Date(s.live*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${conf.length} confirmed`, null); }
+      h += botTile(s.id, s.name, badges, p, liveStart(), `${lt.length} signals in Live since ${new Date(s.live*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${conf.length} confirmed`, null, null, rateBadge(rep, s.name, s.cfg.tf)); }
   }
   return h;
 }
@@ -1310,9 +1321,9 @@ async function renderBots(){
     const rep = stratReport(s), run = s.dep? botRun(s) : null, ri = riskInfo(s), status = !s.dep? "Saved" : s.paused? "Paused" : "Running";
     const realS = REAL.filter(t=>t.src===s.id && !isAssumed(t)), realPnlS = realS.filter(t=>t.closed).reduce((a,t)=>a+realPnl(t,t.exitPx),0);
     const sc = rep? rep.score : null, scCls = sc==null? "" : sc>=75? "up" : sc>=55? "" : "dn";
-    h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(s.name)}</b>
+    h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rateBadge(rep, s.name, s.cfg.tf)}<b style="font-size:16px">${esc(s.name)}</b>
         <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
-        ${sc!=null?`<span style="margin-left:auto;text-align:right">${dd(`<b class="${scCls}" style="font-size:18px">${sc}/100</b>`, rep? {kind:"rating", title:s.name+": rating", rep, risk:s.cfg.risk, tf:s.cfg.tf||"1D"} : null)}<span style="display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">rating</span></span>`:""}</div>
+        </div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(sensibleName(s.cfg))}</div>`;
     if(rep){ const o = rep.own;
       h += `<div style="font-size:13px;margin-top:8px">${rep.verdict}</div>
@@ -1447,7 +1458,7 @@ function topBotsCard(){
   if(UI.topOpen){
     h += `<div class="note" style="color:var(--y);margin-top:8px">Read this first: the earlier years were mostly a rising market, and "top 30" uses today's top 30, which are the coins that went up. That makes longs-only look far better than it really was. None of these beat the live rule on last year's profit and worst drop together.</div>`;
     T.top.forEach((r,i)=>{ const beat = r.last > lv.last;
-      h += `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;align-items:center;gap:8px"><b>${i+1}.</b><b style="font-size:14px">${esc(sensibleName(Object.assign({},r.cfg)))}</b><b class="${r.score>=75?"up":r.score>=55?"":"dn"}" style="margin-left:auto">${r.score}/100 rating</b></div>
+      h += `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;align-items:center;gap:8px">${rateBadge(repFor(r.cfg), sensibleName(Object.assign({},r.cfg)), r.cfg.tf)}<b>${i+1}.</b><b style="font-size:14px">${esc(sensibleName(Object.assign({},r.cfg)))}</b></div>
         <div style="font-size:12px;color:var(--dim)">${desc(r.cfg)}</div>
         <div style="font-size:12px;margin-top:4px">Earlier years <b class="up">${sgnM(r.earlier-1000)}</b> (${r.n[0]} trades) · Last year <b class="${r.last>=1000?"up":"dn"}">${sgnM(r.last-1000)}</b> (${r.n[1]} trades, ${((r.last/1000-1)*100).toFixed(0)}%) · Worst drop <span class="dn">${r.dd}%</span>${beat?' · <span class="up">beat the live rule last year</span>':""}</div>
         <div class="row"><button class="btn" data-st="topadd|${i}">Save</button><button class="btn" style="background:var(--p);color:#fff;border:0" data-st="topdep|${i}">Save and deploy paper bot</button></div></div>`; });
@@ -1478,15 +1489,15 @@ function rankedCard(){
   let L; try { L = rankList(); } catch(e){ return ""; } if(!L.length) return "";
   RANKL = L; if(UI.rkAll===undefined) UI.rkAll = false;
   const show = UI.rkAll? L : L.slice(0,8);
-  let h = `<div id="bs-rank"></div><div class="sec bigsec">Best ranked bots</div><div class="card"><div style="font-size:12px;color:var(--mut)">Every bot I've tested, ranked by rating. Profit and drop are last year, from ${money(S.acct)} at 1% a trade. Tap a name for how it's rated.</div>`;
+  let h = `<div id="bs-rank"></div><div class="sec bigsec">Best ranked bots</div><div class="card"><div style="font-size:12px;color:var(--mut)">Every bot I've tested, ranked by rating. Profit and drop are last year, from ${money(S.acct)} at 1% a trade. Tap a rating to see how it's worked out.</div>`;
   show.forEach((r,i)=>{ const rp = r.rep, sc = rp.score, cls = sc>=75?"up":sc>=55?"":"dn", lp = rp.lastPct, st = r.saved;
     const btn = st? (st.dep? (st.paused? `<button class="btn" style="flex:none;padding:7px 12px" data-st="resume|${st.id}">Resume</button>` : `<button class="btn" style="flex:none;padding:7px 12px" data-bot="${st.id}">Running</button>`)
                          : `<button class="btn" style="flex:none;padding:7px 12px;background:var(--p);color:#fff;border:0" data-st="deploy|${st.id}">Deploy</button>`)
                   : `<button class="btn" style="flex:none;padding:7px 12px;background:var(--p);color:#fff;border:0" data-st="rkdep|${i}">Deploy</button>`;
-    h += `<div class="rk"><b style="width:22px;color:var(--mut)">${i+1}</b><div class="nm">${dd(`<b>${esc(r.name)}</b>`, {kind:"rating", title:r.name+": rating", rep:rp, risk:1, tf:r.cfg.tf||"1D"})}
+    h += `<div class="rk">${rateBadge(rp, r.name, r.cfg.tf)}<div class="nm"><b><span style="color:var(--mut)">${i+1}.</span> ${esc(r.name)}</b>
         <div style="font-size:11px;margin-top:2px">${r.tags.map(t=>`<span class="badge ${t==="Yours"?"paper":"muted"}" style="font-size:10px;padding:2px 6px">${esc(t)}</span>`).join(" ")}${rp.dd>25?' <span class="badge risky" style="font-size:10px;padding:2px 6px">RISKY</span>':""}</div>
         <div style="font-size:12px;color:var(--mut);margin-top:3px">Last year <b class="${lp>=0?"up":"dn"}">${lp>=0?"+":""}${lp.toFixed(0)}% (${sgnM(lp/100*S.acct)})</b> · drop <span class="dn">${rp.dd.toFixed(0)}%</span></div></div>
-        <b class="${cls}" style="font-size:17px">${sc}</b>${btn}</div>`; });
+        ${btn}</div>`; });
   if(L.length>8) h += `<div class="row"><button class="btn" data-st="rkall">${UI.rkAll?"Show top 8":"Show all "+L.length}</button></div>`;
   return h + `</div>`;
 }
@@ -1494,7 +1505,7 @@ function picksCard(){
   const T = LABD.top_bots, K = T && T.picks27; if(!K) return "";
   if(UI.pkOpen===undefined) UI.pkOpen = true;
   const pc = (a, n) => `<b class="${a>=0?"up":"dn"}">${a>=0?"+":""}${a}%</b> (${sgnM(a*10)}, ${n} trades)`;
-  const row = (p, i, sc) => `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:8px"><div style="display:flex;align-items:center;gap:8px"><b>${p.rank[sc]}.</b><b style="font-size:14px">${esc(p.name)}</b>${p.scen.length>1?'<span class="badge" style="margin-left:auto">Top in both</span>':""}${p.dd>25?'<span class="badge risky"'+(p.scen.length>1?"":' style="margin-left:auto"')+'>RISKY</span>':""}</div>
+  const row = (p, i, sc) => `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:8px"><div style="display:flex;align-items:center;gap:8px">${rateBadge(repFor(p.cfg), p.name, p.cfg.tf)}<b>${p.rank[sc]}.</b><b style="font-size:14px">${esc(p.name)}</b>${p.scen.length>1?'<span class="badge" style="margin-left:auto">Top in both</span>':""}${p.dd>25?'<span class="badge risky"'+(p.scen.length>1?"":' style="margin-left:auto"')+'>RISKY</span>':""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(p.why)} 1% of your account a trade.</div>
       <div style="font-size:12px;margin-top:6px;line-height:1.6">${p.r1[1]?`Recovery Jun 23 to Mar 24: ${pc(p.r1[0],p.r1[1])}<br>`:""}${p.r2[1]?`Recovery Aug 24 to Jan 25: ${pc(p.r2[0],p.r2[1])}<br>`:""}All earlier years: ${pc(p.earlier[0],p.earlier[1])}<br>Crash year (Dec 25 to now): ${pc(p.crash[0],p.crash[1])}<br>Worst drop: <span class="dn">${p.dd}%</span></div>
       <div class="row"><button class="btn" data-st="pkadd|${i}">Save</button><button class="btn" style="background:var(--p);color:#fff;border:0" data-st="pkdep|${i}">Save and deploy paper bot</button></div></div>`;
