@@ -524,7 +524,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v43"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v44"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -655,6 +655,10 @@ const sameCfg = (a,b) => JSON.stringify(Object.keys(a).sort().map(k=>[k,a[k]])) 
   if(notes.length){ saveStrats(); setTimeout(()=>{ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Bots fixed</b><div style="font-size:14px;margin-top:8px">As you asked, I ${notes.join(", ")}. All paper, nothing traded.</div><div class="row"><button class="btn" data-close>OK</button></div>`; showSheet(); }, 1500); }
 })();
 function saveReal(){ localStorage.setItem("ps_real", JSON.stringify(REAL)); }
+(function dedupeReal(){ const best = new Map(), keep = []; let cut = 0; const kOf = t => !t.closed && t.t? [t.src||"", t.sym, t.side, t.t].join("|") : null;
+  for(const t of REAL){ const k = kOf(t); if(!k) continue; const b = best.get(k); if(!b || ((b.auto && !b.confirmed) && !(t.auto && !t.confirmed))) best.set(k, t); }
+  for(const t of REAL){ const k = kOf(t); if(k && best.get(k) !== t){ cut++; continue; } keep.push(t); }
+  if(cut){ REAL.length = 0; keep.forEach(t=>REAL.push(t)); saveReal(); setTimeout(()=>toast(`Removed ${cut} doubled-up trade${cut>1?"s":""} from Live`), 1500); } })();
 // ---------- Live tab extras: per trade chart, profit over time, timeline, fees and funding, notes. Per bot insights.
 function srcKey(t){ if(t.src==="auto" || (!t.src && t.auto)) return "rule"; if(t.src && STRATS.some(x=>x.id===t.src)) return t.src; return t.src && t.src.length > 6 && t.src!=="scanner"? t.src : "manual"; }
 function srcLabel(k){ if(k==="rule") return "Live rule alerts"; if(k==="manual") return "Your own picks"; const s = STRATS.find(x=>x.id===k); if(s) return s.name; const t = REAL.find(x=>x.src===k); return t? (t.srcName||"Old strategy") : "Old strategy"; }
@@ -1153,7 +1157,7 @@ function openTake(o){
     if(dup){ Object.assign(dup, {entry:e, size:sz, lev:+$("#tkL").value||dup.lev, stop:st||dup.stop, confirmed:true}); addEv(dup, "You logged it again, so this one was updated"); saveReal(); $("#sheet").classList.remove("show"); toast("Already logged, so I updated it"); render(); return; }
     REAL.push({id:Date.now().toString(36), sym:o.sym, tf:o.tf, side:o.side, entry:e, size:sz, lev:+$("#tkL").value||null, stop:st,
       tp1: st? e + s*2*Math.abs(e-st) : null, exit:o.exit||"safer", t:o.t||null, src:o.src||"scanner", srcName:o.srcName||"Scanner", opened:Date.now(), closed:null, exitPx:null});
-    saveReal(); $("#sheet").classList.remove("show"); UI.acc = "live"; localStorage.setItem("ps_acc","live"); toast("Logged as a LIVE trade"); liveFetch(); render(); };
+    saveReal(); $("#sheet").classList.remove("show"); UI.acc = "live"; localStorage.setItem("ps_acc","live"); toast("Saved to Live ✓ (tap In Live to see it)"); liveFetch(); render(); };
 }
 function openClose(t, edit){
   $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b style="font-size:18px">${edit?"Edit":"Close"} ${esc(t.sym)} ${t.side.toLowerCase()}</b></div>
@@ -1199,7 +1203,9 @@ function paperTradeCard(t, cfg, base){
       <b class="${usd>=0?"up":"dn"}" style="margin-left:auto">${t.wait?"waiting":`${sgnM(usd)} (${pct>=0?"+":""}${pct.toFixed(2)}%)`}</b></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(e)} · now ${fmt(px)}${I.stop!=null?` · stop ${fmt(I.stop)}${toStop!=null?` (${toStop.toFixed(1)}% away)`:""}`:""}${toTp!=null&&toTp>0&&ex!=="st"&&(!cfg.style||cfg.style==="rule"||cfg.style==="scalp1h")?` · TP1 ${fmt(I.tp1)} (${toTp.toFixed(1)}% away)`:""} · in for ${dur(hrs)}</div>
     <div style="font-size:12px;margin-top:4px">${mood} ${wait}</div>${evList(I.events)}
-    <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px;border-color:var(--o);color:#ffb067" data-st="btake|${t._sid}|${t.sym}~${t.t}~${t.side}">I took this trade</button></div></div>`;
+    <div class="row" style="margin-top:6px">${(()=>{ const inLive = REAL.find(x=>x.src===t._sid && x.sym===t.sym && x.t===t.t && (x.side==="LONG")===(t.side>0));
+      return inLive? `<button class="btn" style="flex:none;padding:8px 12px;font-size:12px;background:var(--o);color:#1a0d00;border:0" data-st="lfilter|${t._sid}">In Live ✓ ${inLive.closed?"(closed)":""} · View</button>`
+        : `<button class="btn" style="flex:none;padding:8px 12px;font-size:12px;border-color:var(--o);color:#ffb067" data-st="btake|${t._sid}|${t.sym}~${t.t}~${t.side}">I took this trade</button>`; })()}</div></div>`;
 }
 function realInsight(t){
   const s = t.side==="LONG"? 1 : -1, px = D.live[t.sym] ?? t.entry, risk = t.stop? Math.abs(t.entry - t.stop) : null, Rn = risk? s*(px-t.entry)/risk : null;
@@ -1281,7 +1287,7 @@ async function renderBots(){
         <div style="font-size:12px;color:var(--mut)">${run.openT.length} open${run.openT.length?`, ${sgnM(run.openPnl)} right now`:""}</div>
         ${miniCurve(run.curve)}
         ${run.openT.map((t,k)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px"><span class="pill ${t.side>0?"L":"S"}">${t.side>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
-          <span class="${t.R>=0?"up":"dn"}">${t.wait?"waiting for entry":sgnM(t.stake*t.R)}</span><button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px" data-st="btake|${s.id}|${t.sym}~${t.t}~${t.side}">I took this trade</button></div>`).join("")}
+          <span class="${t.R>=0?"up":"dn"}">${t.wait?"waiting for entry":sgnM(t.stake*t.R)}</span>${REAL.some(x=>x.src===s.id && x.sym===t.sym && x.t===t.t && (x.side==="LONG")===(t.side>0))? `<button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px;background:var(--o);color:#1a0d00;border:0" data-st="lfilter|${s.id}">In Live ✓</button>` : `<button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px" data-st="btake|${s.id}|${t.sym}~${t.t}~${t.side}">I took this trade</button>`}</div>`).join("")}
         ${!run.n && !run.openT.length? `<div style="font-size:12px;color:var(--dim);margin-top:6px">No trades yet. ${s.cfg.tf==="1D"?"Daily signals come once a day after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`:""}</div>`; }
     if(realS.length) h += `<div style="font-size:12px;margin-top:8px">${BADGE.live} Your real trades from this strategy: ${realS.length}, closed profit <b class="${realPnlS>=0?"up":"dn"}">${sgnM(realPnlS)}</b></div>`;
     const canBot = true;
