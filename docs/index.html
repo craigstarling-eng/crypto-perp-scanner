@@ -274,15 +274,38 @@ function renderBoard(){
 
 function tradeList(){ return D.paper? Object.entries(D.paper.trades).map(([k,t])=>({...t,_k:k})).sort((a,b)=>b.time_utc.localeCompare(a.time_utc)) : []; }
 D.live = {}; D.liveAt = null; D.liveSrc = "";
-async function liveFetch(){ // live prices for open paper trades, every 5 minutes
-  const open = tradeList().filter(t=>["open","waiting"].includes(t.status)).concat(REAL.filter(t=>!t.closed).map(t=>({symbol:t.sym}))); if(!open.length) return;
+async function liveFetch(){ // live prices for open trades, every 5 minutes
+  const open = tradeList().filter(t=>["open","waiting"].includes(t.status)).concat(REAL.filter(t=>!t.closed).map(t=>({symbol:t.sym})));
+  await fillEntries();
+  if(!open.length && !STRATS.some(x=>x.dep || x.live)) return;
   try { const r = await fetch("https://contract.mexc.com/api/v1/contract/ticker"); const j = await r.json();
-    for(const x of (j.data||[])) { const sym = x.symbol.replace("_USDT",""); if(open.some(t=>t.symbol===sym)) D.live[sym] = +x.lastPrice; }
+    for(const x of (j.data||[])) { if(/_USDT$/.test(x.symbol)) D.live[x.symbol.replace("_USDT","")] = +x.lastPrice; }
     if(!(j.data||[]).length) throw new Error("empty"); D.liveSrc = "MEXC"; }
   catch(e){ try { const ids = [...new Set(open.map(t=>t.cg_id).filter(Boolean))];
       if(ids.length){ const j = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`)).json();
         for(const t of open) if(t.cg_id && j[t.cg_id]) D.live[t.symbol] = j[t.cg_id].usd; D.liveSrc = "CoinGecko"; } } catch(e2){} }
-  if(open.some(t=>D.live[t.symbol]!=null)) D.liveAt = new Date(); if(["hist","bots"].includes(curView())) render(); }
+  if(Object.keys(D.live).length) D.liveAt = new Date(); if(["hist","bots"].includes(curView())) render(); }
+// Entry prices straight from MEXC: when a bot signal's entry candle has opened, read its opening price on the phone
+// instead of waiting for the next hourly scan. The scan still records the official numbers later.
+const ENTRYC = JSON.parse(localStorage.getItem("ps_entryc")||"{}"), ENTRYERR = {};
+const entryKey = (tf, sym, t) => tf+"|"+sym+"|"+t;
+const IVL = {"1D":["Day1",86400], "4H":["Hour4",14400], "1H":["Min60",3600]};
+async function fillEntries(){
+  const want = [], now = Date.now()/1000;
+  for(const tf of ["1D","4H"]){ const d = LABD["live_"+tf.toLowerCase()]; if(!d) continue; const c = d.cols;
+    for(let i=0;i<c.t.length;i++) if(c.wait[i] && !c.entry[i] && c.t[i] <= now && now - c.t[i] < IVL[tf][1]*3) want.push([tf, c.sym[i], c.t[i]]); }
+  const st = LABD.live_styles; if(st && st.styles) for(const rows of Object.values(st.styles)) for(const r of rows) if(r.wait && r.t <= now && now - r.t < 86400*3) want.push(["1D", r.sym, r.t]);
+  let got = false;
+  for(const [tf, sym, t] of want){ const k = entryKey(tf, sym, t); if(ENTRYC[k]) continue;
+    try { let e = null;
+      for(const c of [sym+"_USDT", "1000"+sym+"_USDT"]){ const d = await mexcGet(`kline/${c}?interval=${IVL[tf][0]}&start=${t}&end=${t+IVL[tf][1]}`).catch(()=>null);
+        if(d && d.time){ const i = d.time.indexOf(t); if(i >= 0){ e = +d.open[i]; break; } } }
+      if(e){ ENTRYC[k] = {e, at:Date.now()}; got = true; delete ENTRYERR[k]; } else ENTRYERR[k] = true;
+    } catch(err){ ENTRYERR[k] = true; } }
+  for(const k of Object.keys(ENTRYC)) if(Date.now() - ENTRYC[k].at > 4*86400e3) delete ENTRYC[k];
+  if(got){ localStorage.setItem("ps_entryc", JSON.stringify(ENTRYC)); for(const k in REPCACHE) delete REPCACHE[k]; }
+  return got;
+}
 function tradeDetail(t){
   const s = t.side==="LONG"?1:-1, e = t.entry||t.plan_entry, risk = Math.abs(e-t.stop), px = D.live[t.symbol] ?? t.last ?? e;
   const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk : t.R, usd = rNow*S.acct*S.risk/100;
@@ -502,7 +525,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v41"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v42"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -842,9 +865,14 @@ function rowsFor(cfg, d, live){
     const sc = 10*c.cnt[i] + 10*c.A[i] + 5*(c.btc[i]===1) + 15*(c.oi[i]===1 && c.fu[i]===1 && c.fg[i]===1) + 5*pc(c.tv[i]);
     if(sc < (cfg.minScore||0)) continue;
     const fee = (c.fee[i]||0)*cfg.fee/0.1, Rf = c["R_"+cfg.exit][i];
-    if(live){ const open = Rf==null;
-      out.push({t:c.t[i], x: open? Infinity : c.t[i]+c["x_"+cfg.exit][i], R: open? (c["N_"+cfg.exit][i]||0)-fee : Rf-fee, sc, rank:c.rank[i], open,
-        sym:c.sym[i], side:c.side[i], wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf, info:c["I_"+cfg.exit]?c["I_"+cfg.exit][i]:null}); }
+    if(live){ const open = Rf==null; let row = {t:c.t[i], x: open? Infinity : c.t[i]+c["x_"+cfg.exit][i], R: open? (c["N_"+cfg.exit][i]||0)-fee : Rf-fee, sc, rank:c.rank[i], open,
+        sym:c.sym[i], side:c.side[i], wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf, info:c["I_"+cfg.exit]?c["I_"+cfg.exit][i]:null};
+      if(row.wait && !row.entry){ const f = ENTRYC[entryKey(d.meta.tf, row.sym, row.t)];
+        if(f && row.stop){ const e = f.e, sd = row.side>0?1:-1, risk = Math.abs(e - row.stop), px = D.live[row.sym] ?? row.last, first = cfg.exit==="trail"? 1.5 : 2;
+          row = Object.assign(row, {wait:0, entry:e, phone:true, R: risk? sd*(px-e)/risk - 0.001*e/risk : 0,
+            info:{stage:0, stop:row.stop, entry:e, be:e+sd*risk, tp1:e+sd*first*risk, events:[[row.t, `Entered at ${fmt(e)} (price read from MEXC on your phone)`]]}}); }
+        else if(ENTRYERR[entryKey(d.meta.tf, row.sym, row.t)]) row.entryErr = true; }
+      out.push(row); }
     else out.push({t:c.t[i], x:c.t[i]+c["x_"+cfg.exit][i], R:Rf-fee, sc, rank:c.rank[i], side:c.side[i], sym:c.sym?c.sym[i]:null});
   }
   if(cfg.perDay){ const by = {}; out.forEach(r=>{ const k = Math.floor(r.t/86400); (by[k] = by[k]||[]).push(r); });
@@ -890,8 +918,9 @@ function styleLiveRows(cfg){
         wait: t.status==="waiting", entry:t.entry||t.plan_entry, last:t.last, stop:t.stop, tf:"1H", rank:0, info:{stop:t.stop, tp1:t.tp1, entry:t.entry||t.plan_entry}}); }
     return out.sort((a,b)=>a.t-b.t); }
   const d = LABD.live_styles, st = d && d.styles && d.styles[cfg.style]; if(!st) return null;
-  return st.filter(r=>okDir(r.side) && !(r.rank && r.rank > (cfg.coins||100))).map(r=>({t:r.t, x: r.open? Infinity : r.x, R:r.R, open:r.open, sym:r.sym, side:r.side,
-    wait:r.wait, entry:r.entry, last:r.last, stop:r.stop, tf:"1D", rank:r.rank, info:{stop:r.stop, entry:r.entry}}));
+  return st.filter(r=>okDir(r.side) && !(r.rank && r.rank > (cfg.coins||100))).map(r=>{ const f = r.wait && ENTRYC[entryKey("1D", r.sym, r.t)];
+    if(f){ const e = f.e, risk = Math.abs(e - r.stop), px = D.live[r.sym] ?? r.last; return {t:r.t, x:Infinity, R: risk? r.side*(px-e)/risk - 0.001*e/risk : 0, open:true, sym:r.sym, side:r.side, wait:false, entry:e, last:px, stop:r.stop, tf:"1D", rank:r.rank, phone:true, info:{stop:r.stop, entry:e}}; }
+    return {t:r.t, x: r.open? Infinity : r.x, R:r.R, open:r.open, sym:r.sym, side:r.side, wait:r.wait, entry:r.entry, last:r.last, stop:r.stop, tf:"1D", rank:r.rank, info:{stop:r.stop, entry:r.entry}}; });
 }
 function liveRowsFor(cfg){
   if(cfg.style && cfg.style!=="rule") return styleLiveRows(cfg);
@@ -1130,7 +1159,7 @@ function paperTradeCard(t, cfg, base){
   const toStop = (I.stop!=null && px)? Math.abs(px-I.stop)/px*100 : null, toTp = (I.tp1 && px && stage<2)? s*(I.tp1-px)/px*100 : null;
   const hrs = (Date.now()/1000 - t.t)/3600, ex = cfg.exit;
   let wait = "";
-  if(t.wait) wait = "The entry candle has opened. The entry price fills in on the next hourly scan.";
+  if(t.wait) wait = t.entryErr? "Couldn't get the entry price from MEXC just now. It fills in on the next hourly scan, or try refresh." : "Getting the entry price from MEXC…";
   else if(cfg.style && cfg.style!=="rule" && cfg.style!=="scalp1h") wait = `Closes on a daily close through the opposite ${cfg.style==="break55"?"20":"10"}-day low/high, or at the stop. Gives up after 60 days.`;
   else if(cfg.style==="scalp1h") wait = `Hourly trade: stop moves to entry once up the risk, half comes off at ${fmt(I.tp1)}, rest at the second target.`;
   else if(ex==="st") wait = `Closes when Supertrend flips on a ${t.tf==="1D"?"daily":"4 hour"} close. Supertrend is still with the trade.`;
@@ -1570,7 +1599,7 @@ document.addEventListener("keydown", e=>{ if(e.key!=="Escape" || !$("#sheet").cl
 })();
 $("#gear").onclick = openSettings;
 $("#refresh").onclick = () => { load(true); toast("Refreshed"); };
-document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
+document.addEventListener("visibilitychange", () => { if(!document.hidden) load().then(liveFetch); });
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update(); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) r.update(); }); });
   const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", ()=>{ const last = +sessionStorage.getItem("ps_sw_reload")||0;
