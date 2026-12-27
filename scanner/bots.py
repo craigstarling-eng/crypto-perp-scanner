@@ -106,6 +106,45 @@ def record(log, tf, sym, contract, rank, side, df, checks, A, btc_ok, cnt):
                 "stop": float(last["close"] - (1 if side == "LONG" else -1) * C.ATR_STOP_MULT * last["atr"])}
 
 
+_LIVE = {}
+
+
+def _forming(contract, tf):
+    if (contract, tf) not in _LIVE:
+        try:
+            from .data import klines
+            _LIVE[(contract, tf)] = klines(contract, tf, bars=3, closed_only=False)
+        except Exception as e:
+            print("bot forming candle fetch failed", contract, e)
+            _LIVE[(contract, tf)] = None
+    return _LIVE[(contract, tf)]
+
+
+def _fill_forming(r, df, i, side, st_dir):
+    live = _forming(r["contract"], r["tf"])
+    if live is None or not len(live):
+        return False
+    row = live[live["time"] == r["t"]]
+    if row.empty:
+        return False
+    ext = pd.concat([df, row[["time", "open", "high", "low", "close", "volume"]]], ignore_index=True).ffill()
+    sd = np.append(st_dir, st_dir[-1])
+    e = float(row["open"].iloc[0])
+    risk = abs(e - (df.close.values[i] - r["side"] * C.ATR_STOP_MULT * df.atr.values[i]))
+    r["fee"] = round(0.001 * e / risk, 4) if risk > 0 else 0.0
+    r["entry"] = e
+    r["last"] = float(row["close"].iloc[0])
+    r["wait"] = False
+    r["bars"] = 0
+    for ex in EXITS:
+        if ex in r["done"]:
+            continue
+        state, R, tx, inf = sim_live(ext, sd, i, side, ex)
+        r.setdefault("info", {})[ex] = {k: (round(v, 8) if isinstance(v, float) else v) for k, v in inf.items()} if inf else {}
+        r["out"][ex] = round(R, 3)          # never final from a candle still forming
+    return True
+
+
 def update(log, get_frame, supertrend):
     """Bring every logged signal up to date. get_frame(contract, tf) returns the computed candle frame or None."""
     now = time.time()
@@ -125,6 +164,11 @@ def update(log, get_frame, supertrend):
         st_dir = np.where(up.values, 1, np.where(dn.values, -1, 0))
         side = "LONG" if r["side"] > 0 else "SHORT"
         e = df.open.values[i + 1] if i + 1 < len(df) else None
+        if e is None and np.isfinite(df.atr.values[i]):
+            # The entry candle has opened but not closed: the trade is in at its open price. Show it as open with the
+            # result so far; exits only become final once that candle closes and the closed-candle check runs.
+            if _fill_forming(r, df, i, side, st_dir):
+                continue
         if e is not None and np.isfinite(df.atr.values[i]):
             risk = abs(e - (df.close.values[i] - r["side"] * C.ATR_STOP_MULT * df.atr.values[i]))
             r["fee"] = round(0.001 * e / risk, 4) if risk > 0 else 0.0

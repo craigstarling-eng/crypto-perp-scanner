@@ -244,3 +244,22 @@ def test_styles_live_matches_backtest():
         live = [r for r in L.style_trades(c, a, b, m, f) if not r["open"]]
         bt = breakout_trades(c, "X", a, b, m, f)
         assert [round(r["R"], 3) for r in live[:len(bt)]] == [round(r["R"], 3) for r in bt][:len(live)], key
+
+
+def test_bot_fills_from_forming_candle(monkeypatch):
+    import numpy as np
+    import pandas as pd
+    from scanner import bots
+    from scanner.signals import compute
+    n = 120; rng = np.random.default_rng(3); p = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n + 1)))
+    import time as _tm
+    t = int(_tm.time()) // 14400 * 14400 - (n - 1) * 14400 + np.arange(n + 1) * 14400
+    full = pd.DataFrame({"time": t, "open": p, "high": p * 1.01, "low": p * 0.99, "close": p * 1.002, "volume": 1e6})
+    full["dt"] = pd.to_datetime(full.time, unit="s", utc=True)
+    df = compute(full.iloc[:n].copy())
+    bots._LIVE.clear()
+    monkeypatch.setattr(bots, "_forming", lambda c, tf: full.iloc[n - 1:])
+    r = {"contract": "X_USDT", "tf": "4H", "t": int(t[n]), "side": 1, "done": {}, "out": {}}
+    up = pd.Series([True] * n); dn = pd.Series([False] * n)
+    bots.update({"k": r}, lambda c, tf: df, lambda d: (up.reindex(range(len(d)), fill_value=True), dn.reindex(range(len(d)), fill_value=False)))
+    assert r["entry"] == float(full.open.iloc[n]) and r["wait"] is False and r["out"]
