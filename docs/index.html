@@ -499,7 +499,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v32"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v33"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -680,11 +680,12 @@ function labRows(){
 }
 function labRun(rows, from, to){ return labRunFor(rows, from, to, LAB); }
 function labRunFor(rows, from, to, cfg){
-  const tr = rows.filter(r=>r.t>=from && r.t<to), ev = [];
-  tr.forEach((r,k)=>{ ev.push([r.t,1,k]); if(!r.open) ev.push([r.x,0,k]); });
+  const tr = rows.filter(r=>r.t>=from && r.t<to), ev = [], start = cfg.start || S.acct, fl = (cfg.flows||[]).filter(f=>f.t>=from && f.t<to);
+  tr.forEach((r,k)=>{ ev.push([r.t,1,k]); if(!r.open) ev.push([r.x,0,k]); }); fl.forEach((f,k)=>ev.push([f.t,2,k]));
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-  let bal = S.acct, peak = S.acct, dd = 0, open = new Set(), taken = [], curve = [[tr.length? tr[0].t : from, S.acct]]; const stake = {};
+  let bal = start, peak = start, dd = 0, netFlow = 0, open = new Set(), taken = [], curve = [[tr.length? Math.min(tr[0].t, fl.length?fl[0].t:9e12) : from, start]]; const stake = {};
   for(const [ts,kind,k] of ev){
+    if(kind===2){ bal += fl[k].amt; peak += fl[k].amt; netFlow += fl[k].amt; curve.push([ts,bal]); continue; }
     if(kind===1){ if(open.size >= cfg.maxOpen) continue; stake[k] = bal*cfg.risk/100; open.add(k); taken.push(k); continue; }
     if(!open.has(k)) continue; open.delete(k); bal += stake[k]*tr[k].R; peak = Math.max(peak,bal); dd = Math.min(dd, bal/peak-1); curve.push([ts,bal]);
   }
@@ -692,7 +693,7 @@ function labRunFor(rows, from, to, cfg){
   const months = n? Math.max(1,(Math.min(to, Date.now()/1000) - (tr[taken[0]]||{t:from}).t)/86400/30.44) : 1;
   const openT = taken.filter(k=>tr[k].open).map(k=>Object.assign({stake:stake[k]}, tr[k]));
   const openPnl = openT.reduce((a,t)=>a+t.stake*t.R,0);
-  return {n, wins, avg, bal, dd, curve, perMonth:(bal-S.acct)/months, months, openT, openPnl, closedT: closed.map(k=>Object.assign({stake:stake[k]}, tr[k]))};
+  return {n, wins, avg, bal, dd, curve, perMonth:(bal-start-netFlow)/months, months, openT, openPnl, start, netFlow, flows:fl, profit: bal-start-netFlow, closedT: closed.map(k=>Object.assign({stake:stake[k]}, tr[k]))};
 }
 async function liveLoad(tf){
   const k = "live_"+tf.toLowerCase();
@@ -701,7 +702,7 @@ async function liveLoad(tf){
   return LABD[k];
 }
 function botRun(s, cfg){
-  cfg = cfg || s.cfg; const d = LABD["live_"+cfg.tf.toLowerCase()]; if(!d || !s.dep) return null;
+  cfg = Object.assign({}, cfg || s.cfg, {start: s.start || S.acct, flows: s.flows || []}); const d = LABD["live_"+cfg.tf.toLowerCase()]; if(!d || !s.dep) return null;
   return labRunFor(rowsFor(cfg, d, true), s.dep, s.paused || 9e9, cfg);
 }
 function stratReport(s){
@@ -734,7 +735,7 @@ function autoLive(){
     if(!r){ if(closeT < since || skip.has(k)) continue;
       const e = t.entry || t.plan_entry, risk = Math.abs(e - t.stop), p = ((D.setups&&D.setups.latest)||[]).find(x=>x.sym===t.symbol && x.tf===t.tf && x.side===t.side);
       r = {id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pkey:k, auto:true, confirmed:false, sym:t.symbol, tf:t.tf, side:t.side, entry:e,
-        size: risk? Math.round(S.acct*S.risk/100/(risk/e)) : 0, lev: p? p.leverage : null, stop:t.stop, tp1:t.tp1, tp2:t.tp2, order:"Market order at the daily open",
+        size: risk? Math.round(liveBalance()*S.risk/100/(risk/e)) : 0, lev: p? p.leverage : null, stop:t.stop, tp1:t.tp1, tp2:t.tp2, order:"Market order at the daily open",
         exit: t.exit_rule==="supertrend"?"safer":t.exit_rule||"safer", t: Math.floor(closeT/1000), src:"auto", srcName:"Live rule alert", opened:closeT, closed:null, exitPx:null};
       REAL.push(r); changed = true; }
     if(isAssumed(r) && !r.closed){
@@ -752,7 +753,7 @@ function autoLive(){
       let r = REAL.find(x=>x.pkey===k);
       if(!r){ if(skip.has(k)) continue; const e = t.entry || t.last, stop = t.stop, risk = stop? Math.abs(e-stop) : null;
         r = {id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pkey:k, auto:true, confirmed:false, sym:t.sym, tf:t.tf, side:sd>0?"LONG":"SHORT", entry:e,
-          size: risk? Math.round(S.acct*s.cfg.risk/100/(risk/e)) : 0, lev:null, stop, tp1: risk? e+sd*(s.cfg.exit==="trail"?1.5:2)*risk : null, tp2: risk&&s.cfg.exit==="targets"? e+sd*3*risk : null,
+          size: risk? Math.round(liveBalance()*s.cfg.risk/100/(risk/e)) : 0, lev:null, stop, tp1: risk? e+sd*(s.cfg.exit==="trail"?1.5:2)*risk : null, tp2: risk&&s.cfg.exit==="targets"? e+sd*3*risk : null,
           order:"Market order at the next "+(t.tf==="1D"?"daily":"4 hour")+" open", exit:s.cfg.exit, t:t.t, src:s.id, srcName:s.name, opened:t.t*1000, closed:null, exitPx:null};
         REAL.push(r); changed = true; }
       if(isAssumed(r) && !r.closed){
@@ -762,6 +763,39 @@ function autoLive(){
     }
   }
   if(changed) saveReal(); return changed;
+}
+let LIVEACC = JSON.parse(localStorage.getItem("ps_liveacc")||"null");
+function saveLiveAcc(){ localStorage.setItem("ps_liveacc", JSON.stringify(LIVEACC)); }
+function liveStart(){ return LIVEACC && LIVEACC.start ? LIVEACC.start : S.acct; }
+function liveBalance(){ const fl = (LIVEACC&&LIVEACC.flows||[]).reduce((a,f)=>a+f.amt,0);
+  return liveStart() + fl + REAL.filter(t=>t.closed && !isAssumed(t)).reduce((a,t)=>a+realPnl(t,t.exitPx),0); }
+function flowList(fl){ if(!fl || !fl.length) return "";
+  return `<details style="margin-top:4px"><summary style="font-size:12px;color:var(--mut)">Deposits and withdrawals (${fl.length})</summary>${fl.slice().reverse().map(f=>`<div style="display:flex;font-size:12px;padding:4px 0;border-top:1px solid var(--line)"><span>${new Date(f.t*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"})}</span><span class="${f.amt>=0?"up":"dn"}" style="margin-left:auto">${f.amt>=0?"Deposit +":"Withdraw -"}${money(Math.abs(f.amt))}</span></div>`).join("")}</details>`; }
+function openFlow(target, dir){
+  const isLive = target==="live", s = isLive? null : STRATS.find(x=>x.id===target);
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${isLive?BADGE.live:BADGE.paper}<b style="font-size:18px">${dir==="in"?"Deposit":"Withdraw"}${isLive?" (live account)":` (${esc(s.name)})`}</b></div>
+    <div class="note" style="margin-top:6px">This changes the balance without counting as profit or loss. New trades are sized on the new balance.${isLive?" Enter what you actually moved in or out of MEXC.":""}</div>
+    <label>Amount (USDT)</label><input id="flAmt" type="number" inputmode="decimal" step="any" placeholder="100">
+    <div class="row"><button class="btn" id="flSave" style="background:${isLive?"var(--o)":"var(--p)"};color:${isLive?"#1a0d00":"#fff"};border:0">${dir==="in"?"Add deposit":"Record withdrawal"}</button><button class="btn" data-close>Cancel</button></div>`;
+  showSheet();
+  $("#flSave").onclick = () => { const v = +$("#flAmt").value; if(!(v>0)){ toast("Enter an amount first"); return; }
+    const f = {t:Math.floor(Date.now()/1000), amt: dir==="in"? v : -v};
+    if(isLive){ if(!LIVEACC) LIVEACC = {start:S.acct, flows:[]}; LIVEACC.flows = LIVEACC.flows||[]; LIVEACC.flows.push(f); saveLiveAcc(); }
+    else { s.flows = s.flows||[]; s.flows.push(f); saveStrats(); }
+    $("#sheet").classList.remove("show"); toast(dir==="in"? "Deposit added" : "Withdrawal recorded"); render(); };
+}
+function openStart(kind, id){
+  const s = id? STRATS.find(x=>x.id===id) : null, isLive = kind==="live";
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${isLive?BADGE.live:BADGE.paper}<b style="font-size:18px">${isLive?"Your live account balance":"Starting balance for this paper bot"}</b></div>
+    <div class="note" style="margin-top:6px">${isLive?"What's in your MEXC futures account now. Live trades are sized from this, and deposits or withdrawals can be added later without counting as profit.":"Pretend money for the paper bot. Its trades are sized from this, and you can add deposits or withdrawals later."}</div>
+    <label>Balance (USDT)</label><input id="stBal" type="number" inputmode="decimal" step="any" value="${isLive? (LIVEACC&&LIVEACC.start||S.acct) : (s&&s.start||1000)}">
+    <div class="row"><button class="btn" id="stSave" style="background:${isLive?"var(--o)":"var(--p)"};color:${isLive?"#1a0d00":"#fff"};border:0">${isLive? (s? "Save and go live" : "Save") : "Deploy paper bot"}</button><button class="btn" data-close>Cancel</button></div>`;
+  showSheet();
+  $("#stSave").onclick = () => { const v = +$("#stBal").value; if(!(v>0)){ toast("Enter a balance first"); return; } const now = Math.floor(Date.now()/1000);
+    if(isLive){ LIVEACC = Object.assign({flows:[]}, LIVEACC||{}, {start:v}); saveLiveAcc();
+      if(s){ s.live = now; s.liveStop = null; saveStrats(); }
+      $("#sheet").classList.remove("show"); toast(s? "Live. New signals land in LIVE as Assumed trades." : "Live balance saved"); render(); return; }
+    s.start = v; s.flows = s.flows||[]; s.dep = now; s.paused = null; saveStrats(); $("#sheet").classList.remove("show"); toast("Paper bot running from now"); renderBots(); };
 }
 function realPnl(t, px){ const s = t.side==="LONG"?1:-1; return s*(px/t.entry-1)*t.size - 0.001*t.size; }
 function realView(){
@@ -789,8 +823,10 @@ function realView(){
         <div class="row"><button class="btn" style="background:var(--o);color:#1a0d00;border:0" data-st="rconf|${t.id}">Confirm</button><button class="btn" data-st="redit|${t.id}">Edit and save</button><button class="btn" data-st="rskip|${t.id}">Didn't take it</button></div>`
       : t.closed? "" : `${t.ruleSaid?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule closed this signal (${esc(t.ruleSaid)}). Tap Close trade with your exit price.</div>`:""}<div class="row"><button class="btn" data-st="rclose|${t.id}">Close trade</button><button class="btn" data-st="redit|${t.id}">Edit</button><button class="btn" data-st="rdel|${t.id}">Delete from log</button></div>`}</div>`; };
   return `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b></div>
-      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(S.acct+closedPnl)}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${sgnM(closedPnl)} (${(closedPnl/S.acct*100).toFixed(1)}%)</span></div>
-      <div style="font-size:12px;color:var(--mut)">Starting from your ${money(S.acct)} account setting. ${done.length} closed · ${done.length?Math.round(100*wins/done.length):0}% won · ${open.length} open${open.length?` (${sgnM(openPnl)} right now)`:""}</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(liveBalance())}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${sgnM(closedPnl)} (${(closedPnl/liveStart()*100).toFixed(1)}%)</span></div>
+      <div style="font-size:12px;color:var(--mut)">Started with ${money(liveStart())}${(()=>{ const nf = (LIVEACC&&LIVEACC.flows||[]).reduce((a,f)=>a+f.amt,0); return nf? `, ${nf>0?"added":"taken out"} ${money(Math.abs(nf))}` : ""; })()}. Profit counts trades only. ${done.length} closed · ${done.length?Math.round(100*wins/done.length):0}% won · ${open.length} open${open.length?` (${sgnM(openPnl)} right now)`:""}</div>
+      ${flowList(LIVEACC&&LIVEACC.flows)}
+      <div class="row"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="livebal">${LIVEACC?"Starting balance":"Set your balance"}</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|live|in">Deposit</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|live|out">Withdraw</button></div>
       <div style="font-size:11px;color:var(--dim);margin-top:6px">Only trades you placed on MEXC yourself and logged with "I took this trade". Profit is after about 0.1% fees. Kept on this phone only, separate from paper trades.</div></div>`
     + (ASM.length? `<div class="card" style="border:2px dashed var(--y)"><div style="display:flex;align-items:center;gap:8px">${BADGE.assumed}<b>Waiting for you to confirm</b></div>
         <div style="font-size:12px;color:var(--mut);margin-top:4px">${aOpen.length} open (${sgnM(aOpenPnl)} now) · ${aDone.length} closed (${sgnM(aDonePnl)}). Live rule alerts land here filled in. They aren't counted in your real totals above until you confirm them.</div></div>`
@@ -806,7 +842,7 @@ function openTake(o){
   $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b style="font-size:18px">I took this trade</b></div>
     <div class="note" style="margin-top:6px">${o.side} ${esc(o.sym)} ${o.tf}. Fill in what you actually got on MEXC. It's logged as a real trade, separate from paper.</div>
     <label>Entry price you got</label><input id="tkE" type="number" inputmode="decimal" step="any" value="${o.entry}">
-    <label>Position size (USDT, not margin)</label><input id="tkS" type="number" inputmode="decimal" step="any" value="${Math.round(o.size||S.acct*S.risk/100/0.03)}">
+    <label>Position size (USDT, not margin)</label><input id="tkS" type="number" inputmode="decimal" step="any" value="${Math.round(o.size||liveBalance()*S.risk/100/0.03)}">
     <label>Leverage</label><input id="tkL" type="number" inputmode="decimal" step="any" value="${o.lev||""}">
     <label>Stop</label><input id="tkStop" type="number" inputmode="decimal" step="any" value="${o.stop??""}">
     <div class="row"><button class="btn" id="tkSave" style="background:var(--o);color:#1a0d00;border:0">Log LIVE trade</button></div>`;
@@ -842,10 +878,10 @@ function tfHours(tf){ return tf==="1D"? 24 : tf==="4H"? 4 : 1; }
 function dur(h){ return h < 48? Math.round(h)+" hours" : (h/24).toFixed(h<240?1:0)+" days"; }
 function evList(evs){ if(!evs || !evs.length) return "";
   return `<details style="margin-top:4px"><summary style="font-size:12px;color:var(--mut)">What's happened (${evs.length})</summary><div style="font-size:12px;color:var(--mut)">${evs.slice().sort((a,b)=>b[0]-a[0]).map(([t,txt])=>`<div style="padding:3px 0;border-top:1px solid var(--line)"><span style="color:var(--dim)">${new Date(t*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</span> · ${esc(txt)}</div>`).join("")}</div></details>`; }
-function paperTradeCard(t, cfg){
+function paperTradeCard(t, cfg, base){
   const s = t.side>0? 1 : -1, I = t.info || {}, px = D.live[t.sym] ?? t.last, e = I.entry || t.entry, stage = I.stage||0;
   const riskPx = e && I.stop!=null ? Math.abs(e - (stage? (e - s*Math.abs(I.be-e)) : I.stop)) : null;
-  const Rn = (riskPx && px)? s*(px-e)/riskPx : t.R, usd = t.stake*(t.wait? 0 : t.R), pct = usd/S.acct*100;
+  const Rn = (riskPx && px)? s*(px-e)/riskPx : t.R, usd = t.stake*(t.wait? 0 : t.R), pct = usd/(base||S.acct)*100;
   const toStop = (I.stop!=null && px)? Math.abs(px-I.stop)/px*100 : null, toTp = (I.tp1 && px && stage<2)? s*(I.tp1-px)/px*100 : null;
   const hrs = (Date.now()/1000 - t.t)/3600, ex = cfg.exit;
   let wait = "";
@@ -885,16 +921,19 @@ function runningNow(){
           : `<button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="rclose|${t.id}">Close trade</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="redit|${t.id}">Edit</button>`}</div></div>`; }).join("")}</div>`;
   }
   for(const s of bots){
-    const run = botRun(s); if(!run) continue; const rep = stratReport(s), prof = run.bal - S.acct + run.openPnl;
+    const run = botRun(s); if(!run) continue; const rep = stratReport(s), prof = run.profit + run.openPnl;
     run.openT.forEach((t,k)=>{ t._sid = s.id; t._k = k; });
     const btAvg = rep? rep.own.b.avg*s.cfg.risk : null, liveAvg = run.n? run.avg*s.cfg.risk : null;
     const vs = btAvg==null? "" : run.n < 10? `Too early to compare with the backtest (${run.n} closed, needs 10). The backtest made ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% a trade last year.`
       : `Averaging ${liveAvg>=0?"+":""}${liveAvg.toFixed(2)}% a trade vs ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% in the backtest, so it's ${liveAvg>=btAvg*0.7?"tracking well":liveAvg>0?"behind the backtest but still making money":"doing worse than the backtest"}.`;
     const closedEv = run.closedT.slice().sort((a,b)=>b.x-a.x).slice(0,5);
-    h += `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${sgnM(prof)} (${(prof/S.acct*100).toFixed(2)}%)</b></div>
+    h += `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${sgnM(prof)} (${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%)</b></div>
+      <div style="font-size:12px;margin-top:2px">Balance <b>${money(run.bal + run.openPnl)}</b> · started with ${money(run.start)}${run.netFlow?` · ${run.netFlow>0?"added":"taken out"} ${money(Math.abs(run.netFlow))}`:""} · profit ${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}% of money put in</div>
       <div style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
       <div style="font-size:12px;margin-top:4px">${vs}</div>
-      ${run.openT.map(t=>paperTradeCard(t, s.cfg)).join("") || `<div style="font-size:12px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">No open trades. ${s.cfg.tf==="1D"?"Daily signals come once a day, just after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`}
+      ${run.openT.map(t=>paperTradeCard(t, s.cfg, run.start)).join("") || `<div style="font-size:12px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">No open trades. ${s.cfg.tf==="1D"?"Daily signals come once a day, just after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`}
+      ${flowList(s.flows)}
+      <div class="row"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|${s.id}|in">Deposit</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|${s.id}|out">Withdraw</button></div>
       ${closedEv.length? `<details style="margin-top:6px"><summary style="font-size:12px;color:var(--mut)">Recently closed (${closedEv.length})</summary>${closedEv.map(t=>`<div style="display:flex;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line)"><span>${new Date(t.x*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</span><span>${t.side>0?"L":"S"} ${esc(t.sym)}</span><span class="${t.R>=0?"up":"dn"}" style="margin-left:auto">${sgnM(t.stake*t.R)}</span></div>`).join("")}</details>` : ""}
     </div>`;
   }
@@ -930,8 +969,8 @@ async function renderBots(){
           If you tweaked settings until last year looked good, treat the rating as too high.</details>`; }
     else h += `<div class="note" style="margin-top:8px">Loading the backtest…</div>`;
     if(rep) h += stratMore(s, rep);
-    if(run && !s.paused){ h += `<div style="font-size:12px;margin-top:8px">${BADGE.paper} Running: ${sgnM(run.bal-S.acct+run.openPnl)} so far, ${run.openT.length} open. Details under Running now at the top.</div>`; }
-    else if(run){ const prof = run.bal - S.acct;
+    if(run && !s.paused){ h += `<div style="font-size:12px;margin-top:8px">${BADGE.paper} Running: ${sgnM(run.profit+run.openPnl)} so far, ${run.openT.length} open. Details under Running now at the top.</div>`; }
+    else if(run){ const prof = run.profit;
       h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
         <div style="display:flex;align-items:center;gap:8px">${BADGE.paper}<span style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${s.paused?", paused "+new Date(s.paused*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}):""}</span></div>
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><b class="${prof>=0?"up":"dn"}" style="font-size:20px">${sgnM(prof)}</b><span style="font-size:12px;color:var(--mut)">${(prof/S.acct*100).toFixed(2)}% of account · ${run.n} closed · ${run.n?Math.round(100*run.wins/run.n):0}% won</span></div>
@@ -1026,7 +1065,7 @@ function openFull(s){
     <table><tr><th>Closed</th><th>Coin</th><th>Result</th></tr>${last.map(t=>`<tr><td>${new Date(t.x*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</td><td>${t.side>0?'<span class="up">L</span>':'<span class="dn">S</span>'} ${esc(t.sym||rankSym(t.rank))}</td><td class="${t.R>=0?"up":"dn"}">${sgnM(t.stake*t.R)} (${(t.R*cfg.risk>=0?"+":"")}${(t.R*cfg.risk).toFixed(2)}%)</td></tr>`).join("")}</table>
     <div class="sec">${BADGE.paper} Paper bot so far</div>
     <div style="font-size:13px">${!run? (cfg.style!=="rule"? "Paper bots run on the scanner rule only." : "Not deployed yet. Deploy it from the Bots tab to start a fair live test.") :
-      `Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}: <b class="${run.bal>=S.acct?"up":"dn"}">${sgnM(run.bal-S.acct)}</b> (${((run.bal/S.acct-1)*100).toFixed(2)}%), ${run.n} closed, ${run.openT.length} open${run.openT.length?` (${sgnM(run.openPnl)} right now)`:""}.`}</div>
+      `Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}: <b class="${run.profit>=0?"up":"dn"}">${sgnM(run.profit)}</b> (${(run.profit/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%), ${run.n} closed, ${run.openT.length} open${run.openT.length?` (${sgnM(run.openPnl)} right now)`:""}.`}</div>
     ${run && run.closedT.length? `<table><tr><th>Closed</th><th>Coin</th><th>Result</th></tr>${run.closedT.slice().sort((x,y)=>y.x-x.x).slice(0,20).map(t=>`<tr><td>${new Date(t.x*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</td><td>${t.side>0?"L":"S"} ${esc(t.sym)}</td><td class="${t.R>=0?"up":"dn"}">${sgnM(t.stake*t.R)}</td></tr>`).join("")}</table>`:""}
     <div class="sec">Every setting</div>
     <table>${settings.map(([k,v])=>`<tr><td>${k}</td><td>${esc(String(v))}</td></tr>`).join("")}</table>
@@ -1076,11 +1115,13 @@ function stratAction(act, id, k){
   if(act==="acc"){ UI.acc = id; localStorage.setItem("ps_acc", id); renderHist(); return; }
   if(act==="full"){ const s2 = STRATS.find(x=>x.id===id); if(s2) openFull(s2); return; }
   if(act==="toptoggle"){ UI.topOpen = !UI.topOpen; renderBots(); return; }
+  if(act==="flow"){ openFlow(id, k); return; }
+  if(act==="livebal"){ openStart("live"); return; }
   if(act==="topadd" || act==="topdep"){ const r = LABD.top_bots.top[+id]; const cfg = Object.assign({}, r.cfg); const now = Math.floor(Date.now()/1000);
     const have = STRATS.find(x=>sameCfg(x.cfg, cfg));
-    if(have){ if(act==="topdep" && !have.dep){ have.dep = now; have.paused = null; saveStrats(); toast("Already saved, paper bot started"); } else toast(`Already saved as "${have.name}"`); renderBots(); return; }
-    STRATS.unshift({id:now.toString(36)+id, name:"Search #"+(+id+1)+": "+sensibleName(cfg), cfg, made:now, dep: act==="topdep"? now : null, paused:null});
-    saveStrats(); toast(act==="topdep"? "Saved and paper bot running" : "Saved"); renderBots(); return; }
+    if(have){ if(act==="topdep" && !have.dep){ openStart("paper", have.id); return; } toast(`Already saved as "${have.name}"`); renderBots(); return; }
+    const ns = {id:now.toString(36)+id, name:"Search #"+(+id+1)+": "+sensibleName(cfg), cfg, made:now, dep:null, paused:null};
+    STRATS.unshift(ns); saveStrats(); if(act==="topdep"){ openStart("paper", ns.id); return; } toast("Saved"); renderBots(); return; }
   if(act==="sens"){ $("#stName").value = sensibleName(LAB); return; }
   if(act==="silly"){ $("#stName").value = sillyName(); return; }
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
@@ -1092,9 +1133,9 @@ function stratAction(act, id, k){
   if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from your log? This can't be undone.")){ REAL.splice(i,1); saveReal(); render(); } return; }
   if(!s) return;
   if(act==="golive"){ openGoLive(s); return; }
-  if(act==="golive2"){ s.live = Math.floor(Date.now()/1000); s.liveStop = null; $("#sheet").classList.remove("show"); toast("Live. New signals land in LIVE as Assumed trades."); }
+  if(act==="golive2"){ if(!LIVEACC){ openStart("live", s.id); return; } s.live = Math.floor(Date.now()/1000); s.liveStop = null; $("#sheet").classList.remove("show"); toast("Live. New signals land in LIVE as Assumed trades."); }
   if(act==="unlive"){ if(!confirm(`Stop live for "${s.name}"? Trades already in LIVE stay. Also unsubscribe from its alerts in ntfy if you turned them on.`)) return; s.live = null; toast("Stopped. No new signals go to LIVE."); }
-  if(act==="deploy"){ s.dep = Math.floor(Date.now()/1000); s.paused = null; toast("Paper bot running from now"); }
+  if(act==="deploy"){ openStart("paper", s.id); return; }
   if(act==="pause"){ s.paused = Math.floor(Date.now()/1000); toast("Paused. Open trades still play out."); }
   if(act==="resume"){ if(confirm("Resume? Signals while it was paused stay skipped.")){ s.paused = null; } }
   if(act==="del"){ if(!confirm(`Delete "${s.name}"? Its paper bot results go too, and this can't be undone.`)) return; STRATS.splice(STRATS.indexOf(s),1); }
@@ -1102,7 +1143,7 @@ function stratAction(act, id, k){
     document.querySelector("nav button[data-v='lab']").click(); return; }
   if(act==="btake"){ const run = botRun(s), t = run && run.openT[+k]; if(!t) return; const e = t.entry || t.last;
     openTake({sym:t.sym, tf:t.tf, side:t.side>0?"LONG":"SHORT", entry:e, stop:t.stop, exit:s.cfg.exit, t:t.t, src:s.id, srcName:s.name,
-      size: t.stop? S.acct*S.risk/100/(Math.abs(e-t.stop)/e) : null}); return; }
+      size: t.stop? liveBalance()*S.risk/100/(Math.abs(e-t.stop)/e) : null}); return; }
   saveStrats(); renderBots();
 }
 
