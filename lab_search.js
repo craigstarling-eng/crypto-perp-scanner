@@ -66,6 +66,6 @@ console.log("\nVARIED TOP 10"); top2.forEach((r,i)=>console.log(i+1, fam(r), "ne
 console.log("beat live on both:", beatBoth.length, "of", uniq.length, "; of those long-only:", beatBoth.filter(r=>r.c.dir==="long").length, "top30:", beatBoth.filter(r=>r.c.coins===30).length, "1D:", beatBoth.filter(r=>r.c.tf==="1D").length);
 const bb = beatBoth.filter(r=>r.c.dir==="both" && r.c.coins===100).sort((x,y)=>y.b.bal-x.b.bal).slice(0,5);
 console.log("beat both, both directions, top100:"); bb.forEach(r=>console.log(fam(r),"need",r.c.need,"tech",r.c.tech,"ex",r.c.oi,"A",r.c.A,"vol",r.c.vol,"ms",r.c.minScore,"pd",r.c.perDay,"mkt",r.c.mkt,"stab",r.c.stab,"|",Math.round(r.a.bal),r.a.n,"|",Math.round(r.b.bal),r.b.n,"dd",(Math.min(r.a.dd,r.b.dd)*100).toFixed(1),"score",r.score));
-out.top = top2.map(r=>({cfg:r.c, earlier:Math.round(r.a.bal), last:Math.round(r.b.bal), n:[r.a.n,r.b.n], won:[Math.round(100*r.a.w/r.a.n), Math.round(100*r.b.w/r.b.n)], dd:Math.round(-Math.min(r.a.dd,r.b.dd)*1000)/10, score:r.score}));
+out.top = top2.map((r,i)=>({tid:require("crypto").createHash("sha1").update(JSON.stringify(Object.fromEntries(Object.entries(r.c).sort()))).digest("hex").slice(0,6), name:"Search #"+(i+1), cfg:r.c, earlier:Math.round(r.a.bal), last:Math.round(r.b.bal), n:[r.a.n,r.b.n], won:[Math.round(100*r.a.w/r.a.n), Math.round(100*r.b.w/r.b.n)], dd:Math.round(-Math.min(r.a.dd,r.b.dd)*1000)/10, score:r.score}));
 out.beatBoth = beatBoth.length;
 fs.writeFileSync(__dirname + "/docs/data/top_bots.json", JSON.stringify(out, null, 1));

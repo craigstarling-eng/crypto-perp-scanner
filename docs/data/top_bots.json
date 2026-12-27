@@ -48,7 +48,9 @@
     22
    ],
    "dd": 18,
-   "score": 42
+   "score": 42,
+   "tid": "384f13",
+   "name": "Search #1"
   },
   {
    "cfg": {
@@ -84,7 +86,9 @@
     30
    ],
    "dd": 18,
-   "score": 82
+   "score": 82,
+   "tid": "68d9f1",
+   "name": "Search #2"
   },
   {
    "cfg": {
@@ -120,7 +124,9 @@
     37
    ],
    "dd": 18,
-   "score": 57
+   "score": 57,
+   "tid": "0328de",
+   "name": "Search #3"
   },
   {
    "cfg": {
@@ -156,7 +162,9 @@
     25
    ],
    "dd": 26.9,
-   "score": 35
+   "score": 35,
+   "tid": "fc6017",
+   "name": "Search #4"
   },
   {
    "cfg": {
@@ -192,7 +200,9 @@
     21
    ],
    "dd": 17.4,
-   "score": 41
+   "score": 41,
+   "tid": "e87957",
+   "name": "Search #5"
   },
   {
    "cfg": {
@@ -228,7 +238,9 @@
     31
    ],
    "dd": 17.4,
-   "score": 83
+   "score": 83,
+   "tid": "f8a9d6",
+   "name": "Search #6"
   },
   {
    "cfg": {
@@ -264,7 +276,9 @@
     27
    ],
    "dd": 39.9,
-   "score": 43
+   "score": 43,
+   "tid": "8cbafa",
+   "name": "Search #7"
   },
   {
    "cfg": {
@@ -300,7 +314,9 @@
     37
    ],
    "dd": 18.6,
-   "score": 56
+   "score": 56,
+   "tid": "a808a9",
+   "name": "Search #8"
   },
   {
    "cfg": {
@@ -336,7 +352,9 @@
     30
    ],
    "dd": 31.5,
-   "score": 54
+   "score": 54,
+   "tid": "163ad8",
+   "name": "Search #9"
   },
   {
    "cfg": {
@@ -372,7 +390,9 @@
     31
    ],
    "dd": 24.5,
-   "score": 75
+   "score": 75,
+   "tid": "dec435",
+   "name": "Search #10"
   }
  ],
  "top50last": [

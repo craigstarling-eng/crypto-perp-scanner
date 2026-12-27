@@ -166,3 +166,91 @@ def write(log):
         meta = {"tf": tf, "made": pd.Timestamp.utcnow().isoformat(timespec="minutes"), "rows": len(rs), "exits": EXITS, "tech": TECH}
         (APP / f"live_{tf.lower()}.json").write_text(json.dumps({"meta": meta, "cols": cols}, separators=(",", ":"),
                                                                default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+
+
+def _score(r):
+    pc = bin(r["tv"]).count("1")
+    return 10 * r["cnt"] + 10 * r["A"] + 5 * (r["btc"] == 1) + 15 * (r["oi"] == 1 and r["fu"] == 1 and r["fg"] == 1) + 5 * pc
+
+
+def _series(name):
+    try:
+        return json.loads((APP / name).read_text())
+    except Exception:
+        return None
+
+
+def _at(series, key, t):
+    if not series or not series.get("t"):
+        return None
+    import bisect
+    j = bisect.bisect_right(series["t"], t) - 1
+    return series[key][j] if j >= 0 else None
+
+
+def matches(cfg, r, br=None, st=None):
+    """Same filters as the app's rowsFor, for one logged signal (perDay handled by the caller)."""
+    if r["tf"] != cfg["tf"] or r["cnt"] < cfg["need"] or r["rank"] > cfg["coins"]:
+        return False
+    if cfg["dir"] != "both" and (cfg["dir"] == "long") != (r["side"] > 0):
+        return False
+    if bin(r["tv"]).count("1") < cfg["tech"]:
+        return False
+    if (cfg["oi"] and r["oi"] == 0) or (cfg["fu"] and r["fu"] == 0) or (cfg["fg"] and r["fg"] == 0):
+        return False
+    if cfg["A"] and not r["A"]:
+        return False
+    if cfg.get("btc") and r["btc"] == 0:
+        return False
+    if cfg.get("vol") and not ((r.get("vr") or 0) >= cfg["vol"]):
+        return False
+    if cfg.get("stab"):
+        v = _at(st, "c7" if cfg["stab"] == 7 else "c30", r["t"])
+        if v is not None and ((r["side"] > 0 and v <= 0) or (r["side"] < 0 and v >= 0)):
+            return False
+    if cfg.get("mkt"):
+        m = _at(br, "pct", r["t"])
+        if m is not None and ((r["side"] > 0 and m < cfg["mkt"]) or (r["side"] < 0 and m > 100 - cfg["mkt"])):
+            return False
+    return _score(r) >= (cfg.get("minScore") or 0)
+
+
+def push_strategies(log, new_keys, base, app_url):
+    """Push new signals for each ready-made search strategy to its own ntfy topic (<base>-b<tid>).
+    Only the phones subscribed to that topic (via the app's Go live button) get them."""
+    import requests
+    top = _series("top_bots.json")
+    if not base or not top or not new_keys:
+        return
+    br, st = _series("breadth.json"), _series("stables.json")
+    for b in top.get("top", []):
+        cfg, tid = b["cfg"], b.get("tid")
+        if not tid:
+            continue
+        hits = []
+        for k in new_keys:
+            r = log.get(k)
+            if not r or time.time() - r["t"] > STEP[r["tf"]] * 1.2 or not matches(cfg, r, br, st):
+                continue
+            if cfg.get("perDay"):
+                day = [x for x in log.values() if x["tf"] == r["tf"] and x["t"] // 86400 == r["t"] // 86400 and matches(cfg, x, br, st)]
+                day.sort(key=lambda x: (-_score(x), x["rank"]))
+                if r not in day[:cfg["perDay"]]:
+                    continue
+            hits.append(r)
+        if not hits:
+            continue
+        lines = []
+        for r in hits:
+            side = "LONG" if r["side"] > 0 else "SHORT"
+            px = r.get("last") or 0
+            stp = r.get("stop")
+            lines.append(f"{side} {r['sym']} {r['tf']} · entry about {px:.6g}" + (f" · stop {stp:.6g}" if stp else ""))
+        first = hits[0]
+        title = f"{first['tf']} BOT {b.get('name', tid)}: " + (f"{'long' if first['side'] > 0 else 'short'} {first['sym']}" if len(hits) == 1 else f"{len(hits)} signals")
+        try:
+            rq = requests.post(f"https://ntfy.sh/{base}-b{tid}", data="\n".join(lines).encode(),
+                               headers={"Title": title, "Tags": "robot", "Click": app_url}, timeout=20)
+            print("bot push", tid, rq.status_code)
+        except Exception as e:
+            print("bot push error", e)

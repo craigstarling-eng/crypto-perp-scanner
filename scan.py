@@ -217,6 +217,7 @@ def main():
             print("fear greed fail", e)
     found, rows = [], []
     botlog = bots.load()
+    keys_before = set(botlog)
     btc_200 = None
     if btc is not None:
         bd = frame(btc, "1D")
@@ -466,6 +467,11 @@ def main():
             return extra[key]
         bots.update(botlog, bot_frame, supertrend)
         bots.write(botlog)
+        try:
+            from scanner.export import APP_URL
+            bots.push_strategies(botlog, set(botlog) - keys_before, os.getenv("NTFY_TOPIC"), APP_URL)
+        except Exception as e:
+            print("bot push warn", e)
         print("bot log:", len(botlog), "signals")
     except Exception as e:
         print(f"bot log error: {e}")

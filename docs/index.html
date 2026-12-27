@@ -187,6 +187,7 @@ async function load(){
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
+  try { await Promise.all([liveLoad("1D"), liveLoad("4H"), labLoad("breadth"), labLoad("stables")]); } catch(e){}
   autoLive();
   render();
 }
@@ -498,7 +499,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v31"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v32"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -742,6 +743,24 @@ function autoLive(){
     }
     if(r && r.confirmed && !r.closed && "R" in t && !r.ruleSaid){ r.ruleSaid = t.exit || "exit rule"; changed = true; }
   }
+  // strategies set to Go live: their signals since going live land here as assumed trades
+  for(const s of STRATS.filter(x=>x.live && x.cfg.style==="rule")){
+    const d = LABD["live_"+s.cfg.tf.toLowerCase()]; if(!d) continue;
+    const run = labRunFor(rowsFor(s.cfg, d, true), s.live, s.liveStop || 9e9, s.cfg);
+    for(const t of run.openT.concat(run.closedT)){
+      const k = "strat:"+s.id+":"+t.tf+"|"+t.sym+"|"+t.side+"|"+t.t, sd = t.side>0? 1 : -1;
+      let r = REAL.find(x=>x.pkey===k);
+      if(!r){ if(skip.has(k)) continue; const e = t.entry || t.last, stop = t.stop, risk = stop? Math.abs(e-stop) : null;
+        r = {id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pkey:k, auto:true, confirmed:false, sym:t.sym, tf:t.tf, side:sd>0?"LONG":"SHORT", entry:e,
+          size: risk? Math.round(S.acct*s.cfg.risk/100/(risk/e)) : 0, lev:null, stop, tp1: risk? e+sd*(s.cfg.exit==="trail"?1.5:2)*risk : null, tp2: risk&&s.cfg.exit==="targets"? e+sd*3*risk : null,
+          order:"Market order at the next "+(t.tf==="1D"?"daily":"4 hour")+" open", exit:s.cfg.exit, t:t.t, src:s.id, srcName:s.name, opened:t.t*1000, closed:null, exitPx:null};
+        REAL.push(r); changed = true; }
+      if(isAssumed(r) && !r.closed){
+        if(t.entry && t.entry !== r.entry){ r.entry = t.entry; changed = true; }
+        if(!t.open && r.stop){ r.exitPx = r.entry + sd*t.R*Math.abs(r.entry - r.stop); r.closed = t.x*1000; r.closedBy = "exit rule"; changed = true; }
+      }
+    }
+  }
   if(changed) saveReal(); return changed;
 }
 function realPnl(t, px){ const s = t.side==="LONG"?1:-1; return s*(px/t.entry-1)*t.size - 0.001*t.size; }
@@ -895,7 +914,7 @@ async function renderBots(){
     const realS = REAL.filter(t=>t.src===s.id && !isAssumed(t)), realPnlS = realS.filter(t=>t.closed).reduce((a,t)=>a+realPnl(t,t.exitPx),0);
     const sc = rep? rep.score : null, scCls = sc==null? "" : sc>=75? "up" : sc>=55? "" : "dn";
     h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(s.name)}</b>
-        <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>
+        <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>${s.live?BADGE.live:""}
         ${sc!=null?`<span style="margin-left:auto;text-align:right"><b class="${scCls}" style="font-size:18px">${sc}/100</b><span style="display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">rating</span></span>`:""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(sensibleName(s.cfg))}</div>`;
     if(rep){ const o = rep.own;
@@ -925,7 +944,10 @@ async function renderBots(){
     const canBot = s.cfg.style==="rule";
     h += `<div class="row" style="flex-wrap:wrap">${!canBot? "" : !s.dep? `<button class="btn" style="background:var(--p);color:#fff;border:0" data-st="deploy|${s.id}">Deploy paper bot</button>`
         : s.paused? `<button class="btn" data-st="resume|${s.id}">Resume</button>` : `<button class="btn" data-st="pause|${s.id}">Pause</button>`}
-      <button class="btn" data-st="load|${s.id}">Open in Lab</button><button class="btn" data-st="del|${s.id}">Delete</button></div>
+      <button class="btn" data-st="load|${s.id}">Open in Lab</button><button class="btn" data-st="del|${s.id}">Delete</button>
+      ${canBot? (s.live? `<button class="btn" style="flex-basis:100%;border:1px solid var(--o);color:#ffb067" data-st="unlive|${s.id}">Stop live (signals stop going to LIVE)</button>`
+        : `<button class="btn" style="flex-basis:100%;background:var(--o);color:#1a0d00;border:0" data-st="golive|${s.id}">Go live</button>`) : ""}</div>
+      ${s.live? `<div style="font-size:12px;margin-top:6px">${BADGE.live} Live since ${new Date(s.live*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}. Its signals land in LIVE as Assumed trades.${stratTid(s)?` <a href="https://ntfy.sh/${D.setups&&D.setups.settings.ntfy}-b${stratTid(s)}" target="_blank" rel="noopener" style="color:var(--a)">Turn on its push alerts</a>`:" Push alerts only work for the live rule and the Top 10 strategies, so check the app for this one."}</div>`:""}
       ${canBot?"":`<div class="note" style="margin-top:6px">Paper bots run on the scanner rule only. Breakout and short-term styles can be backtested but not run live yet.</div>`}</div>`;
   }
   h += topBotsCard();
@@ -1035,6 +1057,20 @@ function labSaveCard(){
     <input id="stName" placeholder="${esc(sensibleName(LAB))}" maxlength="40" style="margin-top:8px">
     <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
 }
+function stratTid(s){ const T = LABD.top_bots; if(!T || !T.top) return null; const m = T.top.find(r=>sameCfg(r.cfg, s.cfg)); return m && m.tid && D.setups && D.setups.settings.ntfy ? m.tid : null; }
+function openGoLive(s){
+  const rep = stratReport(s), run = s.dep? botRun(s) : null, days = s.dep? (Date.now()/1000 - s.dep)/86400 : 0;
+  const LV = (LABD.top_bots && LABD.top_bots.live) || {score:91}, warns = [];
+  if(!s.dep || days < 21 || !run || run.n < 10) warns.push(`Its paper bot has ${s.dep? `${Math.floor(days)} days and ${run?run.n:0} closed trades` : "not run yet"}. A few weeks and 10+ trades on paper first is safer.`);
+  if(rep && rep.score < LV.score) warns.push(`It rates ${rep.score}/100, below the live rule's ${LV.score}/100.`);
+  const tid = stratTid(s);
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b style="font-size:18px">Go live with ${esc(s.name)}?</b></div>
+    ${warns.length? `<div class="note" style="color:var(--y);margin-top:8px">${warns.join("<br>")}</div>` : ""}
+    <div style="font-size:13px;margin-top:10px">From now on, each signal this strategy takes lands in your LIVE trades as an amber Assumed trade, filled in with entry, stop and size at ${s.cfg.risk}% a trade. You still place every trade on MEXC yourself, then Confirm, Edit and save, or tap Didn't take it.</div>
+    <div style="font-size:13px;margin-top:8px">${tid? "Push alerts: after you tap Go live, tap Turn on its push alerts to subscribe in ntfy." : "Push alerts only work for the live rule and the Top 10 strategies. For this one, new signals show when you open the app."}</div>
+    <div class="row"><button class="btn" style="background:var(--o);color:#1a0d00;border:0" data-st="golive2|${s.id}">Go live</button><button class="btn" data-close>Not now</button></div>`;
+  showSheet();
+}
 function stratAction(act, id, k){
   const s = STRATS.find(x=>x.id===id);
   if(act==="acc"){ UI.acc = id; localStorage.setItem("ps_acc", id); renderHist(); return; }
@@ -1055,6 +1091,9 @@ function stratAction(act, id, k){
   if(act==="rclose" || act==="redit"){ const t = REAL.find(x=>x.id===id); if(t) openClose(t, act==="redit"); return; }
   if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from your log? This can't be undone.")){ REAL.splice(i,1); saveReal(); render(); } return; }
   if(!s) return;
+  if(act==="golive"){ openGoLive(s); return; }
+  if(act==="golive2"){ s.live = Math.floor(Date.now()/1000); s.liveStop = null; $("#sheet").classList.remove("show"); toast("Live. New signals land in LIVE as Assumed trades."); }
+  if(act==="unlive"){ if(!confirm(`Stop live for "${s.name}"? Trades already in LIVE stay. Also unsubscribe from its alerts in ntfy if you turned them on.`)) return; s.live = null; toast("Stopped. No new signals go to LIVE."); }
   if(act==="deploy"){ s.dep = Math.floor(Date.now()/1000); s.paused = null; toast("Paper bot running from now"); }
   if(act==="pause"){ s.paused = Math.floor(Date.now()/1000); toast("Paused. Open trades still play out."); }
   if(act==="resume"){ if(confirm("Resume? Signals while it was paused stay skipped.")){ s.paused = null; } }
