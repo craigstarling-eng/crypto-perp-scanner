@@ -279,6 +279,16 @@ def main():
 
     OUT.mkdir(exist_ok=True)
     found.sort(key=lambda x: -x["score"])
+    for tf_, n_best in C.BEST_PER_DAY.items():
+        ok = [x for x in found if x["tf"] == tf_ and x["p"].get("filters") and x["p"]["filters"]["pass"]]
+        for k, x in enumerate(ok):
+            fl = x["p"]["filters"]
+            fl["checks"][f"Best {n_best} today"] = k < n_best
+            if k >= n_best:
+                fl["fails"].append(f"Best {n_best}"); fl["pass"] = False
+                for r in rows:
+                    if (r["tf"], r["symbol"], r["side"]) == (tf_, x["sym"], x["p"]["side"]):
+                        r["passed"] = "0"
     top = found[:10]
     alerts = [f"#{i} · score {x['score']}\n" + x["text"] for i, x in enumerate(top, 1)]
     header = f"Perp scan {now:%d %b %H:%M} UTC ({', '.join(tfs)})"

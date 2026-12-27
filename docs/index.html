@@ -177,6 +177,7 @@ function card(p, i){
   const fl = p.filters, fchips = fl? `<div class="tags">${[["OI", fl.oi_chg!=null? `OI ${fl.oi_chg>0?"+":""}${fl.oi_chg.toFixed(1)}% 3d`:"OI n/a"],
       ["Funding", fl.funding!=null? `Funding ${(fl.funding*100).toFixed(3)}%`:"Funding n/a"],["F&G", fl.fg!=null? `Fear & Greed ${fl.fg}`:"F&G n/a"]]
       .concat(Object.keys(fl.checks).filter(k=>k.startsWith("Tech")).map(k=>[k,k.replace("Tech","Trend filters")+" agree"]))
+      .concat(Object.keys(fl.checks).filter(k=>k.startsWith("Best ")).map(k=>[k, fl.checks[k]? `In today's ${k.slice(5,6)} best` : `Not in today's ${k.slice(5,6)} best`]))
       .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
   const filtered = fl && !fl.pass;
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Unfiltered signals like this: ${P(p.bt)} a trade</span>`;
@@ -472,7 +473,7 @@ function renderStats(){
 function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); }
 
 // ---------- Lab: test your own settings on past signals ----------
-const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0},
+const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2},
                   "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0}};
 const LAB = Object.assign({tf:"1D", risk:1, tries:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
 LAB.tries = 0;

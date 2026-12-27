@@ -60,6 +60,9 @@ BE_AT_R = 1.0   # move the stop to entry once price reaches 1R (round 4 test)
 # "safer" (1D, Trappy chose it 26 Dec): hard ATR stop, stop to entry once up the risk, half off at TP1 (2x the risk),
 # Supertrend flip closes the rest. Trades opened before keep the rule they started with.
 EXIT_MODE = {"1D": "safer", "4H": "targets", "1H": "targets"}
+# Only the highest-scored setups that pass the filters each scan count as live (Trappy chose "best 2 a day", 27 Dec).
+# The rest still show in the app as filtered out and are paper tracked as such.
+BEST_PER_DAY = {"1D": 2}
 ST_TIME_STOP = 60
 UNLOCK_WARN_PCT = 1.0   # warn when 1%+ of unlocked supply unlocks in the next 14 days
 UNLOCK_SKIP_LONGS = False  # set True only if unlock_test.py shows skipping helps
