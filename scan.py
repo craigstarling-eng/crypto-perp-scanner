@@ -475,6 +475,13 @@ def main():
         print("bot log:", len(botlog), "signals")
     except Exception as e:
         print(f"bot log error: {e}")
+    # Breakout-type trading styles: rebuilt from the daily candles so their paper bots and Go live strategies can follow them
+    if "1D" in tfs:
+        try:
+            from scanner import styles_live
+            styles_live.write({c["symbol"]: frame(c, "1D") for c in coins}, rank_of)
+        except Exception as e:
+            print(f"styles live error: {e}")
     write_setups(found, now, tfs, OUT / "history.csv", stats)
 
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).

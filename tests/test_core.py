@@ -226,3 +226,21 @@ def test_sim_live_matches_lab_sim():
     state, R, _, _i = sim_live(df.iloc[:12], st, 10, "LONG", "st")
     assert state in ("open", "done")
     assert sim_live(df.iloc[:11], st, 10, "LONG", "st")[0] == "wait"
+
+
+def test_styles_live_matches_backtest():
+    import numpy as np
+    import pandas as pd
+    from breakout_test import breakout_trades
+    from scanner import styles_live as L
+    from scanner.signals import compute
+    n = 300; rng = np.random.default_rng(1); p = 100 * np.exp(np.cumsum(rng.normal(0.002, 0.03, n)))
+    t = (1700000000 // 86400 * 86400) + np.arange(n) * 86400
+    df = pd.DataFrame({"time": t, "open": p * (1 + rng.normal(0, 0.005, n)), "high": p * 1.02, "low": p * 0.98, "close": p,
+                       "volume": rng.uniform(1e6, 2e6, n)})
+    df["dt"] = pd.to_datetime(df.time, unit="s", utc=True)
+    c = compute(df)
+    for key, (a, b, m, f) in L.STYLES.items():
+        live = [r for r in L.style_trades(c, a, b, m, f) if not r["open"]]
+        bt = breakout_trades(c, "X", a, b, m, f)
+        assert [round(r["R"], 3) for r in live[:len(bt)]] == [round(r["R"], 3) for r in bt][:len(live)], key
