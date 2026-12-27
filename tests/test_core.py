@@ -223,6 +223,6 @@ def test_sim_live_matches_lab_sim():
                 assert b[0] == "done" and abs(a[0] - b[1]) < 1e-9 and int(df.time.iloc[a[1]]) == b[2]
                 checked += 1
     assert checked > 50
-    state, R, _ = sim_live(df.iloc[:12], st, 10, "LONG", "st")
+    state, R, _, _i = sim_live(df.iloc[:12], st, 10, "LONG", "st")
     assert state in ("open", "done")
     assert sim_live(df.iloc[:11], st, 10, "LONG", "st")[0] == "wait"

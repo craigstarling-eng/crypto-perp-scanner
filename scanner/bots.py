@@ -25,47 +25,56 @@ KEEP_DAYS = 400
 
 def sim_live(df, st_dir, i, side, style):
     """Same rules as lab_data.sim, but a trade still running comes back as open with its result so far.
-    Returns (state, R, exit_time) with state 'wait' (no entry candle yet), 'open' or 'done'."""
+    Returns (state, R, exit_time, info) with state 'wait' (no entry candle yet), 'open' or 'done'.
+    info: stage (0 nothing yet, 1 stop at entry, 2 half taken), stop level now, events [(time, text)]."""
     o, h, l, c, a = (df[k].values for k in ("open", "high", "low", "close", "atr"))
     n = len(df)
     if not np.isfinite(a[i]):
-        return "done", 0.0, None
+        return "done", 0.0, None, {}
     if i + 1 >= n:
-        return "wait", 0.0, None
+        return "wait", 0.0, None, {"stage": 0, "events": []}
     s = 1 if side == "LONG" else -1
     stop = c[i] - s * C.ATR_STOP_MULT * a[i]
     e = o[i + 1]
     risk = s * (e - stop)
     if risk <= 0:
-        return "done", 0.0, None
+        return "done", 0.0, None, {}
     R = lambda px: s * (px - e) / risk
     tgt = lambda r: e + s * r * risk
     frac, got, cur, half, peak = 1.0, 0.0, stop, False, e
     first = 1.5 if style == "trail" else 2.0
     end = min(i + 1 + MAX_BARS, n)
     T = df.time.values
+    ev = [(int(T[i + 1]), f"Entered at {e:.6g}, stop {stop:.6g}")]
+    info = lambda: {"stage": 2 if half else (1 if s * (cur - e) >= 0 else 0), "stop": float(cur), "events": ev,
+                    "tp1": float(tgt(first)), "be": float(tgt(1)), "entry": float(e)}
     for j in range(i + 1, end):
         adv, fav = (l[j], h[j]) if s == 1 else (h[j], l[j])
         if s * (adv - cur) <= 0:
             fill = o[j] if s * (o[j] - cur) < 0 else cur
-            return "done", got + frac * R(fill), int(T[j])
+            ev.append((int(T[j]), f"Closed at {fill:.6g} ({'stop at entry' if half or s * (cur - e) >= 0 else 'stop'})"))
+            return "done", got + frac * R(fill), int(T[j]), info()
         if style in ("safer", "targets") and s * (fav - tgt(1)) >= 0 and s * (e - cur) > 0:
-            cur = e
+            cur = e; ev.append((int(T[j]), "Up what was risked, stop moved to entry"))
         if style != "st" and not half and s * (fav - tgt(first)) >= 0:
             got += 0.5 * R(tgt(first)); frac, half = 0.5, True
             cur = e if s * (e - cur) > 0 else cur
+            ev.append((int(T[j]), f"Took half at {tgt(first):.6g}"))
         if style == "targets" and s * (fav - tgt(3)) >= 0:
-            return "done", got + frac * R(tgt(3)), int(T[j])
+            ev.append((int(T[j]), f"Closed the rest at {tgt(3):.6g}"))
+            return "done", got + frac * R(tgt(3)), int(T[j]), info()
         peak = max(peak, c[j]) if s == 1 else min(peak, c[j])
         if style == "trail" and half and np.isfinite(a[j]):
             cand = peak - s * 2 * a[j]
             if s * (cand - cur) > 0:
                 cur = cand
         if style in ("st", "safer") and st_dir[j] == -s:
-            return "done", got + frac * R(c[j]), int(T[j])
+            ev.append((int(T[j]), f"Supertrend flipped, closed at {c[j]:.6g}"))
+            return "done", got + frac * R(c[j]), int(T[j]), info()
     if end - (i + 1) >= MAX_BARS:
-        return "done", got + frac * R(c[end - 1]), int(T[end - 1])
-    return "open", got + frac * R(c[n - 1]), None
+        ev.append((int(T[end - 1]), "Time limit reached, closed"))
+        return "done", got + frac * R(c[end - 1]), int(T[end - 1]), info()
+    return "open", got + frac * R(c[n - 1]), None, info()
 
 
 def load():
@@ -124,7 +133,10 @@ def update(log, get_frame, supertrend):
         for ex in EXITS:
             if ex in r["done"]:
                 continue
-            state, R, tx = sim_live(df, st_dir, i, side, ex)
+            state, R, tx, inf = sim_live(df, st_dir, i, side, ex)
+            r.setdefault("info", {})[ex] = {k: (round(v, 8) if isinstance(v, float) else v) for k, v in inf.items()} if inf else {}
+            r["st_ok"] = bool(st_dir[-1] == r["side"])
+            r["bars"] = int(len(df) - 1 - i)
             if state == "done":
                 r["done"][ex] = [round(R, 3), (tx + STEP[r["tf"]] - r["t"]) if tx else 0]
                 r["out"].pop(ex, None)
@@ -142,6 +154,10 @@ def write(log):
         rs = sorted((r for r in log.values() if r["tf"] == tf), key=lambda r: r["t"])
         cols = {k: [r.get(k) for r in rs] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "entry", "last", "stop")}
         cols["fee"] = [r.get("fee", 0.0) for r in rs]
+        cols["st_ok"] = [int(bool(r.get("st_ok"))) for r in rs]
+        cols["bars"] = [r.get("bars") for r in rs]
+        for ex in EXITS:
+            cols["I_" + ex] = [(r.get("info") or {}).get(ex) for r in rs]
         cols["wait"] = [int(bool(r.get("wait"))) if len(r["done"]) < len(EXITS) else 0 for r in rs]
         for ex in EXITS:
             cols["R_" + ex] = [r["done"][ex][0] if ex in r["done"] else None for r in rs]

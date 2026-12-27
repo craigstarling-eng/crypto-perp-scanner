@@ -648,7 +648,7 @@ function rowsFor(cfg, d, live){
     const fee = (c.fee[i]||0)*cfg.fee/0.1, Rf = c["R_"+cfg.exit][i];
     if(live){ const open = Rf==null;
       out.push({t:c.t[i], x: open? Infinity : c.t[i]+c["x_"+cfg.exit][i], R: open? (c["N_"+cfg.exit][i]||0)-fee : Rf-fee, sc, rank:c.rank[i], open,
-        sym:c.sym[i], side:c.side[i], wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf}); }
+        sym:c.sym[i], side:c.side[i], wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf, info:c["I_"+cfg.exit]?c["I_"+cfg.exit][i]:null}); }
     else out.push({t:c.t[i], x:c.t[i]+c["x_"+cfg.exit][i], R:Rf-fee, sc, rank:c.rank[i], side:c.side[i], sym:c.sym?c.sym[i]:null});
   }
   if(cfg.perDay){ const by = {}; out.forEach(r=>{ const k = Math.floor(r.t/86400); (by[k] = by[k]||[]).push(r); });
@@ -768,13 +768,75 @@ function miniCurve(curve){
   const X = x => 4+(x-x0)/Math.max(1,x1-x0)*292, Y = y => 46-(y-y0)/Math.max(1e-9,y1-y0)*40;
   return `<svg viewBox="0 0 300 50" style="width:100%;height:50px;margin-top:6px"><path d="${curve.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${ys[ys.length-1]>=ys[0]?"var(--g)":"var(--r)"}" stroke-width="2"/></svg>`;
 }
+function tfHours(tf){ return tf==="1D"? 24 : tf==="4H"? 4 : 1; }
+function dur(h){ return h < 48? Math.round(h)+" hours" : (h/24).toFixed(h<240?1:0)+" days"; }
+function evList(evs){ if(!evs || !evs.length) return "";
+  return `<details style="margin-top:4px"><summary style="font-size:12px;color:var(--mut)">What's happened (${evs.length})</summary><div style="font-size:12px;color:var(--mut)">${evs.slice().sort((a,b)=>b[0]-a[0]).map(([t,txt])=>`<div style="padding:3px 0;border-top:1px solid var(--line)"><span style="color:var(--dim)">${new Date(t*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</span> · ${esc(txt)}</div>`).join("")}</div></details>`; }
+function paperTradeCard(t, cfg){
+  const s = t.side>0? 1 : -1, I = t.info || {}, px = D.live[t.sym] ?? t.last, e = I.entry || t.entry, stage = I.stage||0;
+  const riskPx = e && I.stop!=null ? Math.abs(e - (stage? (e - s*Math.abs(I.be-e)) : I.stop)) : null;
+  const Rn = (riskPx && px)? s*(px-e)/riskPx : t.R, usd = t.stake*(t.wait? 0 : t.R), pct = usd/S.acct*100;
+  const toStop = (I.stop!=null && px)? Math.abs(px-I.stop)/px*100 : null, toTp = (I.tp1 && px && stage<2)? s*(I.tp1-px)/px*100 : null;
+  const hrs = (Date.now()/1000 - t.t)/3600, ex = cfg.exit;
+  let wait = "";
+  if(t.wait) wait = "Waiting for the next candle to open to enter.";
+  else if(ex==="st") wait = `Closes when Supertrend flips on a ${t.tf==="1D"?"daily":"4 hour"} close. Supertrend is still with the trade.`;
+  else if(stage===0) wait = ex==="trail"? `Takes half and starts trailing at ${fmt(I.tp1)}.` : `Stop moves to entry if price reaches ${fmt(I.be)}. Half comes off at ${fmt(I.tp1)}.`;
+  else if(stage===1) wait = `Stop is at entry, so the worst case now is about break-even after fees. Half comes off at ${fmt(I.tp1)}.`;
+  else wait = ex==="safer"? "Half banked. The rest closes when Supertrend flips on a daily close." : ex==="targets"? "Half banked. The rest closes at the second target or back at entry." : "Half banked. The rest follows a trailing stop.";
+  const Rm = t.R, mood = t.wait? "" : Rm>=1? `Up ${Rm.toFixed(1)}x what was risked at the last close.` : Rm>=0? `Up ${(Rm*100).toFixed(0)}% of what was risked at the last close.` : `Down ${(-Rm*100).toFixed(0)}% of what was risked at the last close.`;
+  return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:6px"><span class="pill ${s>0?"L":"S"}">${s>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+      <b class="${usd>=0?"up":"dn"}" style="margin-left:auto">${t.wait?"waiting":`${sgnM(usd)} (${pct>=0?"+":""}${pct.toFixed(2)}%)`}</b></div>
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(e)} · now ${fmt(px)}${I.stop!=null?` · stop ${fmt(I.stop)}${toStop!=null?` (${toStop.toFixed(1)}% away)`:""}`:""}${toTp!=null&&toTp>0&&ex!=="st"?` · TP1 ${fmt(I.tp1)} (${toTp.toFixed(1)}% away)`:""} · in for ${dur(hrs)}</div>
+    <div style="font-size:12px;margin-top:4px">${mood} ${wait}</div>${evList(I.events)}
+    <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px;border-color:var(--o);color:#ffb067" data-st="btake|${t._sid}|${t._k}">I took this trade</button></div></div>`;
+}
+function realInsight(t){
+  const s = t.side==="LONG"? 1 : -1, px = D.live[t.sym] ?? t.entry, risk = t.stop? Math.abs(t.entry - t.stop) : null, Rn = risk? s*(px-t.entry)/risk : null;
+  const be = risk? t.entry + s*risk : null, hrs = (Date.now()-t.opened)/36e5, toStop = t.stop? Math.abs(px-t.stop)/px*100 : null;
+  let tip = "";
+  if(Rn==null) tip = "Add your stop (Edit) to get stop and target tips.";
+  else if(Rn < 1) tip = `Move your stop to entry if price reaches ${fmt(be)}.${t.tp1?` Take half at ${fmt(t.tp1)}.`:""}`;
+  else if(t.tp1 && s*(px-t.tp1) < 0) tip = `Up ${Rn.toFixed(1)}x what you risked. Move your stop to entry if you haven't. Take half at ${fmt(t.tp1)}.`;
+  else tip = `Past TP1. Take half if you haven't, keep the stop at entry${t.exit==="safer"||t.exit==="supertrend"||t.exit==="st"?", and close the rest when Supertrend flips on a daily close":""}.`;
+  return `<div style="font-size:12px;color:var(--mut);margin-top:4px">In for ${dur(hrs)}${toStop!=null?` · stop ${toStop.toFixed(1)}% away`:""}${Rn!=null?` · ${Rn>=0?"up":"down"} ${Math.abs(Rn).toFixed(1)}x the risk`:""}</div><div style="font-size:12px;margin-top:4px">${tip}</div>`;
+}
+function runningNow(){
+  const liveOpen = REAL.filter(t=>!t.closed), bots = STRATS.filter(s=>s.dep && !s.paused && s.cfg.style==="rule");
+  let h = `<div class="sec" style="font-size:14px;color:var(--txt);margin-top:2px">Running now</div>`;
+  if(!liveOpen.length && !bots.length) return h + `<div class="card" style="font-size:13px;color:var(--mut)">Nothing running. Deploy a paper bot from a strategy below, or tap "I took this trade" on a setup to track a real one.</div>`;
+  if(liveOpen.length){
+    const tot = liveOpen.reduce((a,t)=>a+realPnl(t, D.live[t.sym] ?? t.entry),0);
+    h += `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b><b class="${tot>=0?"up":"dn"}" style="margin-left:auto">${sgnM(tot)} (${(tot/S.acct*100).toFixed(2)}%)</b></div>
+      <div style="font-size:12px;color:var(--mut)">${liveOpen.length} open · prices refresh every 5 minutes${D.liveAt?`, last ${D.liveAt.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})}`:""}</div>
+      ${liveOpen.map(t=>{ const px = D.live[t.sym] ?? t.entry, pnl = realPnl(t,px); return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:6px"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span><b class="${pnl>=0?"up":"dn"}" style="margin-left:auto">${sgnM(pnl)} (${(pnl/S.acct*100).toFixed(2)}%)</b></div>
+        <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(t.entry)} · now ${fmt(px)} · size ${money(t.size)} · from ${esc(t.srcName||"Scanner")}</div>${realInsight(t)}
+        <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="rclose|${t.id}">Close trade</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="redit|${t.id}">Edit</button></div></div>`; }).join("")}</div>`;
+  }
+  for(const s of bots){
+    const run = botRun(s); if(!run) continue; const rep = stratReport(s), prof = run.bal - S.acct + run.openPnl;
+    run.openT.forEach((t,k)=>{ t._sid = s.id; t._k = k; });
+    const btAvg = rep? rep.own.b.avg*s.cfg.risk : null, liveAvg = run.n? run.avg*s.cfg.risk : null;
+    const vs = btAvg==null? "" : run.n < 10? `Too early to compare with the backtest (${run.n} closed, needs 10). The backtest made ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% a trade last year.`
+      : `Averaging ${liveAvg>=0?"+":""}${liveAvg.toFixed(2)}% a trade vs ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% in the backtest, so it's ${liveAvg>=btAvg*0.7?"tracking well":liveAvg>0?"behind the backtest but still making money":"doing worse than the backtest"}.`;
+    const closedEv = run.closedT.slice().sort((a,b)=>b.x-a.x).slice(0,5);
+    h += `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${sgnM(prof)} (${(prof/S.acct*100).toFixed(2)}%)</b></div>
+      <div style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
+      <div style="font-size:12px;margin-top:4px">${vs}</div>
+      ${run.openT.map(t=>paperTradeCard(t, s.cfg)).join("") || `<div style="font-size:12px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">No open trades. ${s.cfg.tf==="1D"?"Daily signals come once a day, just after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`}
+      ${closedEv.length? `<details style="margin-top:6px"><summary style="font-size:12px;color:var(--mut)">Recently closed (${closedEv.length})</summary>${closedEv.map(t=>`<div style="display:flex;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line)"><span>${new Date(t.x*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</span><span>${t.side>0?"L":"S"} ${esc(t.sym)}</span><span class="${t.R>=0?"up":"dn"}" style="margin-left:auto">${sgnM(t.stake*t.R)}</span></div>`).join("")}</details>` : ""}
+    </div>`;
+  }
+  return h;
+}
+
 async function renderBots(){
   const el = $("#v-bots");
   const need = new Set(); STRATS.forEach(s=>{ if(s.cfg.style==="rule") need.add("lab_"+s.cfg.tf.toLowerCase()); else need.add("lab_styles"); });
   await Promise.all([...need].map(labLoad).concat([liveLoad("1D"), liveLoad("4H"), labLoad("breadth"), labLoad("stables"), labLoad("top_bots")]));
-  let h = `<div class="card stat"><div style="display:flex;align-items:center;gap:8px">${BADGE.paper}<h3 style="margin:0">Strategies and paper bots</h3></div>
-    <div style="font-size:12px;color:var(--mut);margin-top:6px">Save a setup in the Lab, then deploy it as a paper bot. A bot follows the hourly scan from the moment you deploy it and never uses signals from before, so its results are a fair test. Paper only, nothing is traded. Saved on this phone.</div></div>`;
-  h += topBotsCard();
+  let h = runningNow() + `<div class="sec" style="font-size:14px;color:var(--txt)">Your strategies</div>
+    <div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Deploy one as a paper bot and it follows the hourly scan from that moment, never older signals, so its results are a fair test. Paper only, nothing is traded. Saved on this phone.</div>`;
+
   if(!STRATS.length) h += `<div class="empty"><b>No strategies yet</b>Set one up in the Lab, then tap Save as strategy at the bottom.<div class="row" style="justify-content:center"><button class="btn" style="flex:none;padding:11px 22px" data-go="lab">Open the Lab</button></div></div>`;
   for(const s of STRATS){
     const rep = stratReport(s), run = s.dep && s.cfg.style==="rule"? botRun(s) : null, status = !s.dep? "Saved" : s.paused? "Paused" : "Running";
@@ -797,7 +859,8 @@ async function renderBots(){
           If you tweaked settings until last year looked good, treat the rating as too high.</details>`; }
     else h += `<div class="note" style="margin-top:8px">Loading the backtest…</div>`;
     if(rep) h += stratMore(s, rep);
-    if(run){ const prof = run.bal - S.acct;
+    if(run && !s.paused){ h += `<div style="font-size:12px;margin-top:8px">${BADGE.paper} Running: ${sgnM(run.bal-S.acct+run.openPnl)} so far, ${run.openT.length} open. Details under Running now at the top.</div>`; }
+    else if(run){ const prof = run.bal - S.acct;
       h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
         <div style="display:flex;align-items:center;gap:8px">${BADGE.paper}<span style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${s.paused?", paused "+new Date(s.paused*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}):""}</span></div>
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><b class="${prof>=0?"up":"dn"}" style="font-size:20px">${sgnM(prof)}</b><span style="font-size:12px;color:var(--mut)">${(prof/S.acct*100).toFixed(2)}% of account · ${run.n} closed · ${run.n?Math.round(100*run.wins/run.n):0}% won</span></div>
@@ -813,6 +876,7 @@ async function renderBots(){
       <button class="btn" data-st="load|${s.id}">Open in Lab</button><button class="btn" data-st="del|${s.id}">Delete</button></div>
       ${canBot?"":`<div class="note" style="margin-top:6px">Paper bots run on the scanner rule only. Breakout and short-term styles can be backtested but not run live yet.</div>`}</div>`;
   }
+  h += topBotsCard();
   el.innerHTML = h;
 }
 function stratDesc(c){ const dir = {both:"Both ways", long:"Longs only", short:"Shorts only"};
@@ -1009,7 +1073,8 @@ document.addEventListener("click", e => {
 $("#gear").onclick = openSettings;
 $("#refresh").onclick = () => { load(); toast("Refreshed"); };
 document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update(); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) r.update(); }); });
+  let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(!reloaded && navigator.serviceWorker.controller){ reloaded = true; location.reload(); } }); }
 load().then(liveFetch); setInterval(()=>load().then(liveFetch), 5*60*1000);
 </script>
 </body>
