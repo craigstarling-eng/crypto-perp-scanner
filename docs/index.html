@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <title>Perp Scanner</title>
 <style>
-:root{--bg:#0b0f19;--panel:#111827;--panel2:#162033;--line:#1f2a3d;--txt:#e6edf7;--mut:#9eaabf;--dim:#6f7c96;
+:root{--bg:#0b0f19;--panel:#111827;--panel2:#162033;--line:#1f2a3d;--txt:#e6edf7;--mut:#9eaabf;--dim:#8591ab;
 --g:#22d399;--gs:rgba(34,211,153,.14);--r:#f87171;--rs:rgba(248,113,113,.14);--a:#60a5fa;--y:#fbbf24;--o:#ff9f43;--p:#6d7cff;--rad:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif}
@@ -24,7 +24,7 @@ h1{font-size:19px;margin:0;letter-spacing:-.2px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
 .dot.old{background:var(--y);box-shadow:0 0 8px var(--y)}
 .hbtn{margin-left:auto;display:flex;gap:8px}
-.ib{background:var(--panel);border:1px solid var(--line);color:var(--txt);width:38px;height:38px;border-radius:12px;font-size:17px;display:grid;place-items:center;cursor:pointer}
+.ib{background:var(--panel);border:1px solid var(--line);color:var(--txt);width:44px;height:44px;border-radius:12px;font-size:17px;display:grid;place-items:center;cursor:pointer}
 main{padding:0 14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -90,6 +90,9 @@ th:first-child,td:first-child{text-align:left}
 .seg{display:flex;gap:6px;margin:0 0 12px}.seg button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-weight:700;font-size:12px;cursor:pointer}
 .seg button.on.paper{background:rgba(124,140,255,.18);color:#9aa6ff;border-color:rgba(124,140,255,.6)}.seg button.on.live{background:rgba(255,159,67,.18);color:#ffb067;border-color:rgba(255,159,67,.7)}
 .sec{font-size:12px;color:var(--mut);margin:12px 2px 6px;font-weight:700}
+button:focus-visible,a:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.x{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:20px;cursor:pointer}
+.sheet .in{position:relative}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:calc(70px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:#0d1322;border-top:1px solid #2a3852;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
 nav button{background:none;border:0;color:var(--mut);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 0;min-height:58px;justify-content:center}
 nav button svg{width:22px;height:22px;padding:4px 14px;border-radius:12px;box-sizing:content-box;transition:background .15s}
@@ -103,7 +106,7 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 .note{font-size:12px;color:var(--mut);margin-top:14px;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:128px;transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.2s;z-index:10}
 .toast.show{opacity:1}
-.star{background:none;border:0;font-size:22px;color:var(--dim);cursor:pointer;padding:0 2px;line-height:1}.star.on{color:var(--y)}
+.star{background:none;border:0;font-size:22px;color:var(--dim);cursor:pointer;padding:8px 8px;margin:-8px -4px;line-height:1;min-width:40px;min-height:40px}.star.on{color:var(--y)}
 .coinlink{cursor:pointer;border-bottom:1px dashed var(--dim)}
 input[type=range]{padding:0;accent-color:var(--a)}
 .foot{font-size:11px;color:var(--dim);text-align:center;margin:18px 0 6px}
@@ -156,6 +159,13 @@ function money(x){ return "$"+Math.round(x).toLocaleString(); }
 function syd(iso){ const d = new Date(iso.endsWith("Z")||iso.includes("+")?iso:iso+"Z");
   return d.toLocaleString("en-AU",{timeZone:"Australia/Sydney",weekday:"short",hour:"numeric",minute:"2-digit"}); }
 function ago(iso){ const m = (Date.now()-new Date(iso))/6e4; return m<60? Math.round(m)+"m ago" : m<1440? Math.round(m/60)+"h ago" : Math.round(m/1440)+"d ago"; }
+function showSheet(){
+  const inn = $("#sheetIn");
+  if(!inn.querySelector(".x")) inn.insertAdjacentHTML("afterbegin", `<button class="x" aria-label="Close" data-close>✕</button>`);
+  inn.querySelectorAll("label").forEach((l,k)=>{ const el = l.nextElementSibling; if(el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)){ if(!el.id) el.id = "f"+k; l.htmlFor = el.id; } });
+  inn.setAttribute("role","dialog"); inn.setAttribute("aria-modal","true");
+  $("#sheet").classList.add("show"); const f = inn.querySelector("input"); if(f && f.type!=="number") f.focus();
+}
 function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("show"); setTimeout(()=>e.classList.remove("show"),1600); }
 async function getJSON(p){ const r = await fetch(p+"?t="+Date.now()); if(!r.ok) throw new Error(p); return r.json(); }
 
@@ -189,9 +199,9 @@ function card(p, i){
       .map(([k,t])=>{ const ok = fl.checks[k]; return `<span class="tag ${ok===true?"good":ok===false?"bad":""}">${ok===true?"✓":ok===false?"✗":"?"} ${t}</span>`; }).join("")}</div>` : "";
   const filtered = fl && !fl.pass;
   const bt = p.bt==null? "" : `<span class="tag ${p.bt>0?"good":"bad"}">Unfiltered signals like this: ${P(p.bt)} a trade</span>`;
-  return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}">
+  return `<div class="card ${L?"long":"short"} ${filtered?"filt":""}" data-i="${i}" role="button" tabindex="0" aria-label="${p.side} ${p.sym} ${p.tf}, score ${p.score}. Tap for chart and actions">
     <div class="top"><div class="rank ${i===0?"r1":""}">${i+1}</div>
-      <div><div class="coin"><span class="coinlink" data-coin="${p.sym}">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}${p.structure&&!filtered?'<span class="pill" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1200">A-SETUP</span>':""}</div></div>
+      <div><div class="coin"><span class="coinlink" data-coin="${p.sym}" role="button" tabindex="0">${p.sym}</span></div><div style="display:flex;gap:5px;margin-top:3px"><span class="pill ${cls}">${p.side}</span><span class="pill tf">${p.tf}</span><span class="pill tf" style="color:var(--mut);background:var(--line)">${p.count}/5</span>${filtered?'<span class="pill" style="background:rgba(251,191,36,.12);color:var(--y)">FILTERED OUT</span>':fl?'<span class="pill L">FILTERS ✓</span>':""}${p.structure&&!filtered?'<span class="pill" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1200">A-SETUP</span>':""}</div></div>
       <div class="score">${starBtn(p.sym)}<b>${p.score}</b><span>score</span></div></div>
     <div class="inds">${NAMES.map(n=>`<span class="ind ${p.fired.includes(n)?"on "+cls:""}">${n}</span>`).join("")}</div>
     <div class="grid">
@@ -349,7 +359,7 @@ function openCoin(sym){
     <b style="display:block;margin:18px 0 6px">Past alerts on ${sym}</b>
     <div class="note" style="margin:0 0 6px">${closed.length?`${closed.length} closed, ${closed.filter(t=>t.R>0.05).length} won, average ${P(avg)} of your account a trade.`:"No closed paper trades yet."}</div>
     ${past.length? past.map(t=>`<div class="h"><span class="pill ${t.side==="LONG"?"L":"S"}">${t.side[0]}</span><span class="pill tf">${t.tf}</span>${statusPill(t)}<div class="when">${fmt(t.entry||t.plan_entry)}<br>${syd(t.time_utc.replace(" ","T"))}</div></div>`).join("") : ""}`;
-  $("#sheet").classList.add("show");
+  showSheet();
   showDepth(sym);
   getJSON("data/unlocks.json").then(u=>{ const x = u[sym], b = $("#unlockBox"); if(!b) return;
     b.innerHTML = x? `<b style="display:block;margin:18px 0 6px">Token unlocks</b><div class="note" style="margin:0">${x.pct14>0? `${x.pct14}% more supply unlocks in the next 14 days${x.big_day?`, the biggest chunk (${x.big_pct}%) on ${x.big_day}`:""}.` : "No unlocks in the next 14 days."} Source: DefiLlama.</div>` : ""; }).catch(()=>{});
@@ -383,7 +393,7 @@ function openCalc(p){
     if(mg>A) $("#cOut").innerHTML += `<div class="cell stop" style="grid-column:1/-1"><b>Margin is more than your balance. Lower the risk or raise leverage.</b></div>`;
     S.acct=A; S.risk=Rk; localStorage.setItem("ps_settings", JSON.stringify(S)); };
   ["cA","cR","cL"].forEach(id=>$("#"+id).addEventListener("input",calc)); calc();
-  $("#sheet").classList.add("show");
+  showSheet();
 }
 
 function verdict(tf){ const t = D.bt&&D.bt.tables[tf]; if(!t) return null;
@@ -706,9 +716,9 @@ function realView(){
       <b class="${pnl>=0?"up":"dn"}" style="margin-left:auto">${sgnM(pnl)} (${(pnl/S.acct*100>=0?"+":"")}${(pnl/S.acct*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;color:var(--mut);margin-top:6px">Entry ${fmt(t.entry)} · ${t.closed?"Exit "+fmt(t.exitPx):"Now "+fmt(px)} · Size ${money(t.size)}${t.lev?" at "+t.lev+"x":""}${t.stop?" · Stop "+fmt(t.stop):""}${t.tp1?" · TP1 "+fmt(t.tp1):""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc(t.srcName||"Scanner")} · opened ${new Date(t.opened).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${t.closed?" · closed "+new Date(t.closed).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):""}</div>
-      ${pastStop?`<div class="note" style="color:var(--r);margin-top:6px">Price is past your stop. If MEXC closed it, tap Closed and enter the exit price.</div>`:""}
+      ${pastStop?`<div class="note" style="color:var(--r);margin-top:6px">Price is past your stop. If MEXC closed it, tap Close trade and enter the exit price.</div>`:""}
       ${ex?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule for this signal says close it now.</div>`:""}
-      ${t.closed?"":`<div class="row"><button class="btn" data-st="rclose|${t.id}">Closed</button><button class="btn" data-st="redit|${t.id}">Edit</button><button class="btn" data-st="rdel|${t.id}">Delete</button></div>`}</div>`; };
+      ${t.closed?"":`<div class="row"><button class="btn" data-st="rclose|${t.id}">Close trade</button><button class="btn" data-st="redit|${t.id}">Edit</button><button class="btn" data-st="rdel|${t.id}">Delete from log</button></div>`}</div>`; };
   return `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b></div>
       <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(S.acct+closedPnl)}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${sgnM(closedPnl)} (${(closedPnl/S.acct*100).toFixed(1)}%)</span></div>
       <div style="font-size:12px;color:var(--mut)">Starting from your ${money(S.acct)} account setting. ${done.length} closed · ${done.length?Math.round(100*wins/done.length):0}% won · ${open.length} open${open.length?` (${sgnM(openPnl)} right now)`:""}</div>
@@ -728,8 +738,8 @@ function openTake(o){
     <label>Leverage</label><input id="tkL" type="number" inputmode="decimal" step="any" value="${o.lev||""}">
     <label>Stop</label><input id="tkStop" type="number" inputmode="decimal" step="any" value="${o.stop??""}">
     <div class="row"><button class="btn" id="tkSave" style="background:var(--o);color:#1a0d00;border:0">Log LIVE trade</button></div>`;
-  $("#sheet").classList.add("show");
-  $("#tkSave").onclick = () => { const e = +$("#tkE").value, sz = +$("#tkS").value; if(!(e>0 && sz>0)){ toast("Entry and size needed"); return; }
+  showSheet();
+  $("#tkSave").onclick = () => { const e = +$("#tkE").value, sz = +$("#tkS").value; if(!(e>0 && sz>0)){ toast("Enter your entry price and size first"); return; }
     const st = +$("#tkStop").value||null, s = o.side==="LONG"?1:-1;
     REAL.push({id:Date.now().toString(36), sym:o.sym, tf:o.tf, side:o.side, entry:e, size:sz, lev:+$("#tkL").value||null, stop:st,
       tp1: st? e + s*2*Math.abs(e-st) : null, exit:o.exit||"safer", t:o.t||null, src:o.src||"scanner", srcName:o.srcName||"Scanner", opened:Date.now(), closed:null, exitPx:null});
@@ -742,10 +752,10 @@ function openClose(t, edit){
       <label>Stop</label><input id="ceStop" type="number" inputmode="decimal" step="any" value="${t.stop??""}">`
     : `<label>Exit price you got</label><input id="ceX" type="number" inputmode="decimal" step="any" value="${D.live[t.sym] ?? t.entry}">`}
     <div class="row"><button class="btn" id="ceSave" style="background:var(--o);color:#1a0d00;border:0">Save</button></div>`;
-  $("#sheet").classList.add("show");
+  showSheet();
   $("#ceSave").onclick = () => {
     if(edit){ t.entry = +$("#ceE").value||t.entry; t.size = +$("#ceS").value||t.size; t.stop = +$("#ceStop").value||null; }
-    else { const x = +$("#ceX").value; if(!(x>0)){ toast("Exit price needed"); return; } t.exitPx = x; t.closed = Date.now(); }
+    else { const x = +$("#ceX").value; if(!(x>0)){ toast("Enter your exit price first"); return; } t.exitPx = x; t.closed = Date.now(); }
     saveReal(); $("#sheet").classList.remove("show"); toast(edit?"Saved":"Trade closed"); render(); };
 }
 function miniCurve(curve){
@@ -789,7 +799,7 @@ async function renderBots(){
         <div style="font-size:12px;color:var(--mut)">${run.openT.length} open${run.openT.length?`, ${sgnM(run.openPnl)} right now`:""}</div>
         ${miniCurve(run.curve)}
         ${run.openT.map((t,k)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px"><span class="pill ${t.side>0?"L":"S"}">${t.side>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
-          <span class="${t.R>=0?"up":"dn"}">${t.wait?"waiting for entry":sgnM(t.stake*t.R)}</span><button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px" data-st="btake|${s.id}|${k}">I took it</button></div>`).join("")}
+          <span class="${t.R>=0?"up":"dn"}">${t.wait?"waiting for entry":sgnM(t.stake*t.R)}</span><button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px" data-st="btake|${s.id}|${k}">I took this trade</button></div>`).join("")}
         ${!run.n && !run.openT.length? `<div style="font-size:12px;color:var(--dim);margin-top:6px">No trades yet. ${s.cfg.tf==="1D"?"Daily signals come once a day after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`:""}</div>`; }
     if(realS.length) h += `<div style="font-size:12px;margin-top:8px">${BADGE.live} Your real trades from this strategy: ${realS.length}, closed profit <b class="${realPnlS>=0?"up":"dn"}">${sgnM(realPnlS)}</b></div>`;
     const canBot = s.cfg.style==="rule";
@@ -835,12 +845,12 @@ function stratAction(act, id, k){
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
     STRATS.unshift({id:Date.now().toString(36), name, cfg, made:Math.floor(Date.now()/1000), dep:null, paused:null}); saveStrats(); toast(`Saved "${name}". See the Bots tab.`); return; }
   if(act==="rclose" || act==="redit"){ const t = REAL.find(x=>x.id===id); if(t) openClose(t, act==="redit"); return; }
-  if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from the log?")){ REAL.splice(i,1); saveReal(); render(); } return; }
+  if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from your log? This can't be undone.")){ REAL.splice(i,1); saveReal(); render(); } return; }
   if(!s) return;
   if(act==="deploy"){ s.dep = Math.floor(Date.now()/1000); s.paused = null; toast("Paper bot running from now"); }
   if(act==="pause"){ s.paused = Math.floor(Date.now()/1000); toast("Paused. Open trades still play out."); }
   if(act==="resume"){ if(confirm("Resume? Signals while it was paused stay skipped.")){ s.paused = null; } }
-  if(act==="del"){ if(!confirm(`Delete "${s.name}"? Its paper results go too.`)) return; STRATS.splice(STRATS.indexOf(s),1); }
+  if(act==="del"){ if(!confirm(`Delete "${s.name}"? Its paper bot results go too, and this can't be undone.`)) return; STRATS.splice(STRATS.indexOf(s),1); }
   if(act==="load"){ const {tf, ...rest} = s.cfg; LAB.tf = tf; Object.assign(LAB, rest); LAB.tries = 0; labSave();
     document.querySelector("nav button[data-v='lab']").click(); return; }
   if(act==="btake"){ const run = botRun(s), t = run && run.openT[+k]; if(!t) return; const e = t.entry || t.last;
@@ -850,10 +860,10 @@ function stratAction(act, id, k){
 }
 
 function openChart(sym, tf){
-  if(!EMBED){ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">${sym} ${tf}</b><div class="row"><a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">Open chart in TradingView</a></div>`; $("#sheet").classList.add("show"); return; }
+  if(!EMBED){ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">${sym} ${tf}</b><div class="row"><a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">Open chart in TradingView</a></div>`; showSheet(); return; }
   $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><b style="font-size:18px">${sym}</b><span class="pill tf">${tf}</span><span style="font-size:12px;color:var(--mut)">MEXC perp</span></div>
     <iframe class="chart" style="height:420px" src="https://s.tradingview.com/widgetembed/?symbol=MEXC%3A${sym}USDT.P&interval=${TV[tf]}&theme=dark&style=1&hidesidetoolbar=1&saveimage=0&locale=en"></iframe>`;
-  $("#sheet").classList.add("show");
+  showSheet();
 }
 
 function openSettings(){
@@ -878,10 +888,14 @@ function openSettings(){
     <div class="note">In the ntfy app you can also add a topic by name: ${(D.setups&&D.setups.settings.ntfy)? ["1d","4h","1h"].map(x=>D.setups.settings.ntfy+"-"+x).join(", ") : "–"}. Tapping an alert opens this console.<br><br>
     <b>Install:</b> iPhone: Share › Add to Home Screen. Android: menu › Install app.<br><br>
     Leverage shown is the highest that keeps liquidation at least 1.5x the stop distance away, capped at ${(D.setups&&D.setups.settings.max_lev)||20}x. Size uses your settings above. Saved on this phone only.</div>`;
-  $("#sheet").classList.add("show");
+  showSheet();
   $("#sSave").onclick = () => { S.acct = +$("#sAcct").value||1000; S.risk = Math.min(10, Math.max(0.5, +$("#sRisk").value||1)); S.lossR = +$("#sLoss").value||3; S.maxOpen = +$("#sOpen").value||5; localStorage.setItem("ps_settings", JSON.stringify(S)); $("#sheet").classList.remove("show"); render(); toast("Saved"); };
 }
 
+document.addEventListener("keydown", e => {
+  if(e.key==="Escape") $("#sheet").classList.remove("show");
+  if((e.key==="Enter"||e.key===" ") && e.target.matches("[role=button]")){ e.preventDefault(); e.target.click(); }
+});
 document.addEventListener("click", e => {
   const lv = e.target.closest("[data-labview]"); if(lv){ UI.labView = lv.dataset.labview; localStorage.setItem("ps_labview", UI.labView); showView("lab"); scrollTo(0,0); return; }
   const go = e.target.closest("[data-go]"); if(go){ document.querySelector(`nav button[data-v='${go.dataset.go}']`).click(); return; }
@@ -903,7 +917,7 @@ document.addEventListener("click", e => {
   const tv = e.target.closest("[data-tv]"); if(tv){ const [s,f]=tv.dataset.tv.split("|"); openChart(s,f); return; }
   const c = e.target.closest(".card[data-i]"); if(c && !e.target.closest(".more")){ c.classList.toggle("open");
     const f = c.querySelector("iframe[data-src]"); if(f && EMBED && !f.src) f.src = f.dataset.src; return; }
-  if(e.target.id==="sheet") $("#sheet").classList.remove("show");
+  if(e.target.id==="sheet" || e.target.closest("[data-close]")) $("#sheet").classList.remove("show");
 });
 $("#gear").onclick = openSettings;
 $("#refresh").onclick = () => { load(); toast("Refreshed"); };
