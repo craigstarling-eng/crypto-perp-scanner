@@ -1,0 +1,118 @@
+{
+ "1D": {
+  "Now (no market trend)": {
+   "earlier": {
+    "end": 2127,
+    "trades": 178,
+    "won": 36,
+    "drop": 7.6
+   },
+   "last": {
+    "end": 1381,
+    "trades": 81,
+    "won": 35,
+    "drop": 7.3
+   }
+  },
+  "Longs only above 50%, shorts only below": {
+   "earlier": {
+    "end": 1437,
+    "trades": 102,
+    "won": 45,
+    "drop": 4.8
+   },
+   "last": {
+    "end": 953,
+    "trades": 13,
+    "won": 38,
+    "drop": 5.3
+   }
+  },
+  "Longs only above 60%, shorts only below 40%": {
+   "earlier": {
+    "end": 1260,
+    "trades": 86,
+    "won": 42,
+    "drop": 4.5
+   },
+   "last": {
+    "end": 970,
+    "trades": 10,
+    "won": 40,
+    "drop": 3.6
+   }
+  },
+  "1.5% with the trend, 0.5% against (50% line)": {
+   "earlier": {
+    "end": 1703,
+    "trades": 178,
+    "won": 36,
+    "drop": 8.0
+   },
+   "last": {
+    "end": 1184,
+    "trades": 81,
+    "won": 35,
+    "drop": 3.7
+   }
+  }
+ },
+ "4H": {
+  "Now (no market trend)": {
+   "earlier": {
+    "end": 3395,
+    "trades": 740,
+    "won": 33,
+    "drop": 26.4
+   },
+   "last": {
+    "end": 1693,
+    "trades": 857,
+    "won": 29,
+    "drop": 25.3
+   }
+  },
+  "Longs only above 50%, shorts only below": {
+   "earlier": {
+    "end": 946,
+    "trades": 587,
+    "won": 27,
+    "drop": 57.2
+   },
+   "last": {
+    "end": 830,
+    "trades": 690,
+    "won": 27,
+    "drop": 47.1
+   }
+  },
+  "Longs only above 60%, shorts only below 40%": {
+   "earlier": {
+    "end": 1212,
+    "trades": 450,
+    "won": 30,
+    "drop": 42.6
+   },
+   "last": {
+    "end": 930,
+    "trades": 639,
+    "won": 28,
+    "drop": 40.8
+   }
+  },
+  "1.5% with the trend, 0.5% against (50% line)": {
+   "earlier": {
+    "end": 3152,
+    "trades": 740,
+    "won": 33,
+    "drop": 37.5
+   },
+   "last": {
+    "end": 1791,
+    "trades": 857,
+    "won": 29,
+    "drop": 33.6
+   }
+  }
+ }
+}
