@@ -479,7 +479,7 @@ LAB.tries = 0;
 const LABD = {};
 function labSave(){ const {tries, ...rest} = LAB; localStorage.setItem("ps_lab", JSON.stringify(rest)); }
 function labSet(k, v){
-  if(k==="reset"){ Object.assign(LAB, LAB_LIVE[LAB.tf]); }
+  if(k==="reset"){ LAB.tf = "1D"; LAB.risk = 1; Object.assign(LAB, LAB_LIVE["1D"]); }
   else if(k==="tf"){ LAB.tf = v; Object.assign(LAB, LAB_LIVE[v]); }
   else if(["oi","fu","fg","A","btc"].includes(k)){ LAB[k] = LAB[k]?0:1; }
   else { LAB[k] = isNaN(+v)? v : +v; }
@@ -567,7 +567,7 @@ async function renderLab(){
   if(!R){ el.innerHTML = h + `<div class="empty"><b>Loading past signals…</b><div>If this stays, the lab data hasn't been built yet.</div></div>`; return; }
   const a = labRun(R.rows, 0, R.cut), b = labRun(R.rows, R.cut, 9e9);
   const sgn = x => (x>=0?"+":"-")+money(Math.abs(x));
-  const col = (title, r, extra) => `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--mut)">${title}</div>
+  const col = (title, r, extra) => !r.n ? `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--mut)">${title}</div><div style="font-size:13px;margin-top:6px">No trades in this period${LAB.style==="scalp1h"?" (hourly data only goes back a year)":""}.</div></div>` : `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--mut)">${title}</div>
     <b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:20px">${sgn(r.bal-S.acct)}</b>
     <div style="font-size:12px;color:var(--mut)">${money(S.acct)} became ${money(r.bal)}</div>
     <div style="font-size:12px;margin-top:6px">${r.n} trades · ${r.n?Math.round(100*r.wins/r.n):0}% won</div>
@@ -577,7 +577,7 @@ async function renderLab(){
   const peek = LAB.tries>=6? `<div class="note" style="color:var(--y);margin-top:8px">You've tried ${LAB.tries} setups. The more you tweak until last year looks good, the less last year's number means. Pick on the earlier years, then check last year once.</div>` : "";
   h += `<div class="card stat"><h3>Result</h3>${labChart(a,b,R.cut)}
     <div style="display:flex;gap:14px">${col("Earlier years", a)}${col("Last year (kept aside)", b)}</div>
-    <div style="font-size:11px;color:var(--dim);margin-top:8px">Each column starts fresh from ${money(S.acct)} at ${LAB.risk}% a trade, profits reinvested. Last year was kept aside when the rules were picked, so it's the fairer test. Past results don't promise future ones.</div>${peek}</div>`;
+    <div style="font-size:11px;color:var(--dim);margin-top:8px">Each column starts fresh from ${money(S.acct)} at ${LAB.risk}% a trade, profits reinvested. Last year was kept aside when the rules were picked, so it's the fairer test. Past results don't promise future ones.${(()=>{const m=(LAB.style==="rule"?(LABD["lab_"+LAB.tf.toLowerCase()]||{}).meta:LABD.lab_styles)||{};return m.made?` Signals up to ${m.made.slice(0,10)}.`:"";})()}</div>${peek}</div>`;
   el.innerHTML = h;
 }
 function P2(r){ const v=r*LAB.risk; return (v>=0?"+":"-")+Math.abs(v).toFixed(2)+"%"; }
