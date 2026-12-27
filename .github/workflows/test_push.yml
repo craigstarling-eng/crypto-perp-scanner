@@ -6,13 +6,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Send a test alert to the 1D topic
+      - name: Send a test alert to each timeframe topic
         env:
           NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'trappy-perps-7e9c6e20da1b' }}
         run: |
-          curl -sS -o /dev/null -w "ntfy answered %{http_code}\n" \
-            -H "Title: TEST alert from Perp Scanner" \
-            -H "Tags: white_check_mark" \
-            -H "Click: https://craigstarling-eng.github.io/crypto-perp-scanner/" \
-            --data-binary "This is only a test. If you can read this, daily alerts will reach your phone. Tap to open the app." \
-            "https://ntfy.sh/${NTFY_TOPIC}-1d"
+          for tf in 1d 4h 1h; do
+            curl -sS -o /dev/null -w "ntfy $tf answered %{http_code}\n" \
+              -H "Title: TEST alert: ${tf^^} topic" \
+              -H "Tags: white_check_mark" \
+              -H "Click: https://craigstarling-eng.github.io/crypto-perp-scanner/" \
+              --data-binary "This is only a test for your ${NTFY_TOPIC}-${tf} topic. If you can read this, ${tf^^} alerts will reach your phone. Tap to open the app." \
+              "https://ntfy.sh/${NTFY_TOPIC}-${tf}"
+          done
