@@ -20,6 +20,8 @@ from structure_test import structure
 from scanner.extras import fear_greed, filter_check
 from scanner.export import send_ntfy, write_setups, write_state
 from scanner.paper import update as paper_update
+from scanner import bots
+from indicators_test import supertrend
 from scanner.signals import compute, trade_plan
 
 ROOT = Path(__file__).parent
@@ -214,6 +216,13 @@ def main():
         except Exception as e:
             print("fear greed fail", e)
     found, rows = [], []
+    botlog = bots.load()
+    btc_200 = None
+    if btc is not None:
+        bd = frame(btc, "1D")
+        if bd is not None and not pd.isna(bd.iloc[-1]["ema200"]):
+            btc_200 = bool(bd.iloc[-1]["close"] > bd.iloc[-1]["ema200"])
+    rank_of = {c["symbol"]: k + 1 for k, c in enumerate(coins)}
     for tf in [t for t in tfs if t in C.ALERT_TFS]:
         btc_note, btc_up = "", None
         if btc is not None:
@@ -276,6 +285,21 @@ def main():
                              "entry": p["entry"], "stop": p["stop"], "tp1": p["tp1"], "tp2": p["tp2"],
                              "leverage": p["leverage"], "agree": " ".join(agree), "score": pts,
                              "passed": "0" if (p.get("filters") and not p["filters"]["pass"]) else "1"})
+                if tf in bots.STEP:
+                    try:
+                        ck = dict((p.get("filters") or {}).get("checks", {}))
+                        for name in bots.TECH:
+                            if name not in ck:
+                                ls, ss = CANDIDATES[name](df)
+                                ck[name] = bool((ls if side == "LONG" else ss).fillna(False).iloc[-1])
+                        A = p.get("structure")
+                        if A is None:
+                            su, sd = structure(df.tail(220).reset_index(drop=True))
+                            A = bool((su if side == "LONG" else sd).iloc[-1])
+                        bots.record(botlog, tf, c["symbol"], c["contract"], rank_of[c["symbol"]], side, df, ck, A,
+                                    None if btc_200 is None else btc_200 == (side == "LONG"), p["count"])
+                    except Exception as e:
+                        print("bot log warn", c["symbol"], e)
 
     OUT.mkdir(exist_ok=True)
     found.sort(key=lambda x: -x["score"])
@@ -366,6 +390,23 @@ def main():
         print("paper:", book["summary"].get("All"))
     except Exception as e:
         print(f"paper tracker error: {e}")
+    # Paper bots: bring the live signal log up to date for every logged signal still running
+    try:
+        def bot_frame(contract, tf):
+            if (contract, tf) in cache and cache[(contract, tf)] is not None:
+                return cache[(contract, tf)]
+            raw = paper_frame(contract, tf)
+            if raw is None or len(raw) < 80:
+                return None
+            key = ("bot", contract, tf)
+            if key not in extra:
+                extra[key] = compute(raw, profile=C.TF_PROFILE.get(tf, "standard"))
+            return extra[key]
+        bots.update(botlog, bot_frame, supertrend)
+        bots.write(botlog)
+        print("bot log:", len(botlog), "signals")
+    except Exception as e:
+        print(f"bot log error: {e}")
     write_setups(found, now, tfs, OUT / "history.csv", stats)
 
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).

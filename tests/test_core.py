@@ -200,3 +200,29 @@ def test_resolve_safer_half_then_flip():
     r = paper.resolve_safer(df, st, 0, step, "LONG", 90.0, 120.0)
     assert r["status"] == "win" and r["exit"] == "Supertrend flip" and r["half_off"] and r["be"]
     assert abs(r["R"] - (0.5 * 2.0 + 0.5 * 1.5 - 0.001 * 100 / 10)) < 0.02
+
+
+def test_sim_live_matches_lab_sim():
+    import numpy as np, pandas as pd
+    from lab_data import sim
+    from scanner.bots import sim_live
+    rng = np.random.default_rng(3)
+    n = 300
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.03, n)))
+    df = pd.DataFrame({"time": np.arange(n) * 86400, "open": np.r_[c[0], c[:-1]], "close": c,
+                       "high": c * 1.02, "low": c * 0.98, "atr": c * 0.03})
+    st = np.where(np.r_[0, np.diff(c)] >= 0, 1, -1)
+    checked = 0
+    for i in range(10, 200, 7):
+        for side in ("LONG", "SHORT"):
+            for ex in ("st", "safer", "targets", "trail"):
+                a = sim(df, st, i, side, ex)
+                b = sim_live(df, st, i, side, ex)
+                if a is None:
+                    continue
+                assert b[0] == "done" and abs(a[0] - b[1]) < 1e-9 and int(df.time.iloc[a[1]]) == b[2]
+                checked += 1
+    assert checked > 50
+    state, R, _ = sim_live(df.iloc[:12], st, 10, "LONG", "st")
+    assert state in ("open", "done")
+    assert sim_live(df.iloc[:11], st, 10, "LONG", "st")[0] == "wait"
