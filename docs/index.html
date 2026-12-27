@@ -106,6 +106,8 @@ nav button.on{color:var(--g)}nav button.on svg{background:rgba(34,211,153,.18)}
 .sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
 .sheet.show{display:flex}
 .sheet .in{width:100%;max-height:88vh;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.dd{cursor:pointer;text-decoration:underline dotted;text-decoration-color:rgba(150,170,210,.6);text-underline-offset:3px}
+.dd::after{content:"›";margin-left:2px;color:var(--a);font-weight:700;text-decoration:none;display:inline-block}
 .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
 label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:12px;font-size:16px}
@@ -500,7 +502,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v40"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v41"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -594,12 +596,12 @@ async function renderLab(){
   const a = labRun(R.rows, 0, R.cut), b = labRun(R.rows, R.cut, 9e9);
   const sgn = x => (x>=0?"+":"-")+money(Math.abs(x));
   const col = (title, r, extra) => !r.n ? `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--mut)">${title}</div><div style="font-size:13px;margin-top:6px">No trades in this period${LAB.style==="scalp1h"?" (hourly data only goes back a year)":""}.</div></div>` : `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--mut)">${title}</div>
-    <b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:20px">${sgn(r.bal-S.acct)}</b>
+    ${dd(`<b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:20px">${sgn(r.bal-S.acct)}</b>`, ddRun(r, "Lab: "+title, LAB.tf))}
     <div style="font-size:12px;color:var(--mut)">${money(S.acct)} became ${money(r.bal)}</div>
-    <div style="font-size:12px;margin-top:6px">${r.n} trades · ${r.n?Math.round(100*r.wins/r.n):0}% won</div>
+    <div style="font-size:12px;margin-top:6px">${dd(r.n+" trades", ddRun(r, "Lab: "+title, LAB.tf))} · ${dd((r.n?Math.round(100*r.wins/r.n):0)+"% won", ddRun(r, "Lab: "+title, LAB.tf, {filt:"win"}))}</div>
     <div style="font-size:12px">Average trade ${P2(r.avg)} of account</div>
-    <div style="font-size:12px">Worst drop <span class="dn">${(r.dd*100).toFixed(1)}%</span></div>
-    <div style="font-size:12px">Per month ${sgn(r.perMonth)}</div>${extra||""}</div>`;
+    <div style="font-size:12px">Worst drop ${dd(`<span class="dn">${(r.dd*100).toFixed(1)}%</span>`, ddDrop(r, "Lab: "+title+" worst drop", LAB.tf))}</div>
+    <div style="font-size:12px">Per month ${dd(sgn(r.perMonth), ddMonths(r, "Lab: "+title+": by month", LAB.tf))}</div>${extra||""}</div>`;
   const peek = LAB.tries>=6? `<div class="note" style="color:var(--y);margin-top:8px">You've tried ${LAB.tries} setups. The more you tweak until last year looks good, the less last year's number means. Pick on the earlier years, then check last year once.</div>` : "";
   h += `<div class="card stat"><h3>Result</h3>${labChart(a,b,R.cut)}
     <div style="display:flex;gap:14px">${col("Earlier years", a)}${col("Last year (kept aside)", b)}</div>
@@ -762,9 +764,9 @@ function botInsights(s, run, rep){
       <div class="cell"><span>Win rate</span><b>${run.n? Math.round(100*run.wins/run.n)+"%" : "–"}</b></div>
       <div class="cell"><span>Streak now</span><b class="${curW?"up":curW===false?"dn":""}">${cl.length? cur+" "+(curW?"win":"loss")+(cur>1?(curW?"s":"es"):"") : "–"}</b></div>
       <div class="cell"><span>Longest win / loss run</span><b>${bestW} / ${bestL}</b></div>
-      <div class="cell"><span>Drop now vs worst tested</span><b class="${tested!=null&&-ddNow*100>tested?"dn":""}">${(-ddNow*100).toFixed(1)}% / ${tested!=null?tested.toFixed(0)+"%":"–"}</b></div>
-      <div class="cell"><span>Best trade</span><b class="up">${best? sgnM(usd(best))+" "+esc(best.sym||"") : "–"}</b></div>
-      <div class="cell"><span>Worst trade</span><b class="dn">${worst? sgnM(usd(worst))+" "+esc(worst.sym||"") : "–"}</b></div></div>
+      <div class="cell"><span>Drop now vs worst tested</span><b class="${tested!=null&&-ddNow*100>tested?"dn":""}">${dd((-ddNow*100).toFixed(1)+"%", ddDrop(run, s.name+": drops so far", s.cfg.tf||"1D"))} / ${tested!=null&&rep? dd(tested.toFixed(0)+"%", ddDrop(rep.own.b.dd < rep.own.a.dd? rep.own.b : rep.own.a, s.name+": worst drop in testing", s.cfg.tf||"1D")) : "–"}</b></div>
+      <div class="cell"><span>Best trade</span><b class="up">${best? dd(sgnM(usd(best))+" "+esc(best.sym||""), {kind:"coin", sym:best.sym, tf:best.tf||s.cfg.tf, title:best.sym, trades:ddNorm(run, s.cfg.tf).filter(t=>t.sym===best.sym), base:run.start}) : "–"}</b></div>
+      <div class="cell"><span>Worst trade</span><b class="dn">${worst? dd(sgnM(usd(worst))+" "+esc(worst.sym||""), {kind:"coin", sym:worst.sym, tf:worst.tf||s.cfg.tf, title:worst.sym, trades:ddNorm(run, s.cfg.tf).filter(t=>t.sym===worst.sym), base:run.start}) : "–"}</b></div></div>
     <div style="font-size:12px;color:var(--mut);margin-top:6px">${run.n < 10? `Only ${run.n} closed so far, so these numbers will move a lot. Give it 10+ trades before judging it.` : `Worst drop so far ${(-ddMax*100).toFixed(1)}%. A drop up to the tested ${tested!=null?tested.toFixed(0)+"%":""} is normal for this strategy.`}</div>`;
   return {flagHtml, body};
 }
@@ -1061,8 +1063,8 @@ function realView(){
         <div class="row"><button class="btn" style="background:var(--o);color:#1a0d00;border:0" data-st="rconf|${t.id}">Confirm</button><button class="btn" data-st="redit|${t.id}">Edit and save</button><button class="btn" data-st="rskip|${t.id}">Didn't take it</button></div>${txBlock(t)}`
       : t.closed? txBlock(t) : `${txBlock(t)}${t.ruleSaid?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule closed this signal (${esc(t.ruleSaid)}). Tap Close trade with your exit price.</div>`:""}<div class="row"><button class="btn" data-st="rclose|${t.id}">Close trade</button><button class="btn" data-st="redit|${t.id}">Edit</button><button class="btn" data-st="rdel|${t.id}">Delete from log</button></div>`}</div>`; };
   return `<div class="card" style="border:1px solid var(--o)"><div style="display:flex;align-items:center;gap:8px">${BADGE.live}<b>Your real trades</b></div>
-      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(liveBalance())}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${sgnM(closedPnl)} (${(closedPnl/liveStart()*100).toFixed(1)}%)</span></div>
-      <div style="font-size:12px;color:var(--mut)">Started with ${money(liveStart())}${(()=>{ const nf = (LIVEACC&&LIVEACC.flows||[]).reduce((a,f)=>a+f.amt,0); return nf? `, ${nf>0?"added":"taken out"} ${money(Math.abs(nf))}` : ""; })()}. Profit counts trades only. ${done.length} closed · ${done.length?Math.round(100*wins/done.length):0}% won · ${open.length} open${open.length?` (${sgnM(openPnl)} right now)`:""}</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><b style="font-size:26px">${money(liveBalance())}</b><span class="${closedPnl>=0?"up":"dn"}" style="font-weight:700">${dd(sgnM(closedPnl), ddReal(done, "Your closed real trades"))} (${(closedPnl/liveStart()*100).toFixed(1)}%)</span></div>
+      <div style="font-size:12px;color:var(--mut)">Started with ${money(liveStart())}${(()=>{ const nf = (LIVEACC&&LIVEACC.flows||[]).reduce((a,f)=>a+f.amt,0); return nf? `, ${nf>0?"added":"taken out"} ${money(Math.abs(nf))}` : ""; })()}. Profit counts trades only. ${dd(done.length+" closed", ddReal(done, "Your closed real trades"))} · ${dd((done.length?Math.round(100*wins/done.length):0)+"% won", ddReal(done, "Your closed real trades", {filt:"win"}))} · ${dd(open.length+" open", ddReal(open, "Your open real trades"))}${open.length?` (${sgnM(openPnl)} right now)`:""}</div>
       ${flowList(LIVEACC&&LIVEACC.flows)}
       <div class="row"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="livebal">${LIVEACC?"Starting balance":"Set your balance"}</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|live|in">Deposit</button><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-st="flow|live|out">Withdraw</button></div>
       <div style="font-size:11px;color:var(--dim);margin-top:6px">Only trades you placed on MEXC yourself and logged with "I took this trade". Profit is after about 0.1% fees. Kept on this phone only, separate from paper trades.</div></div>`
@@ -1170,9 +1172,9 @@ function runningNow(){
     const vs = btAvg==null? "" : run.n < 10? `Too early to compare with the backtest (${run.n} closed, needs 10). The backtest made ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% a trade last year.`
       : `Averaging ${liveAvg>=0?"+":""}${liveAvg.toFixed(2)}% a trade vs ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% in the backtest, so it's ${liveAvg>=btAvg*0.7?"tracking well":liveAvg>0?"behind the backtest but still making money":"doing worse than the backtest"}.`;
     const closedEv = run.closedT.slice().sort((a,b)=>b.x-a.x).slice(0,5);
-    h += `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${sgnM(prof)} (${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%)</b></div>
+    h += `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${dd(sgnM(prof), ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))} (${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;margin-top:2px">Balance <b>${money(run.bal + run.openPnl)}</b> · started with ${money(run.start)}${run.netFlow?` · ${run.netFlow>0?"added":"taken out"} ${money(Math.abs(run.netFlow))}`:""} · profit ${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}% of money put in</div>
-      <div style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
+      <div style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${dd(run.n+" closed", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))}${run.n?`, ${dd(Math.round(100*run.wins/run.n)+"% won", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D", {filt:"win"}))}`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
       <div style="font-size:12px;margin-top:4px">${vs}</div>${(()=>{ const bi = botInsights(s, run, rep); BI_CACHE[s.id] = bi; return bi.flagHtml; })()}
       <details style="margin-top:6px"><summary style="font-size:13px">Bot details</summary>${BI_CACHE[s.id].body}</details>
       ${run.openT.map(t=>paperTradeCard(t, s.cfg, run.start)).join("") || `<div style="font-size:12px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">No open trades. ${s.cfg.style==="scalp1h"?"Hourly signals come every hour.":(s.cfg.tf==="1D"||(s.cfg.style&&s.cfg.style!=="rule"))?"Daily signals come once a day, just after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`}
@@ -1198,11 +1200,11 @@ async function renderBots(){
     const sc = rep? rep.score : null, scCls = sc==null? "" : sc>=75? "up" : sc>=55? "" : "dn";
     h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(s.name)}</b>
         <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
-        ${sc!=null?`<span style="margin-left:auto;text-align:right"><b class="${scCls}" style="font-size:18px">${sc}/100</b><span style="display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">rating</span></span>`:""}</div>
+        ${sc!=null?`<span style="margin-left:auto;text-align:right">${dd(`<b class="${scCls}" style="font-size:18px">${sc}/100</b>`, rep? {kind:"rating", title:s.name+": rating", rep, risk:s.cfg.risk, tf:s.cfg.tf||"1D"} : null)}<span style="display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">rating</span></span>`:""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(sensibleName(s.cfg))}</div>`;
     if(rep){ const o = rep.own;
       h += `<div style="font-size:13px;margin-top:8px">${rep.verdict}</div>
-        <div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest from ${money(S.acct)} at ${s.cfg.risk}% a trade: earlier years <b class="${o.a.bal>=S.acct?"up":"dn"}">${sgnM(o.a.bal-S.acct)}</b> (${o.a.n} trades), last year <b class="${o.b.bal>=S.acct?"up":"dn"}">${sgnM(o.b.bal-S.acct)}</b> (${o.b.n} trades, ${o.b.n?Math.round(100*o.b.wins/o.b.n):0}% won). Worst drop ${Math.max(-o.a.dd,-o.b.dd)*100>0?(Math.max(-o.a.dd,-o.b.dd)*100).toFixed(0):0}%.</div>
+        <div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest from ${money(S.acct)} at ${s.cfg.risk}% a trade: earlier years ${dd(`<b class="${o.a.bal>=S.acct?"up":"dn"}">${sgnM(o.a.bal-S.acct)}</b>`, ddRun(o.a, s.name+": earlier years", s.cfg.tf||"1D"))} (${o.a.n} trades), last year ${dd(`<b class="${o.b.bal>=S.acct?"up":"dn"}">${sgnM(o.b.bal-S.acct)}</b>`, ddRun(o.b, s.name+": last year", s.cfg.tf||"1D"))} (${o.b.n} trades, ${dd((o.b.n?Math.round(100*o.b.wins/o.b.n):0)+"% won", ddRun(o.b, s.name+": last year", s.cfg.tf||"1D", {filt:"win"}))}). ${dd("Worst drop "+(Math.max(-o.a.dd,-o.b.dd)*100>0?(Math.max(-o.a.dd,-o.b.dd)*100).toFixed(0):0)+"%", ddDrop(o.b.dd < o.a.dd? o.b : o.a, s.name+": worst drop", s.cfg.tf||"1D"))}.</div>
         <details style="font-size:12px;color:var(--mut);margin-top:6px"><summary>How the rating works</summary>
           Worked out at 1% a trade so different risk levels compare fairly.<br>
           Last year's profit: ${rep.pts.last.toFixed(0)} of 40 (full marks at +40% or more, last year ${rep.lastPct>=0?"+":""}${rep.lastPct.toFixed(0)}%)<br>
@@ -1257,21 +1259,22 @@ function tradeStats(run, cfg){
     hold: T.reduce((a,t)=>a+(t.x-t.t),0)/n/86400};
 }
 function stratMore(s, rep){
-  const o = rep.own, cfg = s.cfg, A = tradeStats(o.a, cfg), B = tradeStats(o.b, cfg);
+  const o = rep.own, cfg = s.cfg, A = tradeStats(o.a, cfg), B = tradeStats(o.b, cfg), tf = cfg.tf||"1D";
   const line = (k,v) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)"><span style="color:var(--mut)">${k}</span><span style="text-align:right">${v}</span></div>`;
   const both = (f) => `${A?f(A):"–"} <span style="color:var(--dim)">|</span> ${B?f(B):"–"}`;
   return `<details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;color:var(--a);font-weight:700;padding:6px 0">More</summary>
     <div style="font-size:12px;color:var(--mut);margin:4px 0 6px">${esc(stratDesc(cfg))}</div>
     <div style="font-size:11px;color:var(--dim);text-align:right">earlier years | last year</div>
-    ${line("Win rate", both(x=>x.won+"%"))}
-    ${line("Average trade", both(x=>`${x.avgPct>=0?"+":""}${x.avgPct.toFixed(2)}% (${sgnM(x.avgUsd)})`))}
-    ${line("Worst drop", `${(-o.a.dd*100).toFixed(1)}% <span style="color:var(--dim)">|</span> ${(-o.b.dd*100).toFixed(1)}%`)}
-    ${line("Trades a month", both(x=>x.perMonth.toFixed(1)))}
+    ${line("Win rate", `${A?dd(A.won+"%", ddRun(o.a, s.name+": earlier years", tf, {filt:"win"})):"–"} <span style="color:var(--dim)">|</span> ${B?dd(B.won+"%", ddRun(o.b, s.name+": last year", tf, {filt:"win"})):"–"}`)}
+    ${line("Average trade", `${A?dd(`${A.avgPct>=0?"+":""}${A.avgPct.toFixed(2)}% (${sgnM(A.avgUsd)})`, ddRun(o.a, s.name+": earlier years", tf, {sort:"best"})):"–"} <span style="color:var(--dim)">|</span> ${B?dd(`${B.avgPct>=0?"+":""}${B.avgPct.toFixed(2)}% (${sgnM(B.avgUsd)})`, ddRun(o.b, s.name+": last year", tf, {sort:"best"})):"–"}`)}
+    ${line("Worst drop", `${dd((-o.a.dd*100).toFixed(1)+"%", ddDrop(o.a, s.name+": earlier years drop", tf))} <span style="color:var(--dim)">|</span> ${dd((-o.b.dd*100).toFixed(1)+"%", ddDrop(o.b, s.name+": last year drop", tf))}`)}
+    ${line("Trades a month", `${A?dd(A.perMonth.toFixed(1), ddMonths(o.a, s.name+": earlier years: by month", tf)):"–"} <span style="color:var(--dim)">|</span> ${B?dd(B.perMonth.toFixed(1), ddMonths(o.b, s.name+": last year: by month", tf)):"–"}`)}
     ${line("Average time in a trade", both(x=>x.hold.toFixed(1)+" days"))}
     ${line("Longs", both(x=>`${x.L.n} (${sgnM(x.L.usd)})`))}
     ${line("Shorts", both(x=>`${x.S.n} (${sgnM(x.S.usd)})`))}
-    ${B&&B.best?line("Best coin last year", `${esc(B.best[0])} ${sgnM(B.best[1].usd)} on ${B.best[1].n}`):""}
-    ${B&&B.worst?line("Worst coin last year", `${esc(B.worst[0])} ${sgnM(B.worst[1].usd)} on ${B.worst[1].n}`):""}
+    ${line("Longs and shorts by coin", `${dd("Earlier years", Object.assign(ddRun(o.a, s.name+": earlier years", tf), {kind:"coins"}))} <span style="color:var(--dim)">|</span> ${dd("Last year", Object.assign(ddRun(o.b, s.name+": last year", tf), {kind:"coins"}))}`)}
+    ${B&&B.best?line("Best coin last year", dd(`${esc(B.best[0])} ${sgnM(B.best[1].usd)} on ${B.best[1].n}`, {kind:"coin", sym:B.best[0], tf, title:B.best[0]+" last year", trades:ddNorm(o.b, tf).filter(t=>t.sym===B.best[0]), base:S.acct})):""}
+    ${B&&B.worst?line("Worst coin last year", dd(`${esc(B.worst[0])} ${sgnM(B.worst[1].usd)} on ${B.worst[1].n}`, {kind:"coin", sym:B.worst[0], tf, title:B.worst[0]+" last year", trades:ddNorm(o.b, tf).filter(t=>t.sym===B.worst[0]), base:S.acct})):""}
     <div class="row"><button class="btn" data-st="full|${s.id}">Full details</button></div></details>`;
 }
 function stratStrengths(rep, A, B){
@@ -1467,6 +1470,104 @@ document.addEventListener("click", e => {
     const f = c.querySelector("iframe[data-src]"); if(f && EMBED && !f.src) f.src = f.dataset.src; return; }
   if(e.target.id==="sheet" || e.target.closest("[data-close]")) $("#sheet").classList.remove("show");
 });
+// ---------- Drill-down: tap a figure to see what's behind it. One sheet, with Back.
+const DDR = new Map(); let DDN = 0; const DDSTACK = [];
+function dd(label, spec){ if(!spec) return label; const id = "d"+(++DDN); DDR.set(id, spec); if(DDR.size > 4000) DDR.delete(DDR.keys().next().value);
+  return `<span class="dd" data-dd="${id}" role="button" tabindex="0">${label}</span>`; }
+function ddNorm(run, tf){ const base = run.start || S.acct;
+  return run.closedT.map(t=>({t:t.t, x:t.x, usd:t.stake*t.R, sym:t.sym || rankSym(t.rank), side:t.side>0?"LONG":"SHORT", tf:t.tf||tf}))
+    .concat((run.openT||[]).map(t=>({t:t.t, x:null, usd:t.stake*(t.wait?0:t.R), sym:t.sym || rankSym(t.rank), side:t.side>0?"LONG":"SHORT", tf:t.tf||tf, open:true}))); }
+function ddRun(run, title, tf, extra){ return run? Object.assign({kind:"trades", title, trades:ddNorm(run, tf), base:run.start||S.acct, curve:run.curve}, extra||{}) : null; }
+function ddReal(list, title, extra){ return Object.assign({kind:"trades", title, base:liveStart(), trades:list.map(t=>({t:Math.floor((t.opened||t.t*1000)/1000), x:t.closed? Math.floor(t.closed/1000) : null,
+  usd: realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)), sym:t.sym, side:t.side, tf:t.tf, open:!t.closed, real:t.id}))}, extra||{}); }
+function ddDrop(run, title, tf){ return run? {kind:"drop", title, curve:run.curve, trades:ddNorm(run, tf).filter(t=>!t.open), base:run.start||S.acct} : null; }
+function ddMonths(run, title, tf){ return run? {kind:"months", title, trades:ddNorm(run, tf).filter(t=>!t.open), base:run.start||S.acct} : null; }
+function openDD(spec, push){ if(!spec) return; if(!push) DDSTACK.length = 0; DDSTACK.push(spec); renderDD(); }
+const ddDate = ts => new Date(ts*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"2-digit"});
+function ddRows(tr, base){
+  return tr.map(t=>`<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:13px">
+      <span class="pill ${t.side==="LONG"?"L":"S"}">${t.side==="LONG"?"L":"S"}</span>${dd(`<b>${esc(t.sym)}</b>`, {kind:"coin", sym:t.sym, tf:t.tf, title:t.sym, trades:DDSTACK[DDSTACK.length-1].trades.filter(x=>x.sym===t.sym), base})}<span class="pill tf">${t.tf||""}</span>
+      <span style="font-size:11px;color:var(--dim)">${ddDate(t.t)}${t.open?" · open":t.x?" → "+ddDate(t.x):""}</span>
+      <span style="margin-left:auto;text-align:right"><b class="${t.usd>=0?"up":"dn"}">${sgnM(t.usd)}</b><span style="display:block;font-size:10px;color:var(--mut)">${(t.usd/base*100>=0?"+":"")}${(t.usd/base*100).toFixed(2)}%</span></span></div>`).join("");
+}
+function ddSummary(tr, base){ const cl = tr.filter(t=>!t.open), tot = tr.reduce((a,t)=>a+t.usd,0), w = cl.filter(t=>t.usd>0).length;
+  return `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0"><span>${tr.length} trades${tr.length-cl.length?` (${tr.length-cl.length} open)`:""}</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)} (${(tot/base*100>=0?"+":"")}${(tot/base*100).toFixed(1)}%)</b><span>${cl.length?Math.round(100*w/cl.length)+"% won":""}</span></div>`; }
+function renderDD(){
+  const sp = DDSTACK[DDSTACK.length-1], base = sp.base || S.acct; let body = "";
+  if(sp.kind==="trades" || sp.kind==="coin"){
+    sp.sort = sp.sort || "new"; sp.filt = sp.filt || "all";
+    let tr = sp.trades.slice();
+    if(sp.filt==="win") tr = tr.filter(t=>!t.open && t.usd>0); else if(sp.filt==="loss") tr = tr.filter(t=>!t.open && t.usd<=0);
+    else if(sp.filt==="long") tr = tr.filter(t=>t.side==="LONG"); else if(sp.filt==="short") tr = tr.filter(t=>t.side==="SHORT"); else if(sp.filt==="open") tr = tr.filter(t=>t.open);
+    tr.sort(sp.sort==="best"? (a,b)=>b.usd-a.usd : sp.sort==="worst"? (a,b)=>a.usd-b.usd : (a,b)=>b.t-a.t);
+    const chip = (k,v,l) => `<button class="chip ${sp[k]===v?"on":""}" data-ddc="${k}|${v}">${l}</button>`;
+    body = ddSummary(tr, base)
+      + `<div class="chips">${chip("filt","all","All")}${chip("filt","win","Wins")}${chip("filt","loss","Losses")}${chip("filt","long","Longs")}${chip("filt","short","Shorts")}${sp.trades.some(t=>t.open)?chip("filt","open","Open"):""}</div>
+         <div class="chips" style="margin-top:4px">${chip("sort","new","Newest")}${chip("sort","best","Best first")}${chip("sort","worst","Worst first")}</div>`
+      + (sp.kind==="coin"? `<div class="row"><button class="btn" data-ddchart="${esc(sp.sym)}|${sp.tf||"1D"}">Open ${esc(sp.sym)} chart</button></div>` : "")
+      + (sp.trades.length > 1 && sp.kind==="trades"? `<div style="font-size:12px;margin-top:6px">${dd("Month by month", {kind:"months", title:sp.title+": by month", trades:sp.trades.filter(t=>!t.open), base})} · ${dd("By coin", {kind:"coins", title:sp.title+": by coin", trades:sp.trades, base})}</div>` : "")
+      + (ddRows(tr.slice(0,200), base) || `<div class="note" style="margin-top:8px">No trades here.</div>`) + (tr.length>200? `<div class="note">Showing 200 of ${tr.length}.</div>` : "");
+  } else if(sp.kind==="months"){
+    const by = {}; sp.trades.forEach(t=>{ const d = new Date((t.x||t.t)*1000), k = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); (by[k] = by[k]||[]).push(t); });
+    const ks = Object.keys(by).sort().reverse();
+    body = `<div style="font-size:12px;color:var(--mut);margin-top:6px">Tap a month to see its trades. Months by when trades closed.</div>` + ks.map(k=>{ const L = by[k], tot = L.reduce((a,t)=>a+t.usd,0), w = L.filter(t=>t.usd>0).length;
+      return `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px">${dd(new Date(k+"-01T00:00:00").toLocaleDateString("en-AU",{month:"short",year:"numeric"}), {kind:"trades", title:sp.title.replace(": by month","")+", "+k, trades:L, base})}
+        <span style="color:var(--mut);font-size:12px">${L.length} trades · ${Math.round(100*w/L.length)}% won</span><b class="${tot>=0?"up":"dn"}" style="margin-left:auto">${sgnM(tot)}</b></div>`; }).join("");
+  } else if(sp.kind==="coins"){
+    const by = {}; sp.trades.forEach(t=>{ (by[t.sym] = by[t.sym]||[]).push(t); });
+    const ks = Object.keys(by).sort((a,b)=>by[b].reduce((x,t)=>x+t.usd,0)-by[a].reduce((x,t)=>x+t.usd,0));
+    body = `<div style="font-size:12px;color:var(--mut);margin-top:6px">Best coin first. Tap one to see its trades.</div>` + ks.map(k=>{ const L = by[k], tot = L.reduce((a,t)=>a+t.usd,0);
+      return `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px">${dd(`<b>${esc(k)}</b>`, {kind:"coin", sym:k, tf:L[0].tf, title:k, trades:L, base})}<span style="color:var(--mut);font-size:12px">${L.length} trades</span><b class="${tot>=0?"up":"dn"}" style="margin-left:auto">${sgnM(tot)}</b></div>`; }).join("");
+  } else if(sp.kind==="drop"){
+    const c = sp.curve||[]; let pk = 0, best = {d:0, p:0, q:0}, peakI = 0;
+    for(let i=0;i<c.length;i++){ if(c[i][1] > c[peakI][1]) peakI = i; const d = c[i][1]/c[peakI][1]-1; if(d < best.d) best = {d, p:peakI, q:i}; }
+    if(!c.length || best.d===0) body = `<div class="note" style="margin-top:8px">No drop yet.</div>`;
+    else { const P = c[best.p], Q = c[best.q], inDrop = sp.trades.filter(t=>t.x && t.x > P[0] && t.x <= Q[0]), lost = P[1]-Q[1];
+      let rec = null; for(let i=best.q;i<c.length;i++) if(c[i][1] >= P[1]){ rec = c[i]; break; }
+      body = `<div style="font-size:26px;font-weight:800" class="dn">${(best.d*100).toFixed(1)}%</div>
+        <div style="font-size:13px">From ${money(P[1])} on ${ddDate(P[0])} down to ${money(Q[1])} on ${ddDate(Q[0])}, so ${money(lost)} lost on the way down.</div>
+        <div style="font-size:13px;margin-top:4px">${rec? `Back above the old high on ${ddDate(rec[0])}, ${Math.round((rec[0]-Q[0])/86400)} days after the bottom.` : "It hasn't got back above the old high yet."}</div>
+        ${miniCurve(c)}
+        <div style="font-size:12px;color:var(--mut);margin-top:6px">${inDrop.length} trades closed during the drop, ${inDrop.filter(t=>t.usd<=0).length} of them losers. Worst first:</div>
+        ${(()=>{ DDSTACK[DDSTACK.length-1].trades = sp.trades; return ddRows(inDrop.sort((a,b)=>a.usd-b.usd).slice(0,60), sp.base||S.acct); })()}`; }
+  } else if(sp.kind==="rating"){
+    const rep = sp.rep;
+    body = `<div style="font-size:26px;font-weight:800">${rep.score}/100</div><div style="font-size:13px">${rep.verdict}</div>
+      <div style="font-size:13px;margin-top:10px;line-height:1.7">Worked out at 1% a trade so risk levels compare fairly.<br>
+      Last year's profit: <b>${rep.pts.last.toFixed(0)}</b> of 40 (it made ${rep.lastPct>=0?"+":""}${rep.lastPct.toFixed(0)}%, full marks at +40%)<br>
+      Earlier years agree: <b>${rep.pts.early.toFixed(0)}</b> of 20 (${rep.earlyYr.toFixed(0)}% a year, full at +25%)<br>
+      Worst drop: <b>${rep.pts.drop.toFixed(0)}</b> of 20 (${rep.dd.toFixed(0)}%, full at 5% or less, 0 at 25%)<br>
+      Enough trades: <b>${rep.pts.count.toFixed(0)}</b> of 10 (full at 60 trades last year)<br>
+      Paper bot so far: <b>${rep.pts.live.toFixed(0)}</b> of 10 (5 until 10 closed trades)
+      ${rep.cap<100 && rep.raw>rep.cap? `<br><span class="dn">Capped at ${rep.cap} (would be ${rep.raw}) because the worst drop at ${sp.risk}% a trade was ${rep.ddOwn.toFixed(0)}%.</span>` : ""}</div>
+      <div style="font-size:12px;margin-top:8px">${dd("Last year's trades", ddRun(rep.own.b, "Last year", sp.tf))} · ${dd("Earlier years' trades", ddRun(rep.own.a, "Earlier years", sp.tf))} · ${dd("Worst drop", ddDrop(rep.own.b.dd < rep.own.a.dd? rep.own.b : rep.own.a, "Worst drop", sp.tf))}</div>`;
+  }
+  $("#sheetIn").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;gap:8px">${DDSTACK.length>1?`<button class="btn" style="flex:none;padding:6px 12px;font-size:13px" data-ddback>‹ Back</button>`:""}<b style="font-size:17px">${esc(sp.title||"")}</b></div>${body}`;
+  showSheet();
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-ddback]"); if(b){ e.stopPropagation(); DDSTACK.pop(); renderDD(); return; }
+  const c = e.target.closest("[data-ddc]"); if(c){ e.stopPropagation(); const [k,v] = c.dataset.ddc.split("|"); DDSTACK[DDSTACK.length-1][k] = v; renderDD(); return; }
+  const ch = e.target.closest("[data-ddchart]"); if(ch){ e.stopPropagation(); const [sy, tf] = ch.dataset.ddchart.split("|"); openChart(sy, tf); return; }
+  const d = e.target.closest("[data-dd]"); if(d){ e.stopPropagation(); e.preventDefault(); const sp = DDR.get(d.dataset.dd); if(!sp){ toast("Tap refresh and try again"); return; }
+    const inSheet = !!d.closest("#sheetIn"); openDD(sp, inSheet); }
+}, true);
+
+// Sheets: close with ✕, a tap outside, a swipe down, Escape or the phone's back button. Drill-downs go back one level at a time.
+let SHEET_HIST = false, IGNORE_POP = false;
+new MutationObserver(()=>{ const open = $("#sheet").classList.contains("show");
+  if(open && !SHEET_HIST){ history.pushState({sheet:1}, ""); SHEET_HIST = true; }
+  if(!open){ DDSTACK.length = 0; $("#sheetIn").style.transform = ""; if(SHEET_HIST){ SHEET_HIST = false; IGNORE_POP = true; history.back(); } }
+}).observe($("#sheet"), {attributes:true, attributeFilter:["class"]});
+window.addEventListener("popstate", ()=>{ if(IGNORE_POP){ IGNORE_POP = false; return; } if(!SHEET_HIST) return; SHEET_HIST = false;
+  if(DDSTACK.length > 1){ DDSTACK.pop(); renderDD(); history.pushState({sheet:1}, ""); SHEET_HIST = true; return; }
+  $("#sheet").classList.remove("show"); });
+document.addEventListener("keydown", e=>{ if(e.key!=="Escape" || !$("#sheet").classList.contains("show")) return; if(DDSTACK.length > 1){ DDSTACK.pop(); renderDD(); } else $("#sheet").classList.remove("show"); });
+(()=>{ const inn = $("#sheetIn"); let y0 = null, dy = 0;
+  inn.addEventListener("touchstart", e=>{ if(inn.scrollTop > 2 || e.target.closest("input,textarea,select,.chips")){ y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; inn.style.transition = "none"; }, {passive:true});
+  inn.addEventListener("touchmove", e=>{ if(y0==null) return; dy = e.touches[0].clientY - y0; if(dy > 0) inn.style.transform = `translateY(${dy}px)`; }, {passive:true});
+  inn.addEventListener("touchend", ()=>{ if(y0==null) return; inn.style.transition = "transform .18s"; if(dy > 110) $("#sheet").classList.remove("show"); inn.style.transform = ""; y0 = null; });
+})();
 $("#gear").onclick = openSettings;
 $("#refresh").onclick = () => { load(true); toast("Refreshed"); };
 document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
