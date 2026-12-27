@@ -92,7 +92,7 @@ def main():
                 + ("\n".join(flags) if flags else "Nothing fading. No settings changed, this is a report only."))
         try:
             requests.post(f"https://ntfy.sh/{topic}-1d", data=body.encode(), timeout=20,
-                          headers={"Title": f"Weekly check: {verdict}", "Tags": "clipboard", "Click": APP_URL})
+                          headers={"Title": f"1D WEEKLY CHECK: {verdict}", "Tags": "clipboard", "Click": APP_URL})
         except requests.RequestException as e:
             print("ntfy error", e)
 

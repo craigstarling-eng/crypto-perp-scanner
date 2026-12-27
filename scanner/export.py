@@ -86,7 +86,7 @@ def send_ntfy(found, tfs):
         mine = [x for x in found if x["tf"] == tf]
         if mine:
             top = mine[:5]
-            title = f"{len(mine)} {tf} perp setup{'s' if len(mine) > 1 else ''}"
+            title = f"{tf}: " + (f"{mine[0]['p']['side'].lower()} {mine[0]['sym']}" if len(mine) == 1 else f"{len(mine)} setups, top {mine[0]['p']['side'].lower()} {mine[0]['sym']}")
 
             def px(v):
                 return f"{v:,.2f}" if v >= 10 else f"{v:.4f}" if v >= 0.01 else f"{v:.8f}".rstrip("0")
@@ -103,7 +103,7 @@ def send_ntfy(found, tfs):
             prio = "high" if any(x["p"]["count"] >= 4 for x in mine) else "default"
             tags = "chart_with_upwards_trend"
         elif tf == "1D":
-            title, body, prio, tags = "Daily close scanned", "No daily setups passed today. Check the app for any that were filtered out.", "low", "zzz"
+            title, body, prio, tags = "1D: nothing today", "No daily setups passed today. Check the app for any that were filtered out.", "low", "zzz"
         else:
             continue
         try:

@@ -12,7 +12,7 @@ jobs:
         run: |
           for tf in 1d 4h 1h; do
             curl -sS -o /dev/null -w "ntfy $tf answered %{http_code}\n" \
-              -H "Title: TEST alert: ${tf^^} topic" \
+              -H "Title: ${tf^^} TEST: alerts working" \
               -H "Tags: white_check_mark" \
               -H "Click: https://craigstarling-eng.github.io/crypto-perp-scanner/" \
               --data-binary "This is only a test for your ${NTFY_TOPIC}-${tf} topic. If you can read this, ${tf^^} alerts will reach your phone. Tap to open the app." \
