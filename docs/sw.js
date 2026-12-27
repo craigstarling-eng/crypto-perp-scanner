@@ -1,5 +1,5 @@
 // App shell: always try the network first so a refresh gets the newest version; the cached copy is only for offline.
-const SHELL = "shell-v30";
+const SHELL = "shell-v31";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL && k !== "data").map(k => caches.delete(k))))); self.clients.claim(); });
