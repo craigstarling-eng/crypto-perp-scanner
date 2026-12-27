@@ -1,5 +1,7 @@
 name: Shots
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -9,5 +11,9 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: python tools/shots.py
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots/ }
+      - name: Save to the shots branch (not main, so the app isn't redeployed)
+        run: |
+          mkdir /tmp/out && cp shots/* /tmp/out/
+          git config user.name "shots-bot" && git config user.email "shots-bot@users.noreply.github.com"
+          git checkout --orphan shots-tmp && git rm -rfq . && cp /tmp/out/* . && git add -A && git commit -qm "Screenshots $(date -u +%FT%TZ)"
+          git push -f origin shots-tmp:shots
