@@ -499,7 +499,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v34"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v35"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -647,6 +647,22 @@ function sillyName(){ const r = a => a[Math.floor(Math.random()*a.length)];
   return [r(["Cranky","Sneaky","Lucky","Grumpy","Turbo","Sleepy","Feral","Cheeky","Wobbly","Rusty","Spicy","Shonky"]),
     r(["Wombat","Drop Bear","Galah","Quokka","Bin Chicken","Possum","Dingo","Kookaburra","Platypus","Emu","Cockatoo","Echidna"]),
     r(["Pump","Moonshot","Sniper","Hodler","Express","Special","Rocket","Tradie","Punter"])].join(" "); }
+function descSillyName(c){ const r = a => a[Math.floor(Math.random()*a.length)];
+  const tf = c.style!=="rule"? (STYN[c.style]||"") : c.tf==="1D"? "Daily" : "4hr";
+  const what = c.style!=="rule"? "" : [c.dir==="long"?"Longs":c.dir==="short"?"Shorts":"", c.coins<100?"Top "+c.coins:"", c.perDay?"Best "+c.perDay:"",
+    {safer:"Safe Exit",st:"Trend Rider",targets:"Target",trail:"Trailing"}[c.exit]||""].filter(Boolean).slice(0,2).join(" ");
+  const tail = r(["Pretzel Beater","Possum Wrangler","Wombat Whisperer","Galah Botherer","Snag Flipper","Drop Bear Dodger","Bin Chicken Chaser","Thong Slapper","Meat Pie Muncher","Ute Pusher","Dingo Tamer","Emu Herder"]);
+  return [tf, what, tail].filter(Boolean).join(" "); }
+function openRename(s){
+  $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Rename strategy</b>
+    <label>Name</label><input id="rnName" maxlength="40" value="${esc(s.name)}">
+    <div class="row"><button class="btn" data-rn="sens">Sensible</button><button class="btn" data-rn="silly">Silly</button><button class="btn" data-rn="desc">Descriptive silly</button></div>
+    <div class="row"><button class="btn" id="rnSave" style="background:var(--g);color:#04130d;border:0">Save name</button><button class="btn" data-close>Cancel</button></div>`;
+  showSheet();
+  $("#sheetIn").querySelectorAll("[data-rn]").forEach(b=>b.onclick = () => { $("#rnName").value = b.dataset.rn==="sens"? sensibleName(s.cfg) : b.dataset.rn==="silly"? sillyName() : descSillyName(s.cfg); });
+  $("#rnSave").onclick = () => { const n = $("#rnName").value.trim(); if(!n){ toast("Enter a name first"); return; }
+    s.name = n; REAL.forEach(t=>{ if(t.src===s.id) t.srcName = n; }); saveStrats(); saveReal(); $("#sheet").classList.remove("show"); toast("Renamed"); render(); };
+}
 function styleRows(cfg){
   const st = LABD.lab_styles && LABD.lab_styles.styles[cfg.style]; if(!st) return null; const out = [];
   for(let i=0;i<st.t.length;i++){ if(cfg.dir!=="both" && (cfg.dir==="long")!==(st.side[i]>0)) continue;
@@ -1003,7 +1019,7 @@ async function renderBots(){
     const canBot = s.cfg.style==="rule";
     h += `<div class="row" style="flex-wrap:wrap">${!canBot? "" : !s.dep? `<button class="btn" style="background:var(--p);color:#fff;border:0" data-st="deploy|${s.id}">Deploy paper bot</button>`
         : s.paused? `<button class="btn" data-st="resume|${s.id}">Resume</button>` : `<button class="btn" data-st="pause|${s.id}">Pause</button>`}
-      <button class="btn" data-st="load|${s.id}">Open in Lab</button><button class="btn" data-st="del|${s.id}">Delete</button>
+      <button class="btn" data-st="load|${s.id}">Open in Lab</button><button class="btn" data-st="rename|${s.id}">Rename</button><button class="btn" data-st="del|${s.id}">Delete</button>
       ${canBot? (s.live? `<button class="btn" style="flex-basis:100%;border:1px solid var(--o);color:#ffb067" data-st="unlive|${s.id}">Stop live (signals stop going to LIVE)</button>`
         : `<button class="btn" style="flex-basis:100%;background:var(--o);color:#1a0d00;border:0" data-st="golive|${s.id}">Go live</button>`) : ""}</div>
       ${s.live? `<div style="font-size:12px;margin-top:6px">${BADGE.live} Live since ${new Date(s.live*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}. Its signals land in LIVE as Assumed trades.${stratTid(s)?` <a href="https://ntfy.sh/${D.setups&&D.setups.settings.ntfy}-b${stratTid(s)}" target="_blank" rel="noopener" style="color:var(--a)">Turn on its push alerts</a>`:" Push alerts only work for the live rule and the Top 10 strategies, so check the app for this one."}</div>`:""}
@@ -1114,7 +1130,7 @@ function topBotsCard(){
 function labSaveCard(){
   return `<div class="card stat"><h3>Save as strategy</h3><div style="font-size:12px;color:var(--mut)">Keep these settings, get a report and rating, and deploy them as a paper bot in the Bots tab.</div>
     <input id="stName" placeholder="${esc(sensibleName(LAB))}" maxlength="40" style="margin-top:8px">
-    <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
+    <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" data-st="descsilly">Descriptive silly</button><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
 }
 function stratTid(s){ const T = LABD.top_bots; if(!T || !T.top) return null; const m = T.top.find(r=>sameCfg(r.cfg, s.cfg)); return m && m.tid && D.setups && D.setups.settings.ntfy ? m.tid : null; }
 function openGoLive(s){
@@ -1144,6 +1160,8 @@ function stratAction(act, id, k){
     STRATS.unshift(ns); saveStrats(); if(act==="topdep"){ openStart("paper", ns.id); return; } toast("Saved"); renderBots(); return; }
   if(act==="sens"){ $("#stName").value = sensibleName(LAB); return; }
   if(act==="silly"){ $("#stName").value = sillyName(); return; }
+  if(act==="descsilly"){ $("#stName").value = descSillyName(LAB); return; }
+  if(act==="rename"){ const s2 = STRATS.find(x=>x.id===id); if(s2) openRename(s2); return; }
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
     const have = STRATS.find(x=>sameCfg(x.cfg, cfg)); if(have){ toast(`Already saved as "${have.name}"`); return; }
     STRATS.unshift({id:Date.now().toString(36), name, cfg, made:Math.floor(Date.now()/1000), dep:null, paused:null}); saveStrats(); toast(`Saved "${name}". See the Bots tab.`); return; }
