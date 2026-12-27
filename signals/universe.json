@@ -1,5 +1,5 @@
 {
- "ts": 1798333087.2783883,
+ "ts": 1798333690.160288,
  "coins": [
   {
    "symbol": "BTC",
@@ -139,7 +139,7 @@
   {
    "symbol": "NEAR",
    "contract": "NEAR_USDT",
-   "rank": 26,
+   "rank": 27,
    "cg_id": "near",
    "max_lev": 200,
    "mmr": 0.004,
@@ -211,7 +211,7 @@
   {
    "symbol": "ENA",
    "contract": "ENA_USDT",
-   "rank": 43,
+   "rank": 44,
    "cg_id": "ethena",
    "max_lev": 200,
    "mmr": 0.004,
@@ -220,7 +220,7 @@
   {
    "symbol": "OKB",
    "contract": "OKB_USDT",
-   "rank": 44,
+   "rank": 43,
    "cg_id": "okb",
    "max_lev": 25,
    "mmr": 0.02,
@@ -463,7 +463,7 @@
   {
    "symbol": "CAKE",
    "contract": "CAKE_USDT",
-   "rank": 92,
+   "rank": 93,
    "cg_id": "pancakeswap-token",
    "max_lev": 125,
    "mmr": 0.004,
@@ -490,7 +490,7 @@
   {
    "symbol": "INJ",
    "contract": "INJ_USDT",
-   "rank": 96,
+   "rank": 97,
    "cg_id": "injective-protocol",
    "max_lev": 300,
    "mmr": 0.0023,
@@ -499,7 +499,7 @@
   {
    "symbol": "STRK",
    "contract": "STRK_USDT",
-   "rank": 98,
+   "rank": 99,
    "cg_id": "starknet",
    "max_lev": 100,
    "mmr": 0.005,
@@ -533,22 +533,22 @@
    "csize": 0.1
   },
   {
-   "symbol": "STX",
-   "contract": "STX_USDT",
-   "rank": 112,
-   "cg_id": "blockstack",
-   "max_lev": 50,
-   "mmr": 0.004,
-   "csize": 10.0
-  },
-  {
    "symbol": "ETHFI",
    "contract": "ETHFI_USDT",
-   "rank": 113,
+   "rank": 112,
    "cg_id": "ether-fi",
    "max_lev": 125,
    "mmr": 0.004,
    "csize": 1.0
+  },
+  {
+   "symbol": "STX",
+   "contract": "STX_USDT",
+   "rank": 113,
+   "cg_id": "blockstack",
+   "max_lev": 50,
+   "mmr": 0.004,
+   "csize": 10.0
   },
   {
    "symbol": "AERO",
@@ -614,15 +614,6 @@
    "csize": 1.0
   },
   {
-   "symbol": "GRASS",
-   "contract": "GRASS_USDT",
-   "rank": 135,
-   "cg_id": "grass",
-   "max_lev": 100,
-   "mmr": 0.004,
-   "csize": 1.0
-  },
-  {
    "symbol": "STABLE",
    "contract": "STABLE_USDT",
    "rank": 134,
@@ -630,6 +621,15 @@
    "max_lev": 20,
    "mmr": 0.005,
    "csize": 10.0
+  },
+  {
+   "symbol": "GRASS",
+   "contract": "GRASS_USDT",
+   "rank": 135,
+   "cg_id": "grass",
+   "max_lev": 100,
+   "mmr": 0.004,
+   "csize": 1.0
   },
   {
    "symbol": "CRV",
@@ -733,7 +733,7 @@
   {
    "symbol": "KAIA",
    "contract": "KAIA_USDT",
-   "rank": 155,
+   "rank": 156,
    "cg_id": "kaia",
    "max_lev": 20,
    "mmr": 0.005,
@@ -778,7 +778,7 @@
   {
    "symbol": "FF",
    "contract": "FF_USDT",
-   "rank": 170,
+   "rank": 171,
    "cg_id": "falcon-finance-ff",
    "max_lev": 50,
    "mmr": 0.005,
@@ -830,22 +830,22 @@
    "csize": 10.0
   },
   {
-   "symbol": "XPL",
-   "contract": "XPL_USDT",
-   "rank": 188,
-   "cg_id": "plasma",
-   "max_lev": 100,
-   "mmr": 0.005,
-   "csize": 1.0
-  },
-  {
    "symbol": "USELESS",
    "contract": "USELESS_USDT",
-   "rank": 189,
+   "rank": 188,
    "cg_id": "useless-3",
    "max_lev": 50,
    "mmr": 0.01,
    "csize": 100.0
+  },
+  {
+   "symbol": "XPL",
+   "contract": "XPL_USDT",
+   "rank": 190,
+   "cg_id": "plasma",
+   "max_lev": 100,
+   "mmr": 0.005,
+   "csize": 1.0
   },
   {
    "symbol": "ENS",
@@ -884,22 +884,22 @@
    "csize": 100.0
   },
   {
-   "symbol": "S",
-   "contract": "S_USDT",
-   "rank": 204,
-   "cg_id": "sonic-3",
-   "max_lev": 200,
-   "mmr": 0.004,
-   "csize": 1.0
-  },
-  {
    "symbol": "DGAI",
    "contract": "DGAI_USDT",
-   "rank": 206,
+   "rank": 205,
    "cg_id": "dgrid-ai",
    "max_lev": 20,
    "mmr": 0.02,
    "csize": 0.1
+  },
+  {
+   "symbol": "S",
+   "contract": "S_USDT",
+   "rank": 206,
+   "cg_id": "sonic-3",
+   "max_lev": 200,
+   "mmr": 0.004,
+   "csize": 1.0
   }
  ],
  "skipped": [
@@ -962,8 +962,8 @@
   "CRCLB",
   "GOMINING",
   "SPCXB",
-  "SOON",
   "APYUSD",
+  "SOON",
   "SN51",
   "PC0000085",
   "THBILL",
