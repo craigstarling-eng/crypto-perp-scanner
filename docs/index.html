@@ -130,7 +130,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
 </main>
 <nav id="nav">
   <button data-v="setups" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Setups</button>
-  <button data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Board</button>
+  <button data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Coins</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Trades</button>
   <button data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
   <button data-v="bots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></svg>Bots</button>
@@ -492,7 +492,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const TITLES = {setups:"Setups", board:"Board", hist:"Trades", lab:"Lab", bots:"Bots"};
+const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
 function showView(v){
@@ -778,19 +778,19 @@ async function renderBots(){
     const sc = rep? rep.score : null, scCls = sc==null? "" : sc>=75? "up" : sc>=55? "" : "dn";
     h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(s.name)}</b>
         <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>
-        ${sc!=null?`<b class="${scCls}" style="margin-left:auto;font-size:18px">${sc}/100</b>`:""}</div>
+        ${sc!=null?`<span style="margin-left:auto;text-align:right"><b class="${scCls}" style="font-size:18px">${sc}/100</b><span style="display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">rating</span></span>`:""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(sensibleName(s.cfg))}</div>`;
     if(rep){ const o = rep.own;
       h += `<div style="font-size:13px;margin-top:8px">${rep.verdict}</div>
         <div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest from ${money(S.acct)} at ${s.cfg.risk}% a trade: earlier years <b class="${o.a.bal>=S.acct?"up":"dn"}">${sgnM(o.a.bal-S.acct)}</b> (${o.a.n} trades), last year <b class="${o.b.bal>=S.acct?"up":"dn"}">${sgnM(o.b.bal-S.acct)}</b> (${o.b.n} trades, ${o.b.n?Math.round(100*o.b.wins/o.b.n):0}% won). Worst drop ${Math.max(-o.a.dd,-o.b.dd)*100>0?(Math.max(-o.a.dd,-o.b.dd)*100).toFixed(0):0}%.</div>
-        <details style="font-size:12px;color:var(--mut);margin-top:6px"><summary>How the score works</summary>
+        <details style="font-size:12px;color:var(--mut);margin-top:6px"><summary>How the rating works</summary>
           Worked out at 1% a trade so different risk levels compare fairly.<br>
           Last year's profit: ${rep.pts.last.toFixed(0)} of 40 (full marks at +40% or more, last year ${rep.lastPct>=0?"+":""}${rep.lastPct.toFixed(0)}%)<br>
           Earlier years agree: ${rep.pts.early.toFixed(0)} of 20 (full at +25% a year, it made ${rep.earlyYr.toFixed(0)}% a year)<br>
           Worst drop: ${rep.pts.drop.toFixed(0)} of 20 (full at 5% or less, 0 at 25%, it was ${rep.dd.toFixed(0)}%)<br>
           Enough trades: ${rep.pts.count.toFixed(0)} of 10 (full at 60 trades last year)<br>
           Paper bot so far: ${rep.pts.live.toFixed(0)} of 10 (5 until it has 10 closed trades)<br>
-          If you tweaked settings until last year looked good, treat the score as too high.</details>`; }
+          If you tweaked settings until last year looked good, treat the rating as too high.</details>`; }
     else h += `<div class="note" style="margin-top:8px">Loading the backtest…</div>`;
     if(run){ const prof = run.bal - S.acct;
       h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">
@@ -821,7 +821,7 @@ function topBotsCard(){
   if(UI.topOpen){
     h += `<div class="note" style="color:var(--y);margin-top:8px">Read this first: the earlier years were mostly a rising market, and "top 30" uses today's top 30, which are the coins that went up. That makes longs-only look far better than it really was. None of these beat the live rule on last year's profit and worst drop together.</div>`;
     T.top.forEach((r,i)=>{ const beat = r.last > lv.last;
-      h += `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;align-items:center;gap:8px"><b>${i+1}.</b><b style="font-size:14px">${esc(sensibleName(Object.assign({},r.cfg)))}</b><b class="${r.score>=75?"up":r.score>=55?"":"dn"}" style="margin-left:auto">${r.score}/100</b></div>
+      h += `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;align-items:center;gap:8px"><b>${i+1}.</b><b style="font-size:14px">${esc(sensibleName(Object.assign({},r.cfg)))}</b><b class="${r.score>=75?"up":r.score>=55?"":"dn"}" style="margin-left:auto">${r.score}/100 rating</b></div>
         <div style="font-size:12px;color:var(--dim)">${desc(r.cfg)}</div>
         <div style="font-size:12px;margin-top:4px">Earlier years <b class="up">${sgnM(r.earlier-1000)}</b> (${r.n[0]} trades) · Last year <b class="${r.last>=1000?"up":"dn"}">${sgnM(r.last-1000)}</b> (${r.n[1]} trades, ${((r.last/1000-1)*100).toFixed(0)}%) · Worst drop <span class="dn">${r.dd}%</span>${beat?' · <span class="up">beat the live rule last year</span>':""}</div>
         <div class="row"><button class="btn" data-st="topadd|${i}">Save</button><button class="btn" style="background:var(--p);color:#fff;border:0" data-st="topdep|${i}">Save and deploy paper bot</button></div></div>`; });
@@ -829,7 +829,7 @@ function topBotsCard(){
   return h + `</div>`;
 }
 function labSaveCard(){
-  return `<div class="card stat"><h3>Save as strategy</h3><div style="font-size:12px;color:var(--mut)">Keep these settings, get a report and score, and deploy them as a paper bot in the Bots tab.</div>
+  return `<div class="card stat"><h3>Save as strategy</h3><div style="font-size:12px;color:var(--mut)">Keep these settings, get a report and rating, and deploy them as a paper bot in the Bots tab.</div>
     <input id="stName" placeholder="${esc(sensibleName(LAB))}" maxlength="40" style="margin-top:8px">
     <div class="row"><button class="btn" data-st="sens">Sensible name</button><button class="btn" data-st="silly">Silly name</button><button class="btn" style="background:var(--g);color:#04130d;border:0" data-st="save">Save</button></div></div>`;
 }
