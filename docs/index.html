@@ -90,7 +90,7 @@ th:first-child,td:first-child{text-align:left}
 .seg{display:flex;gap:6px;margin:0 0 12px}.seg button{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-weight:700;font-size:12px;cursor:pointer}
 .seg button.on.paper{background:rgba(124,140,255,.18);color:#9aa6ff;border-color:rgba(124,140,255,.6)}.seg button.on.live{background:rgba(255,159,67,.18);color:#ffb067;border-color:rgba(255,159,67,.7)}
 .sec{font-size:12px;color:var(--mut);margin:12px 2px 6px;font-weight:700}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;height:calc(70px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:#0d1322;border-top:1px solid #2a3852;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:calc(70px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:#0d1322;border-top:1px solid #2a3852;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
 nav button{background:none;border:0;color:var(--mut);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 0;min-height:58px;justify-content:center}
 nav button svg{width:22px;height:22px;padding:4px 14px;border-radius:12px;box-sizing:content-box;transition:background .15s}
 nav button.on{color:var(--g)}nav button.on svg{background:rgba(34,211,153,.18)}
@@ -113,7 +113,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
 <body>
 <header>
   <img class="logo" src="icon-192.png" alt="">
-  <div><h1>Perp Scanner</h1><div class="sub"><span class="dot" id="dot"></span><span id="upd">Loading…</span></div></div>
+  <div><h1 id="title">Setups</h1><div class="sub"><span class="dot" id="dot"></span><span id="upd">Loading…</span></div></div>
   <div class="hbtn"><button class="ib" id="refresh" aria-label="Refresh">↻</button><button class="ib" id="gear" aria-label="Settings">⚙</button></div>
 </header>
 <main>
@@ -129,7 +129,6 @@ input[type=range]{padding:0;accent-color:var(--a)}
   <button data-v="setups" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Setups</button>
   <button data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Board</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Trades</button>
-  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtest</button>
   <button data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
   <button data-v="bots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></svg>Bots</button>
 </nav>
@@ -440,7 +439,7 @@ function liveCard(tf){
     ${last.map(k=>{ const M=r.months[k]; return `<tr><td>${k}</td><td>${M.n}</td><td class="${M.usd>=0?"up":"dn"}">${sgn(M.usd)}</td><td class="${M.usd>=0?"up":"dn"}">${(M.usd>=0?"+":"")+(100*M.usd/M.start).toFixed(1)}%</td></tr>`; }).join("")}</table></details></div>`;
 }
 function renderStats(){
-  if(!D.bt){ $("#v-stats").innerHTML = `<div class="empty"><b>No backtest yet</b></div>`; return; }
+  if(!D.bt){ $("#v-stats").innerHTML = labSeg() + `<div class="empty"><b>No backtest yet</b></div>`; return; }
   let h = "";
   if(D.health){ const H = D.health, f = x => x&&x.trades? `${P(x.avgR)} a trade over ${x.trades}` : "no trades";
     h += `<div class="card stat"><h3>Weekly self-check <span class="verdict ${H.flags.length?"v-even":"v-edge"}">${H.verdict}</span></h3>
@@ -480,9 +479,18 @@ function renderStats(){
       ${D.params.rows.map(r=>`<tr><td>${r.tf}</td><td>${r.profile}${r.chosen?" ✓":""}</td><td>${r["OOS trades"]}</td><td class="${r["OOS avgR"]>0?"up":"dn"}">${P(r["OOS avgR"])}</td><td>${P(r["OOS DD"],1)}</td></tr>`).join("")}</table></div>`; }
   h += `<div class="note">Caveats: only coins in today's top 100 (dead coins missing flatters longs), stop counted first if a candle hits both, funding not included. Past results don't promise anything.</div>`;
   h += `</details>`;
-  $("#v-stats").innerHTML = h;
+  $("#v-stats").innerHTML = labSeg() + h;
 }
 
+const TITLES = {setups:"Setups", board:"Board", hist:"Trades", lab:"Lab", bots:"Bots"};
+UI.labView = localStorage.getItem("ps_labview") || "test";
+function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
+function showView(v){
+  ["setups","board","hist","stats","lab","bots"].forEach(x=>$("#v-"+x).hidden = true);
+  if(v==="lab"){ if(UI.labView==="results"){ $("#v-stats").hidden = false; renderStats(); } else { $("#v-lab").hidden = false; renderLab(); } }
+  else { $("#v-"+v).hidden = false; if(v==="bots") renderBots(); if(v==="hist") renderHist(); }
+  $("#title").textContent = TITLES[v] || "Perp Scanner";
+}
 function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); if(!$("#v-bots").hidden) renderBots(); }
 
 // ---------- Lab: test your own settings on past signals ----------
@@ -528,14 +536,14 @@ async function renderLab(){
     break55:"Lost money last year in testing ($819 from $1,000).", retest20:"Only worked last year in testing. Earlier years were about flat.",
     pull50:"About flat in testing. Fewer fills because 40% of breakouts never pull back that far.",
     scalp1h:"Lost most of the account in testing. Fees and noise eat short-term trades on the hourly chart."}[LAB.style]||"";
-  let h = `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
+  let h = labSeg() + `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
     ${row("Style", chip("style","rule","Scanner rule")+["break20","break55","retest20","pull50","scalp1h"].filter(k=>ST[k]).map(k=>chip("style",k,{break20:"Breakout 20-day",break55:"Breakout 55-day",retest20:"Breakout retest",pull50:"Breakout pullback",scalp1h:"Short-term (1H)"}[k])).join(""), styleNote)}
     ${row("% per trade", [0.5,1,2,3,5].map(v=>chip("risk",v,v+"%")).join(""), LAB.risk>2?`At ${LAB.risk}% a run of 10 losses takes about ${((1-Math.pow(1-LAB.risk/100,10))*100).toFixed(0)}% off the account.`:"")}`;
   if(LAB.style==="rule"){
     h += row("Timeframe", chip("tf","1D","Daily")+chip("tf","4H","4 hour"), "1 hour isn't here because it lost money in every test. It's under Style as Short-term.")
       + row("Signals needed (of 5)", [3,4,5].map(v=>chip("need",v,v+" of 5")).join(""))
       + row("Trend filters agreeing (of 4)", [0,1,2,3,4].map(v=>chip("tech",v,v===0?"Off":v+"+")).join(""), "Supertrend, OBV, Ichimoku cloud and range breakout.")
-      + row("Other filters", tog("oi","Open interest rising")+tog("fu","Funding not crowded")+tog("fg","Fear & Greed")+tog("btc","BTC trend")+tog("A","A-setups only"), "Missing data counts as a pass, same as the live scanner.")
+      + row("Other filters", tog("oi","Open interest rising")+tog("fu","Funding not crowded")+tog("fg","Fear & Greed")+tog("btc","Bitcoin long-term trend")+tog("A","A-setups only"), "Bitcoin long-term trend: longs only while BTC is above its 200-day average, shorts only below. Off by default because it cut profit in testing ($951 vs $1,257 last year, only 13 trades). Missing data counts as a pass, same as the live scanner.")
       + row("Volume", [0,1.5,2,3].map(v=>chip("vol",v,v?`${v}x average+`:"Any")).join(""))
       + row("Minimum score", [0,45,50,55,60,70].map(v=>chip("minScore",v,v?v+"+":"Any")).join(""), "Score: 10 per signal, +10 A-setup, +5 with BTC's trend, +15 all extra filters pass, +5 per trend filter. 45 helped a little; 55 and up cut profit in testing.")
       + row("Best per day", [0,1,2,3].map(v=>chip("perDay",v,v?"Top "+v:"All")).join(""), "Only take the highest-scored signals each day.")
@@ -840,6 +848,7 @@ function openSettings(){
 }
 
 document.addEventListener("click", e => {
+  const lv = e.target.closest("[data-labview]"); if(lv){ UI.labView = lv.dataset.labview; localStorage.setItem("ps_labview", UI.labView); showView("lab"); scrollTo(0,0); return; }
   const go = e.target.closest("[data-go]"); if(go){ document.querySelector(`nav button[data-v='${go.dataset.go}']`).click(); return; }
   const sb = e.target.closest("[data-st]"); if(sb){ const [a,b,c] = sb.dataset.st.split("|"); stratAction(a,b,c); return; }
   const tk2 = e.target.closest("[data-take]"); if(tk2){ const p = filtered()[+tk2.dataset.take], step = p.tf==="1D"?86400:p.tf==="4H"?14400:3600, sz = size(p);
@@ -852,7 +861,7 @@ document.addEventListener("click", e => {
   const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
   const t = e.target.closest("[data-k]"); if(t){ UI[t.dataset.k]=t.dataset.v; if(t.dataset.k==="tf") localStorage.setItem("ps_tf",t.dataset.v); render(); return; }
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
-    ["setups","board","hist","stats","lab","bots"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); if(n.dataset.v==="lab") renderLab(); if(n.dataset.v==="bots") renderBots(); if(n.dataset.v==="hist") renderHist(); scrollTo(0,0); return; }
+    showView(n.dataset.v); scrollTo(0,0); return; }
   const cp = e.target.closest("[data-copy]"); if(cp){ const p = filtered()[+cp.dataset.copy], sz = size(p);
     const txt = `${p.side} ${p.sym} ${p.tf} (${p.count}/5: ${p.fired.join(", ")})\nEntry ${fmt(p.entry)}\nStop ${fmt(p.stop)}${p.exit==="safer"?`\nTP1 (take half) ${fmt(p.tp1)}\nStop to entry once up what you risked\nRest: close when Supertrend flips`:p.exit==="supertrend"?"\nExit: close when Supertrend flips":`\nTP1 ${fmt(p.tp1)}\nTP2 ${fmt(p.tp2)}`}\nLeverage up to ${p.leverage}x, liq ~${fmt(p.liq)}\nSize ${money(sz.notional)} (${money(sz.margin)} margin) at ${S.risk}% risk`;
     navigator.clipboard.writeText(txt).then(()=>toast("Plan copied")); return; }
