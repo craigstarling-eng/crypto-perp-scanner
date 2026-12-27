@@ -205,7 +205,7 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
     book["summary"] = summarise(trades)
     book["updated"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
     PAPER.parent.mkdir(parents=True, exist_ok=True)
-    PAPER.write_text(json.dumps(book, separators=(",", ":")))
+    PAPER.write_text(json.dumps(book, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     return book
 
 
