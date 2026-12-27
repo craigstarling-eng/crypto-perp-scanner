@@ -17,7 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(88px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,rgba(11,15,25,0));padding:14px 16px 10px;display:flex;align-items:center;gap:12px}
+header{position:sticky;top:0;z-index:7;background:linear-gradient(var(--bg) 70%,rgba(11,15,25,0));padding:14px 16px 10px;display:flex;align-items:center;gap:12px}
 .logo{width:34px;height:34px;border-radius:10px}
 h1{font-size:19px;margin:0;letter-spacing:-.2px}
 .sub{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
@@ -96,9 +96,19 @@ th:first-child,td:first-child{text-align:left}
 .rb small{font-size:9px;font-weight:600;opacity:.8;margin-top:2px}
 .rb.g{color:#34d399;border-color:#34d399;background:rgba(52,211,153,.12)}.rb.a{color:#fbbf24;border-color:#fbbf24;background:rgba(251,191,36,.12)}.rb.r{color:#f87171;border-color:#f87171;background:rgba(248,113,113,.12)}
 .rb.dd{text-decoration:none}.rb.dd::after{content:none}
+.chips.jump{position:sticky;top:var(--hh,68px);z-index:6;background:var(--bg);margin:-6px -14px 4px;padding:6px 14px 10px;box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
+.chips.jump .chip{padding:8px 13px;font-size:12.5px}
+.tile .trow{display:flex;align-items:flex-start;gap:10px}
+.tile .tmain{flex:1;min-width:0}
+.tile .tname{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.tile .tmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:11.5px;color:var(--mut)}
+.tile .tpnl{text-align:right;flex:none}.tile .tpnl b{font-size:16px}.tile .tpnl span{display:block;font-size:11px;color:var(--mut)}
+.tile .tfoot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.badge.both{background:linear-gradient(90deg,rgba(124,140,255,.22),rgba(255,159,67,.22));color:#e6d6ff;border:1px solid rgba(190,150,200,.55)}
+.rb.lv{color:#ffb067;border-color:rgba(255,159,67,.7);background:rgba(255,159,67,.12);font-size:11px}
 .sec.bigsec{font-size:17px;color:var(--txt);margin:22px 2px 8px;padding-top:12px;border-top:2px solid var(--line)}
 .rk{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
-.rk .nm{flex:1;min-width:0}.rk .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .nm{flex:1;min-width:0}.rk .nm>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere}
 button:focus-visible,a:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .x{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:20px;cursor:pointer}
 .sheet .in{position:relative}
@@ -257,7 +267,7 @@ function renderSetups(){
   const chips = (arr,key) => arr.map(v=>`<button class="chip ${UI[key]===v?"on":""}" data-k="${key}" data-v="${v}">${v}</button>`).join("");
   const best = all.reduce((m,p)=>Math.max(m,p.count),0);
   let h = `<div class="summary"><div class="kpi"><b>${all.length}</b><span>Setups live</span></div>
-    <div class="kpi"><b>${all.filter(p=>p.side==="LONG").length} · ${all.filter(p=>p.side==="SHORT").length}</b><span>Longs · Shorts</span></div>
+    <div class="kpi"><b><span class="up" style="font-size:inherit;color:var(--g);letter-spacing:0;text-transform:none">${all.filter(p=>p.side==="LONG").length}</span> / <span style="font-size:inherit;color:var(--r);letter-spacing:0;text-transform:none">${all.filter(p=>p.side==="SHORT").length}</span></b><span>Long / short</span></div>
     <div class="kpi"><b>${best?best+" of 5":"–"}</b><span>Best signal</span></div></div>
     <div class="chips">${chips(["1D","4H","1H","All"],"tf")}<span style="width:6px;flex:none"></span>${chips(["All","Long","Short","★"],"side")}</div>`
     + stopBanner() + (UI.tf!=="All"? btStrip(UI.tf) : "");
@@ -531,7 +541,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v48"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v49"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -1126,7 +1136,7 @@ function realView(){
     return `<div class="card" style="${asm?"border:2px dashed var(--y)":"border-left:3px solid var(--o)"}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${asm?BADGE.assumed:BADGE.live}<span class="pill ${s>0?"L":"S"}">${t.side}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
       <b class="${pnl>=0?"up":"dn"}" style="margin-left:auto">${sgnM(pnl)} (${(pnl/S.acct*100>=0?"+":"")}${(pnl/S.acct*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;color:var(--mut);margin-top:6px">Entry ${fmt(t.entry)} · ${t.closed?"Exit "+fmt(t.exitPx):"Now "+fmt(px)} · Size ${money(t.size)}${t.lev?" at "+t.lev+"x":""}${t.stop?" · Stop "+fmt(t.stop):""}${t.tp1?" · TP1 "+fmt(t.tp1):""}</div>
-      <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc(t.srcName||"Scanner")} · opened ${new Date(t.opened).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${t.closed?" · closed "+new Date(t.closed).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):""}</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc(t.srcName||"Scanner")} · opened ${whenTxt(t.opened || (t.t? t.t*1000 : null))}${t.closed?" · closed "+whenTxt(t.closed):""}</div>
       ${pastStop?`<div class="note" style="color:var(--r);margin-top:6px">Price is past your stop. If MEXC closed it, tap Close trade and enter the exit price.</div>`:""}
       ${ex?`<div class="note" style="color:var(--y);margin-top:6px">The exit rule for this signal says close it now.</div>`:""}
       ${t.order?`<div style="font-size:12px;color:var(--dim)">${esc(t.order)}${t.tp2?` · TP2 ${fmt(t.tp2)}`:""}</div>`:""}
@@ -1187,6 +1197,7 @@ function openClose(t, edit){
 function miniCurve(curve){
   if(!curve || curve.length<2) return "";
   const xs = curve.map(p=>p[0]), ys = curve.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs)||x0+1, y0=Math.min(...ys), y1=Math.max(...ys);
+  if(y1 - y0 < 0.005) return "";
   const X = x => 4+(x-x0)/Math.max(1,x1-x0)*292, Y = y => 46-(y-y0)/Math.max(1e-9,y1-y0)*40;
   return `<svg viewBox="0 0 300 50" style="width:100%;height:50px;margin-top:6px"><path d="${curve.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${ys[ys.length-1]>=ys[0]?"var(--g)":"var(--r)"}" stroke-width="2"/></svg>`;
 }
@@ -1253,12 +1264,21 @@ function rateBadge(rep, title, tf){ if(!rep) return `<span class="rb a" title="R
   const sc = rep.score, c = sc>=80? "g" : sc>=50? "a" : "r";
   const id = "d"+(++DDN); DDR.set(id, {kind:"rating", title:(title||"")+": rating", rep, risk:1, tf:tf||"1D"});
   return `<span class="rb ${c} dd" data-dd="${id}" role="button" tabindex="0" aria-label="Rating ${sc} out of 100">${sc}<small>/100</small></span>`; }
-function botTile(id, name, badges, prof, base, line, curve, flag, rb){
-  return `<div class="card" data-bot="${id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rb||""}${badges}<b style="font-size:15px">${esc(name)}</b>
-      <span style="margin-left:auto;text-align:right"><b class="${prof>=0?"up":"dn"}">${sgnM(prof)}</b><span style="display:block;font-size:11px;color:var(--mut)">${(prof/(base||S.acct)*100>=0?"+":"")}${(prof/(base||S.acct)*100).toFixed(2)}%</span></span></div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="font-size:12px;color:var(--mut);flex:1">${line}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div>
-    ${flag||""}${curve? miniCurve(curve) : ""}</div>`;
+function modeHtml(s, ri){
+  let b, t;
+  if(s.dep && s.live){ b = `<span class="badge both">PAPER + LIVE</span>`; t = s.paused? "Paper bot paused, signals still go to Live" : "Paper bot running, and its signals go to your Live tab"; }
+  else if(s.dep){ b = `<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAUSED":"PAPER"}</span>`; t = s.paused? "Paper bot paused" : "Paper bot running"; }
+  else if(s.live){ b = BADGE.live; t = "Signals go to your Live tab"; }
+  else { b = `<span class="badge muted">SAVED</span>`; t = "Not running"; }
+  return b + `<span>${t}</span>` + (ri && ri.risky? `<span class="badge risky">⚠ RISKY</span>` : "");
+}
+function botTile(id, name, mode, prof, base, line, curve, flag, rb){
+  const pc = prof/(base||S.acct)*100;
+  return `<div class="card tile" data-bot="${id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
+    <div class="trow">${rb||""}<div class="tmain"><b class="tname">${esc(name)}</b><div class="tmode">${mode}</div></div>
+      <div class="tpnl"><b class="${prof>=0?"up":"dn"}">${sgnM(prof)}</b><span>${pc>=0?"+":""}${pc.toFixed(2)}%</span></div></div>
+    ${flag||""}${curve? miniCurve(curve) : ""}
+    <div class="tfoot"><span style="font-size:12px;color:var(--mut);flex:1">${line}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div></div>`;
 }
 function runningNow(){
   const liveOpen = REAL.filter(t=>!t.closed), bots = STRATS.filter(s=>s.dep || s.live);
@@ -1266,11 +1286,11 @@ function runningNow(){
   if(!REAL.length && !bots.length) return h + `<div class="card" style="font-size:13px;color:var(--mut)">Nothing running. Deploy a paper bot from a strategy below, or tap "I took this trade" on a setup to track a real one.</div>`;
   if(REAL.length){
     const conf = REAL.filter(t=>!isAssumed(t)), tot = conf.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0), nAsm = liveOpen.filter(isAssumed).length;
-    h += botTile("real", "Your real trades", BADGE.live, tot, liveStart(), `${liveOpen.length-nAsm} open${nAsm?`, ${nAsm} to confirm`:""} · ${conf.filter(t=>t.closed).length} closed · balance ${money(liveBalance())}`, null);
+    h += botTile("real", "Your real trades", BADGE.live + `<span>Trades you took on MEXC</span>`, tot, liveStart(), `${liveOpen.length-nAsm} open${nAsm?`, ${nAsm} to confirm`:""} · ${conf.filter(t=>t.closed).length} closed · balance ${money(liveBalance())} after closed trades`, null, null, `<span class="rb lv">LIVE</span>`);
   }
   for(const s of bots){
     const run = s.dep? botRun(s) : null, rep = stratReport(s), ri = riskInfo(s);
-    const badges = (s.dep? `<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>` : "") + (s.live? BADGE.live : "") + (ri&&ri.risky? `<span class="badge risky">⚠</span>` : "");
+    const badges = modeHtml(s, ri);
     if(run){ const prof = run.profit + run.openPnl, bi = botInsights(s, run, rep);
       h += botTile(s.id, s.name, badges, prof, run.start, `${run.openT.length} open · ${run.n} closed${run.n?`, ${Math.round(100*run.wins/run.n)}% won`:""} · since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}`, run.curve.concat([[Date.now()/1000, run.bal+run.openPnl]]), bi.flagHtml, rateBadge(rep, s.name, s.cfg.tf)); }
     else { const lt = REAL.filter(t=>srcKey(t)===s.id), conf = lt.filter(t=>!isAssumed(t)), p = conf.reduce((a,t)=>a+realPnl(t, t.closed? t.exitPx : (D.live[t.sym] ?? t.entry)),0);
@@ -1321,22 +1341,14 @@ async function renderBots(){
     const rep = stratReport(s), run = s.dep? botRun(s) : null, ri = riskInfo(s), status = !s.dep? "Saved" : s.paused? "Paused" : "Running";
     const realS = REAL.filter(t=>t.src===s.id && !isAssumed(t)), realPnlS = realS.filter(t=>t.closed).reduce((a,t)=>a+realPnl(t,t.exitPx),0);
     const sc = rep? rep.score : null, scCls = sc==null? "" : sc>=75? "up" : sc>=55? "" : "dn";
-    h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rateBadge(rep, s.name, s.cfg.tf)}<b style="font-size:16px">${esc(s.name)}</b>
-        <span class="badge ${s.dep&&!s.paused?"paper":"muted"}">${s.dep? "PAPER BOT "+status.toUpperCase() : "SAVED"}</span>${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
+    h += `<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rateBadge(rep, s.name, s.cfg.tf)}<b style="font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25">${esc(s.name)}</b>
+        </div><div class="tile" style="margin-top:6px"><div class="tmode">${modeHtml(s, ri)}</div>
         </div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(sensibleName(s.cfg))}</div>`;
     if(rep){ const o = rep.own;
       h += `<div style="font-size:13px;margin-top:8px">${rep.verdict}</div>
         <div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest from ${money(S.acct)} at ${s.cfg.risk}% a trade: earlier years ${dd(`<b class="${o.a.bal>=S.acct?"up":"dn"}">${sgnM(o.a.bal-S.acct)}</b>`, ddRun(o.a, s.name+": earlier years", s.cfg.tf||"1D"))} (${o.a.n} trades), last year ${dd(`<b class="${o.b.bal>=S.acct?"up":"dn"}">${sgnM(o.b.bal-S.acct)}</b>`, ddRun(o.b, s.name+": last year", s.cfg.tf||"1D"))} (${o.b.n} trades, ${dd((o.b.n?Math.round(100*o.b.wins/o.b.n):0)+"% won", ddRun(o.b, s.name+": last year", s.cfg.tf||"1D", {filt:"win"}))}). ${dd("Worst drop "+(Math.max(-o.a.dd,-o.b.dd)*100>0?(Math.max(-o.a.dd,-o.b.dd)*100).toFixed(0):0)+"%", ddDrop(o.b.dd < o.a.dd? o.b : o.a, s.name+": worst drop", s.cfg.tf||"1D"))}.</div>
-        <details style="font-size:12px;color:var(--mut);margin-top:6px"><summary>How the rating works</summary>
-          Worked out at 1% a trade so different risk levels compare fairly.<br>
-          Last year's profit: ${rep.pts.last.toFixed(0)} of 40 (full marks at +40% or more, last year ${rep.lastPct>=0?"+":""}${rep.lastPct.toFixed(0)}%)<br>
-          Earlier years agree: ${rep.pts.early.toFixed(0)} of 20 (full at +25% a year, it made ${rep.earlyYr.toFixed(0)}% a year)<br>
-          Worst drop: ${rep.pts.drop.toFixed(0)} of 20 (full at 5% or less, 0 at 25%, it was ${rep.dd.toFixed(0)}%)<br>
-          Enough trades: ${rep.pts.count.toFixed(0)} of 10 (full at 60 trades last year)<br>
-          Paper bot so far: ${rep.pts.live.toFixed(0)} of 10 (5 until it has 10 closed trades)<br>
-          ${rep.cap<100 && rep.raw>rep.cap? `Capped at ${rep.cap} (would be ${rep.raw}) because the worst drop at ${s.cfg.risk}% a trade was ${rep.ddOwn.toFixed(0)}%. Over 35% caps it at 50, over 50% caps it at 30.<br>` : ""}
-          If you tweaked settings until last year looked good, treat the rating as too high.</details>`; }
+`; }
     else h += `<div class="note" style="margin-top:8px">Loading the backtest…</div>`;
     if(rep) h += stratMore(s, rep);
     if(run && !s.paused){ h += `<div style="font-size:12px;margin-top:8px">${BADGE.paper} Running: ${sgnM(run.profit+run.openPnl)} so far, ${run.openT.length} open. <span class="dd" data-bot="${s.id}">Open its page</span></div>`; }
@@ -1466,11 +1478,15 @@ function topBotsCard(){
   return h + `</div>`;
 }
 let RANKL = [];
+function whenTxt(v){ if(v==null || v==="") return "date unknown"; const n = typeof v==="number" && v < 1e11 ? v*1000 : v; const d = new Date(n);
+  return isNaN(d)? "date unknown" : d.toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }
+function setHH(){ const h = document.querySelector("header"); if(h) document.documentElement.style.setProperty("--hh", h.offsetHeight + "px"); }
+window.addEventListener("resize", setHH); setTimeout(setHH, 0); setTimeout(setHH, 1500);
 document.addEventListener("click", e=>{ const j = e.target.closest("[data-jump]"); if(!j) return; const t = document.getElementById(j.dataset.jump);
   if(t){ const y = t.getBoundingClientRect().top + window.scrollY - 60; window.scrollTo({top:y, behavior:"smooth"}); } });
 function botJumpBar(){
   const it = [["bs-run","Running now"],["bs-rank","Best ranked"],["bs-picks","2027 picks"],["bs-top","Top 10 search"],["bs-mine","Your strategies"],["bs-paper","Scanner paper trades"]];
-  return `<div class="chips" style="position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -2px">${it.map(([id,l])=>`<button class="chip" data-jump="${id}">${l}</button>`).join("")}</div>`;
+  return `<div class="chips jump">${it.map(([id,l])=>`<button class="chip" data-jump="${id}">${l}</button>`).join("")}</div>`;
 }
 function rankList(){
   const T = LABD.top_bots || {}, out = [], noRisk = c => { const x = Object.assign({}, c); delete x.risk; return x; };
