@@ -1,0 +1,431 @@
+{
+ "made": "2026-12-27T01:29",
+ "tried": 147456,
+ "kept": 25450,
+ "lostLast": 9688,
+ "live": {
+  "earlier": 2127,
+  "last": 1381,
+  "score": 91,
+  "n": [
+   178,
+   81
+  ],
+  "dd": 7.6
+ },
+ "top": [
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 0,
+    "exit": "st",
+    "dir": "long",
+    "coins": 30,
+    "mkt": 0,
+    "stab": 30,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 7594,
+   "last": 1037,
+   "n": [
+    230,
+    36
+   ],
+   "won": [
+    35,
+    22
+   ],
+   "dd": 18,
+   "score": 42
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 0,
+    "exit": "st",
+    "dir": "long",
+    "coins": 30,
+    "mkt": 0,
+    "stab": 0,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 6681,
+   "last": 1496,
+   "n": [
+    271,
+    88
+   ],
+   "won": [
+    36,
+    30
+   ],
+   "dd": 18,
+   "score": 82
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 0,
+    "exit": "st",
+    "dir": "both",
+    "coins": 30,
+    "mkt": 0,
+    "stab": 30,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 5833,
+   "last": 1150,
+   "n": [
+    281,
+    57
+   ],
+   "won": [
+    36,
+    37
+   ],
+   "dd": 18,
+   "score": 57
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 0,
+    "exit": "st",
+    "dir": "long",
+    "coins": 100,
+    "mkt": 0,
+    "stab": 0,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 5043,
+   "last": 1002,
+   "n": [
+    408,
+    157
+   ],
+   "won": [
+    33,
+    25
+   ],
+   "dd": 26.9,
+   "score": 35
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 3,
+    "exit": "st",
+    "dir": "long",
+    "coins": 30,
+    "mkt": 0,
+    "stab": 30,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 5042,
+   "last": 1017,
+   "n": [
+    219,
+    38
+   ],
+   "won": [
+    36,
+    21
+   ],
+   "dd": 17.4,
+   "score": 41
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 3,
+    "exit": "st",
+    "dir": "long",
+    "coins": 30,
+    "mkt": 0,
+    "stab": 0,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 4662,
+   "last": 1495,
+   "n": [
+    259,
+    91
+   ],
+   "won": [
+    36,
+    31
+   ],
+   "dd": 17.4,
+   "score": 83
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "4H",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 45,
+    "perDay": 0,
+    "exit": "st",
+    "dir": "both",
+    "coins": 100,
+    "mkt": 0,
+    "stab": 0,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 4486,
+   "last": 1077,
+   "n": [
+    583,
+    816
+   ],
+   "won": [
+    34,
+    27
+   ],
+   "dd": 39.9,
+   "score": 43
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 3,
+    "exit": "st",
+    "dir": "both",
+    "coins": 30,
+    "mkt": 0,
+    "stab": 30,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 4023,
+   "last": 1152,
+   "n": [
+    273,
+    57
+   ],
+   "won": [
+    36,
+    37
+   ],
+   "dd": 18.6,
+   "score": 56
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 1,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 0,
+    "perDay": 2,
+    "exit": "st",
+    "dir": "long",
+    "coins": 100,
+    "mkt": 0,
+    "stab": 0,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 3702,
+   "last": 1185,
+   "n": [
+    288,
+    125
+   ],
+   "won": [
+    29,
+    30
+   ],
+   "dd": 31.5,
+   "score": 54
+  },
+  {
+   "cfg": {
+    "style": "rule",
+    "tf": "1D",
+    "need": 3,
+    "tech": 0,
+    "oi": 0,
+    "fu": 0,
+    "fg": 0,
+    "A": 0,
+    "btc": 0,
+    "vol": 0,
+    "minScore": 45,
+    "perDay": 0,
+    "exit": "st",
+    "dir": "long",
+    "coins": 100,
+    "mkt": 0,
+    "stab": 7,
+    "maxOpen": 5,
+    "fee": 0.1,
+    "risk": 1
+   },
+   "earlier": 3680,
+   "last": 1453,
+   "n": [
+    193,
+    62
+   ],
+   "won": [
+    26,
+    31
+   ],
+   "dd": 24.5,
+   "score": 75
+  }
+ ],
+ "top50last": [
+  1037,
+  1496,
+  1379,
+  1507,
+  1372,
+  1359,
+  1354,
+  1040,
+  1150,
+  1457,
+  1438,
+  714,
+  1141,
+  1019,
+  1017,
+  645,
+  1002,
+  1017,
+  1014,
+  1495,
+  1506,
+  1507,
+  1506,
+  1402,
+  1077,
+  637,
+  1452,
+  1388,
+  1019,
+  1019,
+  1458,
+  1359,
+  1226,
+  1514,
+  1457,
+  1353,
+  1437,
+  1528,
+  1359,
+  1354,
+  1210,
+  720,
+  1152,
+  1004,
+  1233,
+  982,
+  1139,
+  1048,
+  1146,
+  1019
+ ],
+ "beatBoth": 141
+}
