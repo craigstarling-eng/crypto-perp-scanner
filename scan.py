@@ -423,6 +423,35 @@ def main():
         except Exception as e:
             print("stables warn", e)
 
+    # Bot log self-heal: pick up fresh signals from the two candles before the latest one, in case a run was missed
+    # or two runs overlapped. Filters that need live data (OI, funding, Fear & Greed) count as unknown for these.
+    for tf in [t for t in tfs if t in bots.STEP]:
+        for c in coins:
+            df = cache.get((c["contract"], tf))
+            if df is None or len(df) < 230:
+                continue
+            for back in (1, 2):
+                sub = df.iloc[:len(df) - back]
+                last = sub.iloc[-1]
+                for side, col in (("LONG", "fresh_long"), ("SHORT", "fresh_short")):
+                    if not bool(last[col]):
+                        continue
+                    key = f"{tf}|{c['symbol']}|{side}|{int(last['time']) + bots.STEP[tf]}"
+                    if key in botlog:
+                        continue
+                    try:
+                        ck = {}
+                        for name in bots.TECH:
+                            ls, ss = CANDIDATES[name](sub)
+                            ck[name] = bool((ls if side == "LONG" else ss).fillna(False).iloc[-1])
+                        su, sd = structure(sub.tail(220).reset_index(drop=True))
+                        A = bool((su if side == "LONG" else sd).iloc[-1])
+                        cnt = int(last["n_long"] if side == "LONG" else last["n_short"])
+                        bots.record(botlog, tf, c["symbol"], c["contract"], rank_of[c["symbol"]], side, sub, ck, A, None, cnt)
+                        print("bot log: added missed", key)
+                    except Exception as e:
+                        print("bot log heal warn", c["symbol"], e)
+
     # Paper bots: bring the live signal log up to date for every logged signal still running
     try:
         def bot_frame(contract, tf):
