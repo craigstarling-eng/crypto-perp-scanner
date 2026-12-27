@@ -521,7 +521,7 @@ function labRun(rows, from, to){
   const tr = rows.filter(r=>r.t>=from && r.t<to), ev = [];
   tr.forEach((r,k)=>{ ev.push([r.t,1,k]); ev.push([r.x,0,k]); });
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-  let bal = S.acct, peak = S.acct, dd = 0, open = new Set(), taken = [], curve = [[from,S.acct]]; const stake = {};
+  let bal = S.acct, peak = S.acct, dd = 0, open = new Set(), taken = [], curve = [[tr.length? tr[0].t : from, S.acct]]; const stake = {};
   for(const [ts,kind,k] of ev){
     if(kind===1){ if(open.size >= LAB.maxOpen) continue; stake[k] = bal*LAB.risk/100; open.add(k); taken.push(k); continue; }
     if(!open.has(k)) continue; open.delete(k); bal += stake[k]*tr[k].R; peak = Math.max(peak,bal); dd = Math.min(dd, bal/peak-1); curve.push([ts,bal]);
@@ -587,6 +587,9 @@ async function renderLab(){
   h += `<div class="card stat"><h3>Result</h3>${labChart(a,b,R.cut)}
     <div style="display:flex;gap:14px">${col("Earlier years", a)}${col("Last year (kept aside)", b)}</div>
     <div style="font-size:11px;color:var(--dim);margin-top:8px">Each column starts fresh from ${money(S.acct)} at ${LAB.risk}% a trade, profits reinvested. Last year was kept aside when the rules were picked, so it's the fairer test. Past results don't promise future ones.${(()=>{const m=(LAB.style==="rule"?(LABD["lab_"+LAB.tf.toLowerCase()]||{}).meta:LABD.lab_styles)||{};return m.made?` Signals up to ${m.made.slice(0,10)}.`:"";})()}</div>${peek}</div>`;
+  const bar = (lab, r) => `<span style="white-space:nowrap"><span style="color:var(--mut)">${lab}</span> <b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:16px">${r.n? sgn(r.bal-S.acct) : "–"}</b></span>`;
+  h += `<div style="height:64px"></div><div style="position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5;background:rgba(13,18,30,.96);border-top:1px solid var(--line);padding:9px 16px;display:flex;justify-content:space-between;gap:10px;font-size:13px">
+    ${bar("Earlier years", a)}${bar("Last year", b)}<span style="color:var(--dim);white-space:nowrap">${LAB.risk}% · ${a.n+b.n} trades</span></div>`;
   el.innerHTML = h;
 }
 function P2(r){ const v=r*LAB.risk; return (v>=0?"+":"-")+Math.abs(v).toFixed(2)+"%"; }
