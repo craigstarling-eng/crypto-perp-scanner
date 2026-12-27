@@ -1,5 +1,5 @@
 {
- "ts": 1798330201.2549255,
+ "ts": 1798330616.146175,
  "coins": [
   {
    "symbol": "BTC",
@@ -461,6 +461,15 @@
    "csize": 1.0
   },
   {
+   "symbol": "BTW",
+   "contract": "BTW_USDT",
+   "rank": 91,
+   "cg_id": "bitway",
+   "max_lev": 20,
+   "mmr": 0.02,
+   "csize": 100.0
+  },
+  {
    "symbol": "CAKE",
    "contract": "CAKE_USDT",
    "rank": 93,
@@ -468,15 +477,6 @@
    "max_lev": 125,
    "mmr": 0.004,
    "csize": 1.0
-  },
-  {
-   "symbol": "BTW",
-   "contract": "BTW_USDT",
-   "rank": 92,
-   "cg_id": "bitway",
-   "max_lev": 20,
-   "mmr": 0.02,
-   "csize": 100.0
   },
   {
    "symbol": "INJ",
@@ -751,7 +751,7 @@
   {
    "symbol": "RUNE",
    "contract": "RUNE_USDT",
-   "rank": 167,
+   "rank": 163,
    "cg_id": "thorchain",
    "max_lev": 125,
    "mmr": 0.004,
@@ -760,7 +760,7 @@
   {
    "symbol": "GRT",
    "contract": "GRT_USDT",
-   "rank": 166,
+   "rank": 167,
    "cg_id": "the-graph",
    "max_lev": 200,
    "mmr": 0.004,
@@ -868,7 +868,7 @@
   {
    "symbol": "IOTA",
    "contract": "IOTA_USDT",
-   "rank": 199,
+   "rank": 200,
    "cg_id": "iota",
    "max_lev": 125,
    "mmr": 0.004,
@@ -884,22 +884,22 @@
    "csize": 1.0
   },
   {
-   "symbol": "UB",
-   "contract": "UB_USDT",
-   "rank": 204,
-   "cg_id": "unibase",
-   "max_lev": 100,
-   "mmr": 0.005,
-   "csize": 100.0
-  },
-  {
    "symbol": "DGAI",
    "contract": "DGAI_USDT",
-   "rank": 203,
+   "rank": 204,
    "cg_id": "dgrid-ai",
    "max_lev": 20,
    "mmr": 0.02,
    "csize": 0.1
+  },
+  {
+   "symbol": "UB",
+   "contract": "UB_USDT",
+   "rank": 205,
+   "cg_id": "unibase",
+   "max_lev": 100,
+   "mmr": 0.005,
+   "csize": 100.0
   }
  ],
  "skipped": [
@@ -967,6 +967,8 @@
   "PC0000085",
   "SN51",
   "THBILL",
-  "RLB"
+  "RLB",
+  "PC0000023",
+  "ALFW"
  ]
 }
