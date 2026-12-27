@@ -17,7 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(88px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:7;background:linear-gradient(var(--bg) 70%,rgba(11,15,25,0));padding:14px 16px 10px;display:flex;align-items:center;gap:12px}
+header{position:sticky;top:0;z-index:7;background:var(--bg);box-shadow:0 1px 0 var(--bg);padding:14px 16px 10px;display:flex;align-items:center;gap:12px}
 .logo{width:34px;height:34px;border-radius:10px}
 h1{font-size:19px;margin:0;letter-spacing:-.2px}
 .sub{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
@@ -96,7 +96,7 @@ th:first-child,td:first-child{text-align:left}
 .rb small{font-size:9px;font-weight:600;opacity:.8;margin-top:2px}
 .rb.g{color:#34d399;border-color:#34d399;background:rgba(52,211,153,.12)}.rb.a{color:#fbbf24;border-color:#fbbf24;background:rgba(251,191,36,.12)}.rb.r{color:#f87171;border-color:#f87171;background:rgba(248,113,113,.12)}
 .rb.dd{text-decoration:none}.rb.dd::after{content:none}
-.chips.jump{position:sticky;top:var(--hh,68px);z-index:6;background:var(--bg);margin:-6px -14px 4px;padding:6px 14px 10px;box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
+.chips.jump{position:sticky;top:calc(var(--hh,68px) - 1px);z-index:6;background:var(--bg);margin:-6px -14px 4px;padding:6px 14px 10px;box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
 .chips.jump .chip{padding:8px 13px;font-size:12.5px}
 .tile .trow{display:flex;align-items:flex-start;gap:10px}
 .tile .tmain{flex:1;min-width:0}
@@ -541,7 +541,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v50"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v51"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
