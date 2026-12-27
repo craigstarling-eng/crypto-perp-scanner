@@ -1,123 +1,195 @@
 # Latest 1H scan
 
 ```
+score 55
+🔴 SHORT WLFI · 1H · 5/5
+Signals: RSI, MACD, EMA, BB, VOL
+Entry: ~$0.006471
+Stop: $0.00657943 (1.7% away)
+TP1: $0.00625415
+TP2: $0.00614572
+Leverage: up to 20x (liq ~$0.00676219)
+Size at 1% risk on $1,000: $597 position, $30 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
 score 45
-🔴 SHORT POL · 1H · 4/5
+🔴 SHORT QNT · 1H · 4/5
+Signals: RSI, MACD, EMA, BB
+Entry: ~$116.78
+Stop: $118.50 (1.5% away)
+TP1: $113.35
+TP2: $111.63
+Leverage: up to 20x (liq ~$122.15)
+Size at 1% risk on $1,000: $681 position, $34 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 45
+🔴 SHORT VET · 1H · 4/5
+Signals: RSI, MACD, EMA, BB
+Entry: ~$0.004201
+Stop: $0.0042663 (1.6% away)
+TP1: $0.0040704
+TP2: $0.00400509
+Leverage: up to 20x (liq ~$0.00439425)
+Size at 1% risk on $1,000: $643 position, $32 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 45
+🔴 SHORT Q · 1H · 3/5
+Signals: RSI, MACD, EMA
+Entry: ~$0.0242
+Stop: $0.0246 (1.7% away)
+TP1: $0.0234
+TP2: $0.0230
+Leverage: up to 20x (liq ~$0.0252)
+Size at 1% risk on $1,000: $599 position, $30 margin
+With the 200 EMA trend. Also lined up on 1D. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 40
+🔴 SHORT MORPHO · 1H · 4/5
 Signals: RSI, MACD, EMA, VOL
-Entry: ~$0.0561
-Stop: $0.0567 (1.1% away)
-TP1: $0.0549
-TP2: $0.0543
-Leverage: up to 20x (liq ~$0.0587)
-Size at 1% risk on $1,000: $931 position, $47 margin
-With the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 40
-🔴 SHORT ZEC · 1H · 4/5
-Signals: RSI, MACD, BB, VOL
-Entry: ~$802.59
-Stop: $818.85 (2.0% away)
-TP1: $770.08
-TP2: $753.82
-Leverage: up to 20x (liq ~$839.51)
-Size at 1% risk on $1,000: $494 position, $25 margin
+Entry: ~$1.547
+Stop: $1.568 (1.3% away)
+TP1: $1.506
+TP2: $1.486
+Leverage: up to 20x (liq ~$1.617)
+Size at 1% risk on $1,000: $752 position, $38 margin
 Against the 200 EMA trend. BTC 1H is above its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 
 score 40
-🔴 SHORT LIT · 1H · 4/5
+🔴 SHORT KAS · 1H · 4/5
 Signals: RSI, MACD, BB, VOL
-Entry: ~$2.634
-Stop: $2.693 (2.2% away)
-TP1: $2.517
-TP2: $2.458
-Leverage: up to 20x (liq ~$2.753)
-Size at 1% risk on $1,000: $448 position, $22 margin
+Entry: ~$0.0240
+Stop: $0.0244 (1.7% away)
+TP1: $0.0231
+TP2: $0.0227
+Leverage: up to 20x (liq ~$0.0251)
+Size at 1% risk on $1,000: $575 position, $29 margin
 Against the 200 EMA trend. BTC 1H is above its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 
 score 35
-🔴 SHORT DOT · 1H · 3/5
-Signals: RSI, MACD, EMA
-Entry: ~$0.5344
-Stop: $0.5423 (1.5% away)
-TP1: $0.5186
-TP2: $0.5107
-Leverage: up to 20x (liq ~$0.5599)
-Size at 1% risk on $1,000: $676 position, $34 margin
-With the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 35
-🔴 SHORT ICP · 1H · 3/5
-Signals: RSI, MACD, EMA
-Entry: ~$1.413
-Stop: $1.435 (1.5% away)
-TP1: $1.369
-TP2: $1.347
-Leverage: up to 20x (liq ~$1.478)
-Size at 1% risk on $1,000: $646 position, $32 margin
-With the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 35
-🔴 SHORT ATOM · 1H · 3/5
-Signals: MACD, EMA, VOL
-Entry: ~$0.9290
-Stop: $0.9396 (1.1% away)
-TP1: $0.9077
-TP2: $0.8971
-Leverage: up to 20x (liq ~$0.9717)
-Size at 1% risk on $1,000: $874 position, $44 margin
-With the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 35
-🔴 SHORT STX · 1H · 3/5
-Signals: MACD, EMA, VOL
-Entry: ~$0.1779
-Stop: $0.1808 (1.6% away)
-TP1: $0.1720
-TP2: $0.1691
-Leverage: up to 20x (liq ~$0.1861)
-Size at 1% risk on $1,000: $608 position, $30 margin
-With the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 35
-🔴 SHORT CFX · 1H · 3/5
-Signals: RSI, EMA, VOL
-Entry: ~$0.0294
-Stop: $0.0297 (1.1% away)
-TP1: $0.0288
-TP2: $0.0285
-Leverage: up to 20x (liq ~$0.0308)
-Size at 1% risk on $1,000: $922 position, $46 margin
-With the 200 EMA trend. BTC 1H is above its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 30
-🔴 SHORT BTC · 1H · 3/5
+🔴 SHORT LINK · 1H · 3/5
 Signals: RSI, MACD, VOL
-Entry: ~$49,631
-Stop: $50,160 (1.1% away)
-TP1: $48,573
-TP2: $48,044
-Leverage: up to 20x (liq ~$52,063)
-Size at 1% risk on $1,000: $938 position, $47 margin
-Against the 200 EMA trend.
+Entry: ~$7.747
+Stop: $7.850 (1.3% away)
+TP1: $7.541
+TP2: $7.437
+Leverage: up to 20x (liq ~$8.117)
+Size at 1% risk on $1,000: $751 position, $38 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 35
+🔴 SHORT XLM · 1H · 3/5
+Signals: MACD, BB, VOL
+Entry: ~$0.1137
+Stop: $0.1150 (1.1% away)
+TP1: $0.1111
+TP2: $0.1098
+Leverage: up to 20x (liq ~$0.1191)
+Size at 1% risk on $1,000: $881 position, $44 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 35
+🔴 SHORT AVAX · 1H · 3/5
+Signals: RSI, MACD, EMA
+Entry: ~$5.734
+Stop: $5.802 (1.2% away)
+TP1: $5.597
+TP2: $5.529
+Leverage: up to 20x (liq ~$5.998)
+Size at 1% risk on $1,000: $838 position, $42 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 35
+🔴 SHORT ASTER · 1H · 3/5
+Signals: RSI, EMA, VOL
+Entry: ~$0.3968
+Stop: $0.4003 (0.9% away)
+TP1: $0.3899
+TP2: $0.3864
+Leverage: up to 20x (liq ~$0.4147)
+Size at 1% risk on $1,000: $1,143 position, $57 margin
+With the 200 EMA trend. BTC 1H is above its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 
 score 30
-🔴 SHORT JUP · 1H · 3/5
-Signals: RSI, EMA, BB
-Entry: ~$0.1957
-Stop: $0.1987 (1.5% away)
-TP1: $0.1898
-TP2: $0.1868
-Leverage: up to 20x (liq ~$0.2047)
-Size at 1% risk on $1,000: $658 position, $33 margin
+🔴 SHORT SOL · 1H · 3/5
+Signals: RSI, MACD, VOL
+Entry: ~$60.10
+Stop: $60.84 (1.2% away)
+TP1: $58.63
+TP2: $57.89
+Leverage: up to 20x (liq ~$62.97)
+Size at 1% risk on $1,000: $818 position, $41 margin
+Against the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 30
+🔴 SHORT BCH · 1H · 3/5
+Signals: RSI, MACD, VOL
+Entry: ~$186.08
+Stop: $188.22 (1.2% away)
+TP1: $181.79
+TP2: $179.65
+Leverage: up to 20x (liq ~$194.64)
+Size at 1% risk on $1,000: $868 position, $43 margin
+Against the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 30
+🔴 SHORT HBAR · 1H · 3/5
+Signals: RSI, MACD, VOL
+Entry: ~$0.0467
+Stop: $0.0474 (1.5% away)
+TP1: $0.0453
+TP2: $0.0445
+Leverage: up to 20x (liq ~$0.0488)
+Size at 1% risk on $1,000: $659 position, $33 margin
+Against the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 30
+🔴 SHORT ENA · 1H · 3/5
+Signals: RSI, MACD, VOL
+Entry: ~$0.1274
+Stop: $0.1302 (2.3% away)
+TP1: $0.1216
+TP2: $0.1187
+Leverage: up to 20x (liq ~$0.1332)
+Size at 1% risk on $1,000: $442 position, $22 margin
+Against the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 30
+🔴 SHORT JST · 1H · 3/5
+Signals: RSI, MACD, EMA
+Entry: ~$0.1693
+Stop: $0.1705 (0.7% away)
+TP1: $0.1669
+TP2: $0.1657
+Leverage: up to 20x (liq ~$0.1761)
+Size at 1% risk on $1,000: $1,414 position, $71 margin
+Against the 200 EMA trend. BTC 1H is above its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 30
+🔴 SHORT CAKE · 1H · 3/5
+Signals: MACD, BB, VOL
+Entry: ~$1.527
+Stop: $1.542 (1.0% away)
+TP1: $1.498
+TP2: $1.483
+Leverage: up to 20x (liq ~$1.597)
+Size at 1% risk on $1,000: $1,045 position, $52 margin
 Against the 200 EMA trend. BTC 1H is above its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 ```
