@@ -130,7 +130,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
   <section id="v-stats" hidden></section>
   <section id="v-lab" hidden></section>
   <section id="v-bots" hidden></section>
-  <div class="foot">Signals only, not advice. You place every trade yourself.</div>
+  <div class="foot">Signals only, not advice. You place every trade yourself. <span id="ver"></span></div>
 </main>
 <nav id="nav">
   <button data-v="setups" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Setups</button>
@@ -496,6 +496,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
+const APP_VER = "v30"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -598,6 +599,19 @@ const STRATS = JSON.parse(localStorage.getItem("ps_strats")||"[]");
 const REAL = JSON.parse(localStorage.getItem("ps_real")||"[]");
 UI.acc = localStorage.getItem("ps_acc") || "paper";
 function saveStrats(){ localStorage.setItem("ps_strats", JSON.stringify(STRATS)); }
+const sameCfg = (a,b) => JSON.stringify(Object.keys(a).sort().map(k=>[k,a[k]])) === JSON.stringify(Object.keys(b).sort().map(k=>[k,b[k]]));
+// One-time fix asked for on 27 Dec: Search #1 was deployed by mistake and Search #2 saved twice.
+(function fixBots27Dec(){
+  if(localStorage.getItem("ps_fix_27dec")) return; const now = Math.floor(Date.now()/1000), notes = [];
+  const s1 = STRATS.filter(x=>x.name.startsWith("Search #1:") && x.dep && !x.paused);
+  s1.forEach(x=>{ x.paused = now; }); if(s1.length) notes.push("paused the Search #1 paper bot (kept, you can resume or delete it)");
+  const s2 = STRATS.filter(x=>x.name.startsWith("Search #2:"));
+  if(s2.length > 1){ const keep = s2.find(x=>x.dep) || s2[0]; s2.filter(x=>x!==keep).forEach(x=>STRATS.splice(STRATS.indexOf(x),1)); notes.push("removed the double Search #2"); }
+  const k2 = STRATS.find(x=>x.name.startsWith("Search #2:"));
+  if(k2 && !k2.dep){ k2.dep = now; k2.paused = null; notes.push("started Search #2 as a paper bot from now"); }
+  localStorage.setItem("ps_fix_27dec", "1");
+  if(notes.length){ saveStrats(); setTimeout(()=>{ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">Bots fixed</b><div style="font-size:14px;margin-top:8px">As you asked, I ${notes.join(", ")}. All paper, nothing traded.</div><div class="row"><button class="btn" data-close>OK</button></div>`; showSheet(); }, 1500); }
+})();
 function saveReal(){ localStorage.setItem("ps_real", JSON.stringify(REAL)); }
 const BADGE = {paper:'<span class="badge paper">PAPER</span>', live:'<span class="badge live">LIVE</span>'};
 const EXN = {safer:"Safer", st:"Supertrend", targets:"Targets", trail:"Trail"};
@@ -989,11 +1003,14 @@ function stratAction(act, id, k){
   if(act==="full"){ const s2 = STRATS.find(x=>x.id===id); if(s2) openFull(s2); return; }
   if(act==="toptoggle"){ UI.topOpen = !UI.topOpen; renderBots(); return; }
   if(act==="topadd" || act==="topdep"){ const r = LABD.top_bots.top[+id]; const cfg = Object.assign({}, r.cfg); const now = Math.floor(Date.now()/1000);
+    const have = STRATS.find(x=>sameCfg(x.cfg, cfg));
+    if(have){ if(act==="topdep" && !have.dep){ have.dep = now; have.paused = null; saveStrats(); toast("Already saved, paper bot started"); } else toast(`Already saved as "${have.name}"`); renderBots(); return; }
     STRATS.unshift({id:now.toString(36)+id, name:"Search #"+(+id+1)+": "+sensibleName(cfg), cfg, made:now, dep: act==="topdep"? now : null, paused:null});
     saveStrats(); toast(act==="topdep"? "Saved and paper bot running" : "Saved"); renderBots(); return; }
   if(act==="sens"){ $("#stName").value = sensibleName(LAB); return; }
   if(act==="silly"){ $("#stName").value = sillyName(); return; }
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
+    const have = STRATS.find(x=>sameCfg(x.cfg, cfg)); if(have){ toast(`Already saved as "${have.name}"`); return; }
     STRATS.unshift({id:Date.now().toString(36), name, cfg, made:Math.floor(Date.now()/1000), dep:null, paused:null}); saveStrats(); toast(`Saved "${name}". See the Bots tab.`); return; }
   if(act==="rclose" || act==="redit"){ const t = REAL.find(x=>x.id===id); if(t) openClose(t, act==="redit"); return; }
   if(act==="rdel"){ const i = REAL.findIndex(x=>x.id===id); if(i>=0 && confirm("Delete this real trade from your log? This can't be undone.")){ REAL.splice(i,1); saveReal(); render(); } return; }
