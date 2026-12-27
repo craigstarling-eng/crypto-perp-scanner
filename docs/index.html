@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;font-va
 th{font-size:11px;color:var(--mut);font-weight:600;text-align:right;padding:6px 4px;text-transform:uppercase;letter-spacing:.4px}
 td{text-align:right;padding:8px 4px;border-top:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(13,18,30,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(13,18,30,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 nav button{background:none;border:0;color:var(--dim);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px}
 nav button svg{width:22px;height:22px}
 nav button.on{color:var(--txt)}
@@ -114,6 +114,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
   <section id="v-board" class="board" hidden></section>
   <section id="v-hist" class="hist" hidden></section>
   <section id="v-stats" hidden></section>
+  <section id="v-lab" hidden></section>
   <div class="foot">Signals only, not advice. You place every trade yourself.</div>
 </main>
 <nav id="nav">
@@ -121,6 +122,7 @@ input[type=range]{padding:0;accent-color:var(--a)}
   <button data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Board</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Trades</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtest</button>
+  <button data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
@@ -467,7 +469,118 @@ function renderStats(){
   $("#v-stats").innerHTML = h;
 }
 
-function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); }
+function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); }
+
+// ---------- Lab: test your own settings on past signals ----------
+const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1},
+                  "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1}};
+const LAB = Object.assign({tf:"1D", risk:1, tries:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
+LAB.tries = 0;
+const LABD = {};
+function labSave(){ const {tries, ...rest} = LAB; localStorage.setItem("ps_lab", JSON.stringify(rest)); }
+function labSet(k, v){
+  if(k==="reset"){ Object.assign(LAB, LAB_LIVE[LAB.tf]); }
+  else if(k==="tf"){ LAB.tf = v; Object.assign(LAB, LAB_LIVE[v]); }
+  else if(["oi","fu","fg","A","btc"].includes(k)){ LAB[k] = LAB[k]?0:1; }
+  else { LAB[k] = isNaN(+v)? v : +v; }
+  LAB.tries++; labSave(); renderLab();
+}
+async function labLoad(name){
+  if(LABD[name]) return LABD[name];
+  try { LABD[name] = await getJSON(`data/${name}.json`); } catch(e){ LABD[name] = null; }
+  return LABD[name];
+}
+function labRows(){
+  if(LAB.style!=="rule"){ const st = LABD.lab_styles && LABD.lab_styles.styles[LAB.style]; if(!st) return null;
+    const out = []; for(let i=0;i<st.t.length;i++){ if(LAB.dir!=="both" && (LAB.dir==="long")!==(st.side[i]>0)) continue;
+      if(st.rank[i] && st.rank[i] > LAB.coins) continue;
+      out.push({t:st.t[i], x:st.t[i]+st.x[i], R:st.R[i]}); }
+    return {rows:out, cut:LABD.lab_styles.cut}; }
+  const d = LABD["lab_"+LAB.tf.toLowerCase()]; if(!d) return null;
+  const c = d.cols, out = [], pc = v => ((v&1)+((v>>1)&1)+((v>>2)&1)+((v>>3)&1));
+  for(let i=0;i<c.t.length;i++){
+    if(c.cnt[i] < LAB.need) continue;
+    if(LAB.dir!=="both" && (LAB.dir==="long")!==(c.side[i]>0)) continue;
+    if(c.rank[i] > LAB.coins) continue;
+    if(pc(c.tv[i]) < LAB.tech) continue;
+    if(LAB.oi && c.oi[i]===0) continue; if(LAB.fu && c.fu[i]===0) continue; if(LAB.fg && c.fg[i]===0) continue;
+    if(LAB.A && !c.A[i]) continue; if(LAB.btc && c.btc[i]===0) continue;
+    if(LAB.vol && !(c.vr[i] >= LAB.vol)) continue;
+    out.push({t:c.t[i], x:c.t[i]+c["x_"+LAB.exit][i], R:c["R_"+LAB.exit][i] - c.fee[i]*LAB.fee/0.1});
+  }
+  return {rows:out, cut:d.meta.cut};
+}
+function labRun(rows, from, to){
+  const tr = rows.filter(r=>r.t>=from && r.t<to), ev = [];
+  tr.forEach((r,k)=>{ ev.push([r.t,1,k]); ev.push([r.x,0,k]); });
+  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  let bal = S.acct, peak = S.acct, dd = 0, open = new Set(), taken = [], curve = [[from,S.acct]]; const stake = {};
+  for(const [ts,kind,k] of ev){
+    if(kind===1){ if(open.size >= LAB.maxOpen) continue; stake[k] = bal*LAB.risk/100; open.add(k); taken.push(k); continue; }
+    if(!open.has(k)) continue; open.delete(k); bal += stake[k]*tr[k].R; peak = Math.max(peak,bal); dd = Math.min(dd, bal/peak-1); curve.push([ts,bal]);
+  }
+  const n = taken.length, wins = taken.filter(k=>tr[k].R>0.05).length, avg = n? taken.reduce((a,k)=>a+tr[k].R,0)/n : 0;
+  const months = n? Math.max(1,(Math.min(to, Date.now()/1000) - (tr[taken[0]]||{t:from}).t)/86400/30.44) : 1;
+  return {n, wins, avg, bal, dd, curve, perMonth:(bal-S.acct)/months, months};
+}
+function labChart(a, b, cut){
+  const pts = a.curve.concat(b.curve.map(([t,v])=>[t, v * (a.bal/S.acct)]));
+  if(pts.length<2) return "";
+  const W=320,H=120, t0=pts[0][0], t1=pts[pts.length-1][0], vs=pts.map(p=>p[1]), lo=Math.min(...vs,S.acct), hi=Math.max(...vs,S.acct);
+  const X=t=>((t-t0)/Math.max(1,t1-t0))*W, Y=v=>H-6-((v-lo)/Math.max(1,hi-lo))*(H-12);
+  const path = pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("");
+  const cx = X(cut);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin:6px 0"><line x1="0" x2="${W}" y1="${Y(S.acct)}" y2="${Y(S.acct)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <rect x="${cx}" y="0" width="${W-cx}" height="${H}" fill="rgba(250,204,21,.07)"/><line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="var(--y)" stroke-dasharray="2 3"/>
+    <path d="${path}" fill="none" stroke="${b.bal>=S.acct?"var(--g)":"var(--r)"}" stroke-width="2"/>
+    <text x="${Math.min(cx+4,W-60)}" y="12" fill="var(--y)" font-size="10">last year</text></svg>`;
+}
+async function renderLab(){
+  const el = $("#v-lab");
+  if(LAB.style==="rule") await labLoad("lab_"+LAB.tf.toLowerCase()); else await labLoad("lab_styles");
+  if(!LABD.lab_styles) labLoad("lab_styles").then(()=>{ if(!$("#v-lab").hidden && LAB.style==="rule") renderLab(); });
+  const chip = (k,v,label) => `<button class="chip ${String(LAB[k])===String(v)?"on":""}" data-lab="${k}" data-v="${v}">${label}</button>`;
+  const tog = (k,label) => `<button class="chip ${LAB[k]?"on":""}" data-lab="${k}">${LAB[k]?"✓ ":""}${label}</button>`;
+  const row = (title, inner, note) => `<div style="margin-top:10px"><div style="font-size:12px;color:var(--mut);margin:0 2px 4px">${title}</div><div class="chips" style="padding:0 0 4px">${inner}</div>${note?`<div style="font-size:11px;color:var(--dim);margin:0 2px">${note}</div>`:""}</div>`;
+  const ST = (LABD.lab_styles && LABD.lab_styles.styles) || {};
+  const styleNote = {rule:"The scanner's own rule. Every setting below can be changed.", break20:"Lost money last year in testing ($981 from $1,000). Made money in earlier years.",
+    break55:"Lost money last year in testing ($819 from $1,000).", retest20:"Only worked last year in testing. Earlier years were about flat.",
+    pull50:"About flat in testing. Fewer fills because 40% of breakouts never pull back that far.",
+    scalp1h:"Lost most of the account in testing. Fees and noise eat short-term trades on the hourly chart."}[LAB.style]||"";
+  let h = `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
+    ${row("Style", chip("style","rule","Scanner rule")+["break20","break55","retest20","pull50","scalp1h"].filter(k=>ST[k]).map(k=>chip("style",k,{break20:"Breakout 20-day",break55:"Breakout 55-day",retest20:"Breakout retest",pull50:"Breakout pullback",scalp1h:"Short-term (1H)"}[k])).join(""), styleNote)}
+    ${row("% per trade", [0.5,1,2,3,5].map(v=>chip("risk",v,v+"%")).join(""), LAB.risk>2?`At ${LAB.risk}% a run of 10 losses takes about ${((1-Math.pow(1-LAB.risk/100,10))*100).toFixed(0)}% off the account.`:"")}`;
+  if(LAB.style==="rule"){
+    h += row("Timeframe", chip("tf","1D","Daily")+chip("tf","4H","4 hour"), "1 hour isn't here because it lost money in every test. It's under Style as Short-term.")
+      + row("Signals needed (of 5)", [3,4,5].map(v=>chip("need",v,v+" of 5")).join(""))
+      + row("Trend filters agreeing (of 4)", [0,1,2,3,4].map(v=>chip("tech",v,v===0?"Off":v+"+")).join(""), "Supertrend, OBV, Ichimoku cloud and range breakout.")
+      + row("Other filters", tog("oi","Open interest rising")+tog("fu","Funding not crowded")+tog("fg","Fear & Greed")+tog("btc","BTC trend")+tog("A","A-setups only"), "Missing data counts as a pass, same as the live scanner.")
+      + row("Volume", [0,1.5,2,3].map(v=>chip("vol",v,v?`${v}x average+`:"Any")).join(""))
+      + row("Exit", chip("exit","safer","Safer (live)")+chip("exit","st","Supertrend flip")+chip("exit","targets","Half at TP1, rest TP2")+chip("exit","trail","Half early, trail rest"));
+  }
+  h += row("Direction", chip("dir","both","Both")+chip("dir","long","Longs")+chip("dir","short","Shorts"))
+    + row("Coins", [30,50,100].map(v=>chip("coins",v,"Top "+v)).join(""))
+    + row("Max open at once", [3,5,10].map(v=>chip("maxOpen",v,v)).join(""))
+    + (LAB.style==="rule"? row("Fees per trade, in and out", chip("fee",0.1,"Market 0.1%")+chip("fee",0.05,"Limit in 0.05%")+chip("fee",0.02,"Limit both 0.02%")) : "")
+    + `<div class="row" style="margin-top:10px"><button class="btn" data-lab="reset">Reset to the live rule</button></div></div>`;
+  const R = labRows();
+  if(!R){ el.innerHTML = h + `<div class="empty"><b>Loading past signals…</b><div>If this stays, the lab data hasn't been built yet.</div></div>`; return; }
+  const a = labRun(R.rows, 0, R.cut), b = labRun(R.rows, R.cut, 9e9);
+  const sgn = x => (x>=0?"+":"-")+money(Math.abs(x));
+  const col = (title, r, extra) => `<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--mut)">${title}</div>
+    <b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:20px">${sgn(r.bal-S.acct)}</b>
+    <div style="font-size:12px;color:var(--mut)">${money(S.acct)} became ${money(r.bal)}</div>
+    <div style="font-size:12px;margin-top:6px">${r.n} trades · ${r.n?Math.round(100*r.wins/r.n):0}% won</div>
+    <div style="font-size:12px">Average trade ${P2(r.avg)} of account</div>
+    <div style="font-size:12px">Worst drop <span class="dn">${(r.dd*100).toFixed(1)}%</span></div>
+    <div style="font-size:12px">Per month ${sgn(r.perMonth)}</div>${extra||""}</div>`;
+  const peek = LAB.tries>=6? `<div class="note" style="color:var(--y);margin-top:8px">You've tried ${LAB.tries} setups. The more you tweak until last year looks good, the less last year's number means. Pick on the earlier years, then check last year once.</div>` : "";
+  h += `<div class="card stat"><h3>Result</h3>${labChart(a,b,R.cut)}
+    <div style="display:flex;gap:14px">${col("Earlier years", a)}${col("Last year (kept aside)", b)}</div>
+    <div style="font-size:11px;color:var(--dim);margin-top:8px">Each column starts fresh from ${money(S.acct)} at ${LAB.risk}% a trade, profits reinvested. Last year was kept aside when the rules were picked, so it's the fairer test. Past results don't promise future ones.</div>${peek}</div>`;
+  el.innerHTML = h;
+}
+function P2(r){ const v=r*LAB.risk; return (v>=0?"+":"-")+Math.abs(v).toFixed(2)+"%"; }
 
 function openChart(sym, tf){
   if(!EMBED){ $("#sheetIn").innerHTML = `<div class="grab"></div><b style="font-size:18px">${sym} ${tf}</b><div class="row"><a class="btn" style="text-align:center;text-decoration:none" href="${tvLink(sym,tf)}" target="_blank" rel="noopener">Open chart in TradingView</a></div>`; $("#sheet").classList.add("show"); return; }
@@ -503,6 +616,7 @@ function openSettings(){
 }
 
 document.addEventListener("click", e => {
+  const lb = e.target.closest("[data-lab]"); if(lb){ labSet(lb.dataset.lab, lb.dataset.v); return; }
   const rk = e.target.closest("[data-risk]"); if(rk){ S.risk = +rk.dataset.risk; localStorage.setItem("ps_settings", JSON.stringify(S)); render(); return; }
   const fv = e.target.closest("[data-fav]"); if(fv){ toggleFav(fv.dataset.fav); render(); fv.classList.toggle("on"); fv.textContent = FAV.has(fv.dataset.fav)?"★":"☆"; return; }
   const cc = e.target.closest("[data-calc]"); if(cc){ openCalc(filtered()[+cc.dataset.calc]); return; }
@@ -510,7 +624,7 @@ document.addEventListener("click", e => {
   const co = e.target.closest("[data-coin]"); if(co){ openCoin(co.dataset.coin); return; }
   const t = e.target.closest("[data-k]"); if(t){ UI[t.dataset.k]=t.dataset.v; if(t.dataset.k==="tf") localStorage.setItem("ps_tf",t.dataset.v); render(); return; }
   const n = e.target.closest("nav button"); if(n){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===n));
-    ["setups","board","hist","stats"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); scrollTo(0,0); return; }
+    ["setups","board","hist","stats","lab"].forEach(v=>$("#v-"+v).hidden = v!==n.dataset.v); if(n.dataset.v==="lab") renderLab(); scrollTo(0,0); return; }
   const cp = e.target.closest("[data-copy]"); if(cp){ const p = filtered()[+cp.dataset.copy], sz = size(p);
     const txt = `${p.side} ${p.sym} ${p.tf} (${p.count}/5: ${p.fired.join(", ")})\nEntry ${fmt(p.entry)}\nStop ${fmt(p.stop)}${p.exit==="safer"?`\nTP1 (take half) ${fmt(p.tp1)}\nStop to entry once up what you risked\nRest: close when Supertrend flips`:p.exit==="supertrend"?"\nExit: close when Supertrend flips":`\nTP1 ${fmt(p.tp1)}\nTP2 ${fmt(p.tp2)}`}\nLeverage up to ${p.leverage}x, liq ~${fmt(p.liq)}\nSize ${money(sz.notional)} (${money(sz.margin)} margin) at ${S.risk}% risk`;
     navigator.clipboard.writeText(txt).then(()=>toast("Plan copied")); return; }
