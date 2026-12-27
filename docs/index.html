@@ -174,22 +174,22 @@ function showSheet(){
 function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("show"); setTimeout(()=>e.classList.remove("show"),1600); }
 async function getJSON(p){ const r = await fetch(p+"?t="+Date.now()); if(!r.ok) throw new Error(p); return r.json(); }
 
-async function load(){
-  try { D.setups = await getJSON("data/setups.json"); } catch(e){ D.setups = null; }
-  for (const tf of ["1D","4H","1H"]) { try { D.state[tf] = await getJSON(`data/state_${tf}.json`); } catch(e){} }
-  try { D.bt = await getJSON("data/backtest.json"); } catch(e){}
-  try { D.filt = await getJSON("data/filters.json"); } catch(e){}
-  try { D.combo = await getJSON("data/combos.json"); } catch(e){}
-  try { D.paper = await getJSON("data/paper.json"); } catch(e){}
-  try { D.health = await getJSON("data/health.json"); } catch(e){}
-  try { D.liveBt = await getJSON("data/live.json"); } catch(e){ D.liveBt = null; }
-  for(const k of ["risk","liquidity","params","structure"]) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e){} }
+let loading = null, lastSig = "";
+function load(force){ if(loading) return loading; loading = loadNow(force).finally(()=>{ loading = null; }); return loading; }
+async function loadNow(force){
+  const get = (p, fb) => getJSON(p).catch(()=>fb);
+  const [setups, s1d, s4h, s1h, bt, filt, combo, paper, health, liveBt, risk, liquidity, params, structure] = await Promise.all([
+    get("data/setups.json", null), get("data/state_1D.json", D.state["1D"]), get("data/state_4H.json", D.state["4H"]), get("data/state_1H.json", D.state["1H"]),
+    get("data/backtest.json", D.bt), get("data/filters.json", D.filt), get("data/combos.json", D.combo), get("data/paper.json", D.paper), get("data/health.json", D.health),
+    get("data/live.json", D.liveBt), get("data/risk.json", D.risk), get("data/liquidity.json", D.liquidity), get("data/params.json", D.params), get("data/structure.json", D.structure),
+    liveLoad("1D"), liveLoad("4H"), labLoad("breadth"), labLoad("stables")]);
+  Object.assign(D, {setups, bt, filt, combo, paper, health, liveBt, risk, liquidity, params, structure}); Object.assign(D.state, {"1D":s1d, "4H":s4h, "1H":s1h});
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
     $("#dot").className = "dot"+(age>130?" old":""); } else $("#upd").textContent = "No data yet";
-  try { await Promise.all([liveLoad("1D"), liveLoad("4H"), labLoad("breadth"), labLoad("stables")]); } catch(e){}
-  autoLive();
-  render();
+  const changed = autoLive();
+  const sig = [D.setups&&D.setups.updated, D.paper&&JSON.stringify(D.paper).length, (LABD.live_1d||{meta:{}}).meta.made, (LABD.live_4h||{meta:{}}).meta.made].join("|");
+  if(force || changed || sig !== lastSig){ lastSig = sig; render(); }
 }
 
 function size(p){ const risk = S.acct*S.risk/100; const notional = risk/p.stop_pct; return {notional, margin: notional/p.leverage, risk}; }
@@ -279,7 +279,7 @@ async function liveFetch(){ // live prices for open paper trades, every 5 minute
   catch(e){ try { const ids = [...new Set(open.map(t=>t.cg_id).filter(Boolean))];
       if(ids.length){ const j = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`)).json();
         for(const t of open) if(t.cg_id && j[t.cg_id]) D.live[t.symbol] = j[t.cg_id].usd; D.liveSrc = "CoinGecko"; } } catch(e2){} }
-  if(open.some(t=>D.live[t.symbol]!=null)) D.liveAt = new Date(); if(!$("#v-hist").hidden) renderHist(); }
+  if(open.some(t=>D.live[t.symbol]!=null)) D.liveAt = new Date(); if(["hist","bots"].includes(curView())) render(); }
 function tradeDetail(t){
   const s = t.side==="LONG"?1:-1, e = t.entry||t.plan_entry, risk = Math.abs(e-t.stop), px = D.live[t.symbol] ?? t.last ?? e;
   const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk : t.R, usd = rNow*S.acct*S.risk/100;
@@ -499,17 +499,31 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v33"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v34"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Trades", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
 function showView(v){
   ["setups","board","hist","stats","lab","bots"].forEach(x=>$("#v-"+x).hidden = true);
   if(v==="lab"){ if(UI.labView==="results"){ $("#v-stats").hidden = false; renderStats(); } else { $("#v-lab").hidden = false; renderLab(); } }
-  else { $("#v-"+v).hidden = false; if(v==="bots") renderBots(); if(v==="hist") renderHist(); }
+  else { $("#v-"+v).hidden = false; ({setups:renderSetups, board:renderBoard, hist:renderHist, bots:renderBots})[v](); }
   $("#title").textContent = TITLES[v] || "Perp Scanner";
 }
-function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); if(!$("#v-bots").hidden) renderBots(); }
+function curView(){ return ["setups","board","hist","stats","lab","bots"].find(v=>!$("#v-"+v).hidden) || "setups"; }
+async function keepState(el, fn){
+  const y = window.scrollY, open = [...el.querySelectorAll("details")].map(d=>d.open), cardsOpen = [...el.querySelectorAll(".card.open[data-i]")].map(c=>c.dataset.i);
+  const typed = {}; el.querySelectorAll("input[id]").forEach(i=>{ typed[i.id] = i.value; });
+  await fn();
+  const ds = el.querySelectorAll("details"); if(ds.length === open.length) ds.forEach((d,k)=>{ d.open = open[k]; });
+  cardsOpen.forEach(i=>{ const c = el.querySelector(`.card[data-i="${i}"]`); if(c) c.classList.add("open"); });
+  Object.entries(typed).forEach(([id,v])=>{ const i = el.querySelector("#"+id); if(i && v) i.value = v; });
+  window.scrollTo(0, y);
+}
+function render(){
+  const v = curView(), el = $("#v-"+v);
+  const fn = {setups:renderSetups, board:renderBoard, hist:renderHist, stats:renderStats, bots:renderBots}[v];
+  if(fn) keepState(el, async()=>{ await fn(); });   // the Lab only redraws when you change a setting
+}
 
 // ---------- Lab: test your own settings on past signals ----------
 const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2, mkt:0, stab:0},
@@ -705,7 +719,13 @@ function botRun(s, cfg){
   cfg = Object.assign({}, cfg || s.cfg, {start: s.start || S.acct, flows: s.flows || []}); const d = LABD["live_"+cfg.tf.toLowerCase()]; if(!d || !s.dep) return null;
   return labRunFor(rowsFor(cfg, d, true), s.dep, s.paused || 9e9, cfg);
 }
+const REPCACHE = {};
 function stratReport(s){
+  const key = JSON.stringify([s.cfg, s.dep, s.paused, s.start, (s.flows||[]).length, S.acct, (LABD["lab_"+s.cfg.tf.toLowerCase()]||{meta:{}}).meta.made, (LABD["live_"+s.cfg.tf.toLowerCase()]||{meta:{}}).meta.made, !!LABD.lab_styles]);
+  if(REPCACHE[s.id] && REPCACHE[s.id].key === key) return REPCACHE[s.id].rep;
+  const rep = stratReportRaw(s); if(rep) REPCACHE[s.id] = {key, rep}; return rep;
+}
+function stratReportRaw(s){
   const run = cfg => { let rows, cut;
     if(cfg.style==="rule"){ const d = LABD["lab_"+cfg.tf.toLowerCase()]; if(!d) return null; rows = rowsFor(cfg, d); cut = d.meta.cut; }
     else { const R = styleRows(cfg); if(!R) return null; rows = R.rows; cut = R.cut; }
@@ -1177,7 +1197,7 @@ function openSettings(){
     <b>Install:</b> iPhone: Share › Add to Home Screen. Android: menu › Install app.<br><br>
     Leverage shown is the highest that keeps liquidation at least 1.5x the stop distance away, capped at ${(D.setups&&D.setups.settings.max_lev)||20}x. Size uses your settings above. Saved on this phone only.</div>`;
   showSheet();
-  $("#sSave").onclick = () => { S.acct = +$("#sAcct").value||1000; S.risk = Math.min(10, Math.max(0.5, +$("#sRisk").value||1)); S.lossR = +$("#sLoss").value||3; S.maxOpen = +$("#sOpen").value||5; localStorage.setItem("ps_settings", JSON.stringify(S)); $("#sheet").classList.remove("show"); render(); toast("Saved"); };
+  $("#sSave").onclick = () => { S.acct = +$("#sAcct").value||1000; S.risk = Math.min(10, Math.max(0.5, +$("#sRisk").value||1)); S.lossR = +$("#sLoss").value||3; S.maxOpen = +$("#sOpen").value||5; localStorage.setItem("ps_settings", JSON.stringify(S)); $("#sheet").classList.remove("show"); render(); if(curView()==="lab") renderLab(); toast("Saved"); };
 }
 
 document.addEventListener("keydown", e => {
@@ -1208,10 +1228,12 @@ document.addEventListener("click", e => {
   if(e.target.id==="sheet" || e.target.closest("[data-close]")) $("#sheet").classList.remove("show");
 });
 $("#gear").onclick = openSettings;
-$("#refresh").onclick = () => { load(); toast("Refreshed"); };
+$("#refresh").onclick = () => { load(true); toast("Refreshed"); };
 document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r=>{ r.update(); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) r.update(); }); });
-  let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(!reloaded && navigator.serviceWorker.controller){ reloaded = true; location.reload(); } }); }
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ const last = +sessionStorage.getItem("ps_sw_reload")||0;
+    if(hadSW && !reloaded && Date.now()-last > 60000){ reloaded = true; sessionStorage.setItem("ps_sw_reload", Date.now()); location.reload(); } }); }
 load().then(liveFetch); setInterval(()=>load().then(liveFetch), 5*60*1000);
 </script>
 </body>
