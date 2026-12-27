@@ -472,8 +472,8 @@ function renderStats(){
 function render(){ renderSetups(); renderBoard(); renderHist(); renderStats(); if(!$("#v-lab").hidden) renderLab(); }
 
 // ---------- Lab: test your own settings on past signals ----------
-const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1},
-                  "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1}};
+const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0},
+                  "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0}};
 const LAB = Object.assign({tf:"1D", risk:1, tries:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
 LAB.tries = 0;
 const LABD = {};
@@ -506,8 +506,14 @@ function labRows(){
     if(LAB.oi && c.oi[i]===0) continue; if(LAB.fu && c.fu[i]===0) continue; if(LAB.fg && c.fg[i]===0) continue;
     if(LAB.A && !c.A[i]) continue; if(LAB.btc && c.btc[i]===0) continue;
     if(LAB.vol && !(c.vr[i] >= LAB.vol)) continue;
-    out.push({t:c.t[i], x:c.t[i]+c["x_"+LAB.exit][i], R:c["R_"+LAB.exit][i] - c.fee[i]*LAB.fee/0.1});
+    // score like the scanner's: signals x10, A-setup +10, with BTC +5, all three extra filters known and passing +15, +5 per trend filter
+    const sc = 10*c.cnt[i] + 10*c.A[i] + 5*(c.btc[i]===1) + 15*(c.oi[i]===1 && c.fu[i]===1 && c.fg[i]===1) + 5*pc(c.tv[i]);
+    if(sc < (LAB.minScore||0)) continue;
+    out.push({t:c.t[i], x:c.t[i]+c["x_"+LAB.exit][i], R:c["R_"+LAB.exit][i] - c.fee[i]*LAB.fee/0.1, sc, rank:c.rank[i]});
   }
+  if(LAB.perDay){ const by = {}; out.forEach(r=>{ const k = Math.floor(r.t/86400); (by[k] = by[k]||[]).push(r); });
+    const keep = new Set(); Object.values(by).forEach(rs=>rs.sort((a,b)=>b.sc-a.sc||a.rank-b.rank).slice(0,LAB.perDay).forEach(r=>keep.add(r)));
+    return {rows: out.filter(r=>keep.has(r)), cut:d.meta.cut}; }
   return {rows:out, cut:d.meta.cut};
 }
 function labRun(rows, from, to){
@@ -556,6 +562,8 @@ async function renderLab(){
       + row("Trend filters agreeing (of 4)", [0,1,2,3,4].map(v=>chip("tech",v,v===0?"Off":v+"+")).join(""), "Supertrend, OBV, Ichimoku cloud and range breakout.")
       + row("Other filters", tog("oi","Open interest rising")+tog("fu","Funding not crowded")+tog("fg","Fear & Greed")+tog("btc","BTC trend")+tog("A","A-setups only"), "Missing data counts as a pass, same as the live scanner.")
       + row("Volume", [0,1.5,2,3].map(v=>chip("vol",v,v?`${v}x average+`:"Any")).join(""))
+      + row("Minimum score", [0,45,50,55,60,70].map(v=>chip("minScore",v,v?v+"+":"Any")).join(""), "Score: 10 per signal, +10 A-setup, +5 with BTC's trend, +15 all extra filters pass, +5 per trend filter. 45 helped a little; 55 and up cut profit in testing.")
+      + row("Best per day", [0,1,2,3].map(v=>chip("perDay",v,v?"Top "+v:"All")).join(""), "Only take the highest-scored signals each day.")
       + row("Exit", chip("exit","safer","Safer (live)")+chip("exit","st","Supertrend flip")+chip("exit","targets","Half at TP1, rest TP2")+chip("exit","trail","Half early, trail rest"));
   }
   h += row("Direction", chip("dir","both","Both")+chip("dir","long","Longs")+chip("dir","short","Shorts"))
