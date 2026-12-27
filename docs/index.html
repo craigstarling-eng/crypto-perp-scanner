@@ -93,6 +93,10 @@ th:first-child,td:first-child{text-align:left}
 button:focus-visible,a:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .x{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:20px;cursor:pointer}
 .sheet .in{position:relative}
+details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:44px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after,.oc{content:"Open";flex:none;padding:9px 16px;border-radius:10px;border:1px solid #2a3852;background:var(--panel2);color:var(--txt);font-weight:700;font-size:13px;font-style:normal;cursor:pointer}
+details[open]>summary::after{content:"Close"}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:calc(70px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:#0d1322;border-top:1px solid #2a3852;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
 nav button{background:none;border:0;color:var(--mut);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 0;min-height:58px;justify-content:center}
 nav button svg{width:22px;height:22px;padding:4px 14px;border-radius:12px;box-sizing:content-box;transition:background .15s}
@@ -898,7 +902,7 @@ function topBotsCard(){
   const lv = T.live, desc = stratDesc;
   const _unused = c => [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"",
     c.oi?"OI/funding/F&G":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":""].filter(Boolean).join(", ");
-  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="toptoggle"><b style="font-size:16px">Top 10 from the search</b><span style="margin-left:auto;color:var(--mut)">${UI.topOpen?"▲":"▼"}</span></div>
+  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="toptoggle"><b style="font-size:16px">Top 10 from the search</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.topOpen?"true":"false"}">${UI.topOpen?"Close":"Open"}</button></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">I tried ${T.tried.toLocaleString()} mixes of Lab settings and ranked them on the earlier years only. Any that lost last year are gone. All from $1,000 at 1% a trade. The live rule for comparison: earlier years ${money(lv.earlier)}, last year ${money(lv.last)}, worst drop ${lv.dd}%.</div>`;
   if(UI.topOpen){
     h += `<div class="note" style="color:var(--y);margin-top:8px">Read this first: the earlier years were mostly a rising market, and "top 30" uses today's top 30, which are the coins that went up. That makes longs-only look far better than it really was. None of these beat the live rule on last year's profit and worst drop together.</div>`;
