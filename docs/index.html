@@ -524,7 +524,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v45"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v46"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -870,7 +870,9 @@ function openRename(s){
 function styleRows(cfg){
   const st = LABD.lab_styles && LABD.lab_styles.styles[cfg.style]; if(!st) return null; const out = [];
   for(let i=0;i<st.t.length;i++){ if(cfg.dir!=="both" && (cfg.dir==="long")!==(st.side[i]>0)) continue;
-    if(st.rank[i] && st.rank[i] > cfg.coins) continue; out.push({t:st.t[i], x:st.t[i]+st.x[i], R:st.R[i], side:st.side[i], rank:st.rank?st.rank[i]:null, sym:st.sym?st.sym[i]:null}); }
+    if(st.rank[i] && st.rank[i] > cfg.coins) continue;
+    if(cfg.mkt){ const v = mktAt(st.t[i]); if(v!=null && (st.side[i]>0? v < cfg.mkt : v > 100-cfg.mkt)) continue; }
+    out.push({t:st.t[i], x:st.t[i]+st.x[i], R:st.R[i], side:st.side[i], rank:st.rank?st.rank[i]:null, sym:st.sym?st.sym[i]:null}); }
   return {rows:out, cut:LABD.lab_styles.cut};
 }
 function mktAt(t){ const b = LABD.breadth; if(!b || !b.t.length) return null; let lo = 0, hi = b.t.length-1;
@@ -950,7 +952,8 @@ function styleLiveRows(cfg){
         wait: t.status==="waiting", entry:t.entry||t.plan_entry, last:t.last, stop:t.stop, tf:"1H", rank:0, info:{stop:t.stop, tp1:t.tp1, entry:t.entry||t.plan_entry}}); }
     return out.sort((a,b)=>a.t-b.t); }
   const d = LABD.live_styles, st = d && d.styles && d.styles[cfg.style]; if(!st) return null;
-  return st.filter(r=>okDir(r.side) && !(r.rank && r.rank > (cfg.coins||100))).map(r=>{ const f = r.wait && ENTRYC[entryKey("1D", r.sym, r.t)];
+  const mktOk = r => { if(!cfg.mkt) return true; const v = mktAt(r.t); return v==null || (r.side>0? v >= cfg.mkt : v <= 100-cfg.mkt); };
+  return st.filter(r=>okDir(r.side) && !(r.rank && r.rank > (cfg.coins||100)) && mktOk(r)).map(r=>{ const f = r.wait && ENTRYC[entryKey("1D", r.sym, r.t)];
     if(f){ const e = f.e, risk = Math.abs(e - r.stop), px = D.live[r.sym] ?? r.last; return {t:r.t, x:Infinity, R: risk? r.side*(px-e)/risk - 0.001*e/risk : 0, open:true, sym:r.sym, side:r.side, wait:false, entry:e, last:px, stop:r.stop, tf:"1D", rank:r.rank, phone:true, info:{stop:r.stop, entry:e}}; }
     return {t:r.t, x: r.open? Infinity : r.x, R:r.R, open:r.open, sym:r.sym, side:r.side, wait:r.wait, entry:r.entry, last:r.last, stop:r.stop, tf:"1D", rank:r.rank, info:{stop:r.stop, entry:r.entry}}; });
 }
@@ -1341,6 +1344,7 @@ async function renderBots(){
       ${s.live? liveDetails(s, rep) : ""}
       ${ri&&ri.risky?`<div style="font-size:12px;color:#ff8a8a;margin-top:6px">⚠ Risky: ${ri.why.join(", ")}.${s.live||s.dep?" Keep a close eye on it.":" You'll get a full warning before it runs."}</div>`:""}</div>`;
   }
+  h += picksCard();
   h += topBotsCard();
   h += `<details id="paperSec" class="card" style="margin-top:12px"><summary style="font-size:14px"><b>Paper trades from the scanner alerts</b></summary>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Every alert the scanner sends, paper traded with the same rules. Moved here from the old Trades tab.</div><div id="paperHere" style="margin-top:8px"></div></details>`;
@@ -1447,6 +1451,25 @@ function topBotsCard(){
   }
   return h + `</div>`;
 }
+function picksCard(){
+  const T = LABD.top_bots, K = T && T.picks27; if(!K) return "";
+  if(UI.pkOpen===undefined) UI.pkOpen = true;
+  const pc = (a, n) => `<b class="${a>=0?"up":"dn"}">${a>=0?"+":""}${a}%</b> (${sgnM(a*10)}, ${n} trades)`;
+  const row = (p, i, sc) => `<div style="padding:10px 0;border-top:1px solid var(--line);margin-top:8px"><div style="display:flex;align-items:center;gap:8px"><b>${p.rank[sc]}.</b><b style="font-size:14px">${esc(p.name)}</b>${p.scen.length>1?'<span class="badge" style="margin-left:auto">Top in both</span>':""}${p.dd>25?'<span class="badge risky"'+(p.scen.length>1?"":' style="margin-left:auto"')+'>RISKY</span>':""}</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(p.why)} 1% of your account a trade.</div>
+      <div style="font-size:12px;margin-top:6px;line-height:1.6">${p.r1[1]?`Recovery Jun 23 to Mar 24: ${pc(p.r1[0],p.r1[1])}<br>`:""}${p.r2[1]?`Recovery Aug 24 to Jan 25: ${pc(p.r2[0],p.r2[1])}<br>`:""}All earlier years: ${pc(p.earlier[0],p.earlier[1])}<br>Crash year (Dec 25 to now): ${pc(p.crash[0],p.crash[1])}<br>Worst drop: <span class="dn">${p.dd}%</span></div>
+      <div class="row"><button class="btn" data-st="pkadd|${i}">Save</button><button class="btn" style="background:var(--p);color:#fff;border:0" data-st="pkdep|${i}">Save and deploy paper bot</button></div></div>`;
+  let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="pktoggle"><b style="font-size:16px">2027 picks</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.pkOpen?"true":"false"}">${UI.pkOpen?"Close":"Open"}</button></div>
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">From ${K.tried.toLocaleString()} mixes, $1,000 at 1% a trade. Dollar figures are on $1,000.</div>`;
+  if(UI.pkOpen){
+    h += `<div class="note" style="color:var(--y);margin-top:8px">Be careful with these. The best of ${K.tried.toLocaleString()} tries always looks better than it is. "Top 30" uses today's top 30, which flatters longs. The "assume nothing" picks used the crash year to choose, so that year isn't a fair test for them.</div>`;
+    h += `<div class="sec" style="margin-top:10px">Bottom is in</div><div style="font-size:12px;color:var(--mut)">Picked on the two recovery stretches only. The crash year is a fair test they never saw.</div>`;
+    K.picks.map((p,i)=>[p,i]).filter(([p])=>p.rank["1"]).sort((a,b)=>a[0].rank["1"]-b[0].rank["1"]).forEach(([p,i])=>{ h += row(p,i,"1"); });
+    h += `<div class="sec" style="margin-top:14px">Assume nothing</div><div style="font-size:12px;color:var(--mut)">Picked on all the history, up and down years, with drops kept to 20% or less where possible.</div>`;
+    K.picks.map((p,i)=>[p,i]).filter(([p])=>p.rank["2"]).sort((a,b)=>a[0].rank["2"]-b[0].rank["2"]).forEach(([p,i])=>{ h += row(p,i,"2"); });
+  }
+  return h + `</div>`;
+}
 function labSaveCard(){
   return `<div class="card stat"><h3>Save as strategy</h3><div style="font-size:12px;color:var(--mut)">Keep these settings, get a report and rating, and deploy them as a paper bot in the Bots tab.</div>
     <input id="stName" placeholder="${esc(sensibleName(LAB))}" maxlength="40" style="margin-top:8px">
@@ -1478,6 +1501,13 @@ function stratActionRaw(act, id, k){
   if(act==="toptoggle"){ UI.topOpen = !UI.topOpen; renderBots(); return; }
   if(act==="flow"){ openFlow(id, k); return; }
   if(act==="livebal"){ openStart("live"); return; }
+  if(act==="pktoggle"){ UI.pkOpen = !UI.pkOpen; renderBots(); return; }
+  if(act==="pkadd" || act==="pkdep"){ const p = LABD.top_bots.picks27.picks[+id]; const cfg = Object.assign({}, p.cfg); const now = Math.floor(Date.now()/1000);
+    const have = STRATS.find(x=>sameCfg(x.cfg, cfg));
+    if(have){ if(act==="pkdep" && !have.dep){ riskGate(have, "paper", ()=>openStart("paper", have.id)); return; } toast(`Already saved as "${have.name}"`); renderBots(); return; }
+    const tag = p.scen.length>1? "2027 Both" : p.scen[0]===1? "2027 Bottom in" : "2027 Any";
+    const ns = {id:now.toString(36)+"p"+id, name:`${tag}: ${p.name}`, cfg, made:now, dep:null, paused:null};
+    STRATS.unshift(ns); saveStrats(); if(act==="pkdep"){ riskGate(ns, "paper", ()=>openStart("paper", ns.id)); return; } toast("Saved"); renderBots(); return; }
   if(act==="topadd" || act==="topdep"){ const r = LABD.top_bots.top[+id]; const cfg = Object.assign({}, r.cfg); const now = Math.floor(Date.now()/1000);
     const have = STRATS.find(x=>sameCfg(x.cfg, cfg));
     if(have){ if(act==="topdep" && !have.dep){ riskGate(have, "paper", ()=>openStart("paper", have.id)); return; } toast(`Already saved as "${have.name}"`); renderBots(); return; }
