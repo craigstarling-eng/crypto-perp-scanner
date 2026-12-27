@@ -390,6 +390,26 @@ def main():
         print("paper:", book["summary"].get("All"))
     except Exception as e:
         print(f"paper tracker error: {e}")
+    # Market trend gauge for the app: share of the top 100 above their own 200-day average, once per daily close
+    if "1D" in tfs:
+        try:
+            bfile = Path(__file__).parent / "docs" / "data" / "breadth.json"
+            br = json.loads(bfile.read_text()) if bfile.exists() else {"t": [], "pct": []}
+            ups, n, tkey = 0, 0, None
+            for c in coins:
+                d1 = cache.get((c["contract"], "1D"))
+                if d1 is None or len(d1) < 220 or pd.isna(d1.iloc[-1]["ema200"]):
+                    continue
+                n += 1; ups += bool(d1.iloc[-1]["close"] > d1.iloc[-1]["ema200"])
+                tkey = int(d1.iloc[-1]["time"]) + 86400
+            if n >= 20 and tkey and (not br["t"] or tkey > br["t"][-1]):
+                br["t"].append(tkey); br["pct"].append(round(100 * ups / n, 1))
+                br["made"] = now.isoformat(timespec="minutes")
+                bfile.write_text(json.dumps(br, separators=(",", ":")))
+                print("market trend:", br["pct"][-1], "% above 200-day")
+        except Exception as e:
+            print("breadth warn", e)
+
     # Paper bots: bring the live signal log up to date for every logged signal still running
     try:
         def bot_frame(contract, tf):
