@@ -1,0 +1,146 @@
+{
+ "1D": {
+  "Now (no stablecoin filter)": {
+   "earlier": {
+    "end": 2127,
+    "trades": 178,
+    "won": 36,
+    "drop": 7.6
+   },
+   "last": {
+    "end": 1381,
+    "trades": 81,
+    "won": 35,
+    "drop": 7.3
+   }
+  },
+  "Longs only while 30-day supply grows, shorts only while it shrinks": {
+   "earlier": {
+    "end": 1638,
+    "trades": 101,
+    "won": 36,
+    "drop": 8.9
+   },
+   "last": {
+    "end": 1066,
+    "trades": 35,
+    "won": 37,
+    "drop": 5.2
+   }
+  },
+  "Same on 7-day supply": {
+   "earlier": {
+    "end": 1730,
+    "trades": 97,
+    "won": 39,
+    "drop": 5.0
+   },
+   "last": {
+    "end": 1431,
+    "trades": 40,
+    "won": 42,
+    "drop": 6.8
+   }
+  },
+  "Skip longs after a 7-day drop over 1%, shorts after a 7-day rise over 1%": {
+   "earlier": {
+    "end": 2015,
+    "trades": 169,
+    "won": 35,
+    "drop": 12.5
+   },
+   "last": {
+    "end": 1382,
+    "trades": 75,
+    "won": 36,
+    "drop": 7.3
+   }
+  },
+  "1.5% when 30-day flow agrees, 0.5% when not": {
+   "earlier": {
+    "end": 2173,
+    "trades": 178,
+    "won": 36,
+    "drop": 9.4
+   },
+   "last": {
+    "end": 1333,
+    "trades": 81,
+    "won": 35,
+    "drop": 4.6
+   }
+  }
+ },
+ "4H": {
+  "Now (no stablecoin filter)": {
+   "earlier": {
+    "end": 3395,
+    "trades": 740,
+    "won": 33,
+    "drop": 26.4
+   },
+   "last": {
+    "end": 1693,
+    "trades": 857,
+    "won": 29,
+    "drop": 25.3
+   }
+  },
+  "Longs only while 30-day supply grows, shorts only while it shrinks": {
+   "earlier": {
+    "end": 1021,
+    "trades": 635,
+    "won": 28,
+    "drop": 35.5
+   },
+   "last": {
+    "end": 2496,
+    "trades": 746,
+    "won": 31,
+    "drop": 22.2
+   }
+  },
+  "Same on 7-day supply": {
+   "earlier": {
+    "end": 934,
+    "trades": 633,
+    "won": 27,
+    "drop": 27.3
+   },
+   "last": {
+    "end": 2173,
+    "trades": 769,
+    "won": 30,
+    "drop": 27.1
+   }
+  },
+  "Skip longs after a 7-day drop over 1%, shorts after a 7-day rise over 1%": {
+   "earlier": {
+    "end": 1731,
+    "trades": 698,
+    "won": 30,
+    "drop": 29.0
+   },
+   "last": {
+    "end": 1319,
+    "trades": 844,
+    "won": 28,
+    "drop": 25.3
+   }
+  },
+  "1.5% when 30-day flow agrees, 0.5% when not": {
+   "earlier": {
+    "end": 2409,
+    "trades": 740,
+    "won": 33,
+    "drop": 22.4
+   },
+   "last": {
+    "end": 2380,
+    "trades": 857,
+    "won": 29,
+    "drop": 26.1
+   }
+  }
+ }
+}
