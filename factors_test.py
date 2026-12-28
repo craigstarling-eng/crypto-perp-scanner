@@ -71,7 +71,7 @@ def main():
         if len(raw) < 250:
             continue
         df = compute(raw); frames[c["symbol"]] = (c, df)
-        closes[c["symbol"]] = pd.Series(df.close.values, index=df.dt.dt.normalize().values)
+        closes[c["symbol"]] = pd.Series(df.close.values, index=pd.DatetimeIndex(df.dt.dt.normalize()))
     px = pd.DataFrame(closes).sort_index()
     rets = px.pct_change(fill_method=None)
     alts = rets.drop(columns=[x for x in ("BTC",) if x in rets.columns]).mean(axis=1)

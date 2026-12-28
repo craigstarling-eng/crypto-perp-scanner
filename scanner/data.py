@@ -100,8 +100,9 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0, save: bool = True):
     return picked, skipped
 
 
-def klines(contract: str, tf: str, bars: int = 500, closed_only: bool = True) -> pd.DataFrame:
-    """Candles oldest first. Pages back in chunks so the backtest can pull long history."""
+def klines(contract: str, tf: str, bars: int = 500, closed_only: bool = True, kind: str = "") -> pd.DataFrame:
+    """Candles oldest first. Pages back in chunks so the backtest can pull long history.
+    kind="index_price" gives the spot index the perp tracks (no volume)."""
     step = C.TF_SECONDS[tf]
     end = int(time.time())
     frames = []
@@ -109,11 +110,11 @@ def klines(contract: str, tf: str, bars: int = 500, closed_only: bool = True) ->
     while need > 0:
         chunk = min(need, 1000)
         start = end - chunk * step
-        d = _get(f"{MEXC}/kline/{contract}", {"interval": C.TF_INTERVAL[tf], "start": start, "end": end})
+        d = _get(f"{MEXC}/kline/{kind + '/' if kind else ''}{contract}", {"interval": C.TF_INTERVAL[tf], "start": start, "end": end})
         data = d.get("data") or {}
         if not data or not data.get("time"):
             break
-        vol = data.get("amount") or data.get("vol")
+        vol = data.get("amount") or data.get("vol") or [0] * len(data["time"])
         f = pd.DataFrame({"time": data["time"], "open": data["open"], "high": data["high"],
                           "low": data["low"], "close": data["close"], "volume": vol})
         frames.append(f)

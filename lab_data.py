@@ -75,7 +75,7 @@ def main():
     extras = {}
     cut = int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp())
     for tf in ("1D", "4H"):
-        cols = {k: [] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr")}
+        cols = {k: [] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "ap", "pr")}
         for ex in EXITS:
             cols["R_" + ex], cols["x_" + ex] = [], []
         cols["fee"] = []
@@ -93,6 +93,12 @@ def main():
             st_dir = np.where(up.values, 1, np.where(dn.values, -1, 0))
             su, sd = structure(df)
             vr = (df.volume / df.volume.shift(1).rolling(20).mean()).values
+            ap = (df.atr / df.close).values   # ATR as a share of price, for size-by-volatility
+            try:   # perp premium vs the spot index at the signal close, for the crowding filter
+                ix = klines(c["contract"], tf, bars=HISTORY[tf], kind="index_price")
+                ixc = dict(zip(ix.time.astype(int), ix.close.astype(float)))
+            except Exception as e:
+                print("index warn", c["symbol"], e); ixc = {}
             if c["symbol"] not in extras:
                 try:
                     oi = open_interest_history(c["symbol"])
@@ -128,6 +134,9 @@ def main():
                     cols["cnt"].append(cnt); cols["tv"].append(tv); cols["oi"].append(flag(oi_ok)); cols["fu"].append(flag(fu_ok))
                     cols["fg"].append(flag(fg_ok)); cols["A"].append(int(bool(su.iloc[i] if L else sd.iloc[i])))
                     cols["btc"].append(flag(btc_ok)); cols["vr"].append(round(float(vr[i]), 2) if np.isfinite(vr[i]) else None)
+                    cols["ap"].append(round(float(ap[i]), 4) if np.isfinite(ap[i]) else None)
+                    ip = ixc.get(int(df.time.iloc[i]))
+                    cols["pr"].append(round((float(df.close.iloc[i]) / ip - 1) * 100, 3) if ip else None)
                     for ex, (g_, j, fee) in zip(EXITS, outs):
                         cols["R_" + ex].append(round(g_, 3)); cols["x_" + ex].append(int(df.time.iloc[j]) + STEP[tf] - t0)
                     cols["fee"].append(round(fee, 4))
