@@ -68,7 +68,14 @@ def flag(ok):
 
 
 def main():
-    coins, _ = universe(top_n=100, save=False)
+    coins = []
+    for attempt in range(4):   # CoinGecko's free tier can refuse when two jobs run at once
+        coins, _ = universe(top_n=100, save=False)
+        if len(coins) >= 50:
+            break
+        print("coin list came back short, retrying", len(coins)); time.sleep(60)
+    if len(coins) < 50:
+        raise SystemExit("coin list still short, keeping the old Lab data")
     fg = fear_greed()
     btc_d = compute(klines("BTC_USDT", "1D", bars=HISTORY["1D"]))
     btc_up = pd.Series((btc_d.close > btc_d.close.ewm(span=200, adjust=False).mean()).values, index=btc_d.dt.dt.normalize())
@@ -146,6 +153,8 @@ def main():
         meta = {"tf": tf, "made": pd.Timestamp.utcnow().isoformat(timespec="minutes"), "cut": cut, "coins": len(coins),
                 "tech": TECH, "exits": EXITS, "rows": len(out["t"])}
         APP.mkdir(parents=True, exist_ok=True)
+        if meta["rows"] < 500:
+            print(tf, meta["rows"], "signals, too few, keeping the old file"); continue
         (APP / f"lab_{tf.lower()}.json").write_text(json.dumps({"meta": meta, "cols": out}, separators=(",", ":")))
         print(tf, meta["rows"], "signals")
 
