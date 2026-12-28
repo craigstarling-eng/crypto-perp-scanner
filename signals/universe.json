@@ -1,5 +1,5 @@
 {
- "ts": 1798484921.3211882,
+ "ts": 1798485495.8620722,
  "coins": [
   {
    "symbol": "BTC",
@@ -193,7 +193,7 @@
   {
    "symbol": "HBAR",
    "contract": "HBAR_USDT",
-   "rank": 39,
+   "rank": 40,
    "cg_id": "hedera-hashgraph",
    "max_lev": 200,
    "mmr": 0.004,
@@ -526,7 +526,7 @@
   {
    "symbol": "RAY",
    "contract": "RAY_USDT",
-   "rank": 109,
+   "rank": 110,
    "cg_id": "raydium",
    "max_lev": 100,
    "mmr": 0.005,
@@ -688,7 +688,7 @@
   {
    "symbol": "MAGMA",
    "contract": "MAGMA_USDT",
-   "rank": 148,
+   "rank": 147,
    "cg_id": "magma-finance",
    "max_lev": 20,
    "mmr": 0.01,
@@ -697,7 +697,7 @@
   {
    "symbol": "LUNC",
    "contract": "LUNC_USDT",
-   "rank": 147,
+   "rank": 148,
    "cg_id": "terra-luna",
    "max_lev": 200,
    "mmr": 0.004,
@@ -832,7 +832,7 @@
   {
    "symbol": "PREDICT",
    "contract": "PREDICT_USDT",
-   "rank": 194,
+   "rank": 191,
    "cg_id": "predict-fun",
    "max_lev": 20,
    "mmr": 0.02,
@@ -850,7 +850,7 @@
   {
    "symbol": "Q",
    "contract": "Q_USDT",
-   "rank": 192,
+   "rank": 194,
    "cg_id": "quack-ai",
    "max_lev": 50,
    "mmr": 0.01,
@@ -859,7 +859,7 @@
   {
    "symbol": "DGAI",
    "contract": "DGAI_USDT",
-   "rank": 195,
+   "rank": 196,
    "cg_id": "dgrid-ai",
    "max_lev": 20,
    "mmr": 0.02,
@@ -946,8 +946,8 @@
   "GNO",
   "NVDAB",
   "BP",
-  "BONK",
   "PC0000033",
+  "BONK",
   "KOGE",
   "NFT",
   "NVDAX",
