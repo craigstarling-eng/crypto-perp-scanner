@@ -548,7 +548,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v58"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v59"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -575,10 +575,10 @@ function render(){
 }
 
 // ---------- Lab: test your own settings on past signals ----------
-const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2, mkt:0, stab:0},
-                  "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0, mkt:0, stab:0}};
+const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2, mkt:0, stab:0, prem:0, wkd:0, vsz:0},
+                  "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0, mkt:0, stab:0, prem:0, wkd:0, vsz:0}};
 const TECHN = ["Supertrend", "OBV", "Ichimoku cloud", "Range breakout"];
-const LAB = Object.assign({tf:"1D", risk:1, tries:0, mkt:0, stab:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
+const LAB = Object.assign({tf:"1D", risk:1, tries:0, mkt:0, stab:0, prem:0, wkd:0, vsz:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
 LAB.tries = 0;
 const LABD = {};
 function labSave(){ const {tries, ...rest} = LAB; localStorage.setItem("ps_lab", JSON.stringify(rest)); }
@@ -632,6 +632,9 @@ async function renderLab(){
       + row("Market trend (top 100)", chip("mkt",0,"Off")+chip("mkt",50,"With trend, 50% line")+chip("mkt",60,"Strong trend only, 60/40"), mktNote())
       + row("Stablecoin money flow", chip("stab",0,"Off")+chip("stab",30,"30-day")+chip("stab",7,"7-day"), stabNote())
       + row("Volume", [0,1.5,2,3].map(v=>chip("vol",v,v?`${v}x average+`:"Any")).join(""))
+      + row("Perp premium", chip("prem",0,"Off")+chip("prem",0.1,"Skip over 0.1%")+chip("prem",0.2,"Skip over 0.2%"), "Skips a long when the perp trades above spot by more than this (a short when below). A crowding check beside funding. 0.1% helped a little in testing.")
+      + row("Weekends", chip("wkd",0,"Any day")+chip("wkd",1,"Skip Sat & Sun"), "Skips trades that would open on a Saturday or Sunday (UTC). Helped the earlier years, but last year it made a bit less.")
+      + row("Size by volatility", chip("vsz",0,"Same % every trade")+chip("vsz",1,"Smaller on jumpy coins"), "Calm coins get up to 2x your % a trade, jumpy coins down to half. Made more last year in testing, with about the same worst drop.")
       + row("Minimum score", [0,45,50,55,60,70].map(v=>chip("minScore",v,v?v+"+":"Any")).join(""), "Score: 10 per signal, +10 A-setup, +5 with BTC's trend, +15 all extra filters pass, +5 per trend filter. 45 helped a little; 55 and up cut profit in testing.")
       + row("Best per day", [0,1,2,3].map(v=>chip("perDay",v,v?"Top "+v:"All")).join(""), "Only take the highest-scored signals each day.")
       + row("Exit", chip("exit","safer","Safer (live)")+chip("exit","st","Supertrend flip")+chip("exit","targets","Half at TP1, rest TP2")+chip("exit","trail","Half early, trail rest"));
@@ -679,7 +682,8 @@ const STRATS = JSON.parse(localStorage.getItem("ps_strats")||"[]");
 const REAL = JSON.parse(localStorage.getItem("ps_real")||"[]");
 UI.acc = localStorage.getItem("ps_acc") || "paper";
 function saveStrats(){ localStorage.setItem("ps_strats", JSON.stringify(STRATS)); }
-const sameCfg = (a,b) => JSON.stringify(Object.keys(a).sort().map(k=>[k,a[k]])) === JSON.stringify(Object.keys(b).sort().map(k=>[k,b[k]]));
+const cfgKey = c => JSON.stringify(Object.keys(c).filter(k=>c[k]!==0 && c[k]!=null && c[k]!==false && k!=="tries").sort().map(k=>[k,c[k]]));
+const sameCfg = (a,b) => cfgKey(a) === cfgKey(b);
 // One-time fix asked for on 27 Dec: Search #1 was deployed by mistake and Search #2 saved twice.
 (function fixBots27Dec(){
   if(localStorage.getItem("ps_fix_27dec")) return; const now = Math.floor(Date.now()/1000), notes = [];
@@ -874,7 +878,7 @@ function sensibleName(c){
   if(c.style!=="rule") return `${STYN[c.style]||c.style} ${c.risk}%`;
   const p = [c.tf==="1D"?"Daily":"4 Hour", EXN[c.exit]||c.exit];
   if(c.need>3) p.push(c.need+" of 5"); if(c.tech) p.push("Trend "+c.tech+"+"); if(c.tmask) p.push(["ST","OBV","Ichi","Range"].filter((x,q)=>c.tmask&(1<<q)).join("+"));
-  if(c.oi&&c.fu&&c.fg) p.push("OI+Funding+F&G"); else { if(c.oi) p.push("OI"); if(c.fu) p.push("Funding"); if(c.fg) p.push("F&G"); } if(c.A) p.push("A-setups"); if(c.vol) p.push("Vol "+c.vol+"x");
+  if(c.oi&&c.fu&&c.fg) p.push("OI+Funding+F&G"); else { if(c.oi) p.push("OI"); if(c.fu) p.push("Funding"); if(c.fg) p.push("F&G"); } if(c.A) p.push("A-setups"); if(c.vol) p.push("Vol "+c.vol+"x"); if(c.prem) p.push("Premium "+c.prem+"%"); if(c.wkd) p.push("No weekends"); if(c.vsz) p.push("Vol sized");
   if(c.perDay) p.push("Best "+c.perDay);
   if(c.minScore) p.push("Score "+c.minScore+"+"); if(c.dir!=="both") p.push(c.dir==="long"?"Longs":"Shorts");
   if(c.coins<100) p.push("Top "+c.coins); if(c.mkt) p.push(c.mkt===50?"With market":"Strong market"); if(c.stab) p.push("Stables "+c.stab+"d"); p.push(c.risk+"%"); return p.join(" ");
@@ -925,6 +929,8 @@ function stabNote(){ const b = LABD.stables, n = b && b.t.length? b.t.length-1 :
   return `Total stablecoin supply (DefiLlama). Growing means fresh money coming into crypto, so only longs; shrinking means money leaving, so only shorts.${n>=0?` Now: $${b.usd_bn}bn, ${b.c7[n]>=0?"+":""}${b.c7[n]}% over 7 days, ${b.c30[n]>=0?"+":""}${b.c30[n]}% over 30 days.`:""} Off by default: no version won on both the earlier years and last year. The 7-day one did a touch better last year ($1,431 vs $1,381) but worse before that ($1,730 vs $2,127). Exchange in and out flows need paid data.`; }
 function rowsFor(cfg, d, live){
   const c = d.cols, out = [], pc = v => ((v&1)+((v>>1)&1)+((v>>2)&1)+((v>>3)&1));
+  if(c.ap && d._apMed==null){ const a = c.ap.filter(x=>x>0).sort((x,y)=>x-y); d._apMed = a.length? a[a.length>>1] : 0; }
+  const vm = i => (cfg.vsz && c.ap && c.ap[i]>0 && d._apMed)? Math.min(2, Math.max(0.5, d._apMed/c.ap[i])) : 1;
   for(let i=0;i<c.t.length;i++){
     if(c.cnt[i] < cfg.need) continue;
     if(cfg.dir!=="both" && (cfg.dir==="long")!==(c.side[i]>0)) continue;
@@ -934,6 +940,8 @@ function rowsFor(cfg, d, live){
     if(cfg.oi && c.oi[i]===0) continue; if(cfg.fu && c.fu[i]===0) continue; if(cfg.fg && c.fg[i]===0) continue;
     if(cfg.A && !c.A[i]) continue; if(cfg.btc && c.btc[i]===0) continue;
     if(cfg.vol && !(c.vr[i] >= cfg.vol)) continue;
+    if(cfg.prem && c.pr && c.pr[i]!=null && (c.side[i]>0? c.pr[i] > cfg.prem : c.pr[i] < -cfg.prem)) continue;
+    if(cfg.wkd){ const wd = new Date(c.t[i]*1000).getUTCDay(); if(wd===0 || wd===6) continue; }
     if(cfg.stab){ const v = stabAt(c.t[i], cfg.stab); if(v!=null && (c.side[i]>0? v <= 0 : v >= 0)) continue; }
     if(cfg.mkt){ const m = mktAt(c.t[i]); if(m!=null && (c.side[i]>0? m < cfg.mkt : m > 100-cfg.mkt)) continue; }
     // score like the scanner's: signals x10, A-setup +10, with BTC +5, all three extra filters known and passing +15, +5 per trend filter
@@ -941,14 +949,14 @@ function rowsFor(cfg, d, live){
     if(sc < (cfg.minScore||0)) continue;
     const fee = (c.fee[i]||0)*cfg.fee/0.1, Rf = c["R_"+cfg.exit][i];
     if(live){ const open = Rf==null; let row = {t:c.t[i], x: open? Infinity : c.t[i]+c["x_"+cfg.exit][i], R: open? (c["N_"+cfg.exit][i]||0)-fee : Rf-fee, sc, rank:c.rank[i], open,
-        sym:c.sym[i], side:c.side[i], wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf, info:c["I_"+cfg.exit]?c["I_"+cfg.exit][i]:null};
+        sym:c.sym[i], side:c.side[i], vm:vm(i), wait:c.wait[i], entry:c.entry[i], last:c.last[i], stop:c.stop?c.stop[i]:null, tf:d.meta.tf, info:c["I_"+cfg.exit]?c["I_"+cfg.exit][i]:null};
       if(row.wait && !row.entry){ const f = ENTRYC[entryKey(d.meta.tf, row.sym, row.t)];
         if(f && row.stop){ const e = f.e, sd = row.side>0?1:-1, risk = Math.abs(e - row.stop), px = D.live[row.sym] ?? row.last, first = cfg.exit==="trail"? 1.5 : 2;
           row = Object.assign(row, {wait:0, entry:e, phone:true, R: risk? sd*(px-e)/risk - 0.001*e/risk : 0,
             info:{stage:0, stop:row.stop, entry:e, be:e+sd*risk, tp1:e+sd*first*risk, events:[[row.t, `Entered at ${fmt(e)} (opening price from OKX, read on your phone)`]]}}); }
         else if(ENTRYERR[entryKey(d.meta.tf, row.sym, row.t)]) row.entryErr = true; }
       out.push(row); }
-    else out.push({t:c.t[i], x:c.t[i]+c["x_"+cfg.exit][i], R:Rf-fee, sc, rank:c.rank[i], side:c.side[i], sym:c.sym?c.sym[i]:null});
+    else out.push({t:c.t[i], x:c.t[i]+c["x_"+cfg.exit][i], R:Rf-fee, sc, rank:c.rank[i], side:c.side[i], sym:c.sym?c.sym[i]:null, vm:vm(i)});
   }
   if(cfg.perDay){ const by = {}; out.forEach(r=>{ const k = Math.floor(r.t/86400); (by[k] = by[k]||[]).push(r); });
     const keep = new Set(); Object.values(by).forEach(rs=>rs.sort((a,b)=>b.sc-a.sc||a.rank-b.rank).slice(0,cfg.perDay).forEach(r=>keep.add(r)));
@@ -968,7 +976,7 @@ function labRunFor(rows, from, to, cfg){
   let bal = start, peak = start, dd = 0, netFlow = 0, open = new Set(), taken = [], curve = [[tr.length? Math.min(tr[0].t, fl.length?fl[0].t:9e12) : from, start]]; const stake = {};
   for(const [ts,kind,k] of ev){
     if(kind===2){ bal += fl[k].amt; peak += fl[k].amt; netFlow += fl[k].amt; curve.push([ts,bal]); continue; }
-    if(kind===1){ if(open.size >= cfg.maxOpen) continue; stake[k] = bal*cfg.risk/100; open.add(k); taken.push(k); continue; }
+    if(kind===1){ if(open.size >= cfg.maxOpen) continue; stake[k] = bal*cfg.risk/100*(tr[k].vm||1); open.add(k); taken.push(k); continue; }
     if(!open.has(k)) continue; open.delete(k); bal += stake[k]*tr[k].R; peak = Math.max(peak,bal); dd = Math.min(dd, bal/peak-1); curve.push([ts,bal]);
   }
   const closed = taken.filter(k=>!tr[k].open), n = closed.length, wins = closed.filter(k=>tr[k].R>0.05).length, avg = n? closed.reduce((a,k)=>a+tr[k].R,0)/n : 0;
@@ -1448,7 +1456,7 @@ async function renderBots(){
 function stratDesc(c){ const dir = {both:"Both ways", long:"Longs only", short:"Shorts only"};
   if(c.style!=="rule") return [STYN[c.style]||c.style, dir[c.dir], "top "+c.coins, c.risk+"% a trade"].join(", ");
   return [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"", c.tmask? TECHN.filter((x,q)=>c.tmask&(1<<q)).join(" + ")+" must agree":"",
-    c.oi?"OI/funding/F&G":"", c.A?"A-setups only":"", c.vol?c.vol+"x volume":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":"", c.risk+"% a trade"].filter(Boolean).join(", "); }
+    c.oi?"OI/funding/F&G":"", c.A?"A-setups only":"", c.vol?c.vol+"x volume":"", c.prem?"skips perp premium over "+c.prem+"%":"", c.wkd?"no weekend entries":"", c.vsz?"sized by volatility":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":"", c.risk+"% a trade"].filter(Boolean).join(", "); }
 function rankSym(r){ const st = D.state && (D.state["1D"]||D.state["4H"]); const c = st && st.coins.find(x=>x.rank===r); return c? c.sym : (r? "#"+r : "?"); }
 function tradeStats(run, cfg){
   const T = run.closedT, n = T.length; if(!n) return null;
@@ -1500,7 +1508,7 @@ function openFull(s){
   const months = {}; o.b.closedT.forEach(t=>{ const k = new Date(t.x*1000).toISOString().slice(0,7); months[k] = (months[k]||0) + t.stake*t.R; });
   const mk = Object.keys(months).sort();
   const settings = cfg.style!=="rule"? [["Style",STYN[cfg.style]||cfg.style]] : [["Timeframe",cfg.tf==="1D"?"Daily":"4 hour"],["Signals needed",cfg.need+" of 5"],["Trend filters agreeing",cfg.tech?cfg.tech+"+ of 4":"Off"],
-    ["Open interest rising",cfg.oi?"On":"Off"],["Funding not crowded",cfg.fu?"On":"Off"],["Fear & Greed",cfg.fg?"On":"Off"],["A-setups only",cfg.A?"On":"Off"],["Volume",cfg.vol?cfg.vol+"x average+":"Any"],
+    ["Open interest rising",cfg.oi?"On":"Off"],["Funding not crowded",cfg.fu?"On":"Off"],["Fear & Greed",cfg.fg?"On":"Off"],["A-setups only",cfg.A?"On":"Off"],["Volume",cfg.vol?cfg.vol+"x average+":"Any"],["Perp premium",cfg.prem?"Skip over "+cfg.prem+"%":"Off"],["Weekends",cfg.wkd?"Skipped":"Traded"],["Size by volatility",cfg.vsz?"On":"Off"],
     ["Minimum score",cfg.minScore||"Any"],["Best per day",cfg.perDay?"Top "+cfg.perDay:"All"],["Market trend",cfg.mkt?(cfg.mkt===50?"With trend":"Strong trend only"):"Off"],["Stablecoin flow",cfg.stab?cfg.stab+"-day":"Off"],
     ["Exit",{safer:"Safer: stop to entry at 1x, half at 2x, rest on Supertrend flip",st:"Supertrend flip",targets:"Half at TP1, rest at TP2",trail:"Half early, trail the rest"}[cfg.exit]||cfg.exit],["Fees",cfg.fee+"% in and out"]];
   settings.push(["Direction",{both:"Both ways",long:"Longs only",short:"Shorts only"}[cfg.dir]],["Coins","Top "+cfg.coins],["Max open at once",cfg.maxOpen],["% per trade",cfg.risk+"%"]);
