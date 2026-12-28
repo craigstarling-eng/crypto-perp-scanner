@@ -28,6 +28,10 @@ h1{font-size:19px;margin:0;letter-spacing:-.2px}
 main{padding:0 14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.labbar{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;background:#0d121e;border-top:1px solid #2a3852;padding:8px 14px;box-shadow:0 -8px 16px rgba(0,0,0,.5)}
+.labbar .lbrow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:start}
+.labbar .lbrow2{display:flex;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
 .chip{touch-action:manipulation;flex:none;padding:9px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
 .chip.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -544,7 +548,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v56"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v57"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -573,14 +577,16 @@ function render(){
 // ---------- Lab: test your own settings on past signals ----------
 const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2, mkt:0, stab:0},
                   "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0, mkt:0, stab:0}};
+const TECHN = ["Supertrend", "OBV", "Ichimoku cloud", "Range breakout"];
 const LAB = Object.assign({tf:"1D", risk:1, tries:0, mkt:0, stab:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
 LAB.tries = 0;
 const LABD = {};
 function labSave(){ const {tries, ...rest} = LAB; localStorage.setItem("ps_lab", JSON.stringify(rest)); }
 function labSet(k, v){
-  if(k==="reset"){ LAB.tf = "1D"; LAB.risk = 1; Object.assign(LAB, LAB_LIVE["1D"]); }
-  else if(k==="tf"){ LAB.tf = v; Object.assign(LAB, LAB_LIVE[v]); }
+  if(k==="reset"){ LAB.tf = "1D"; LAB.risk = 1; Object.assign(LAB, LAB_LIVE["1D"]); delete LAB.tmask; }
+  else if(k==="tf"){ LAB.tf = v; Object.assign(LAB, LAB_LIVE[v]); delete LAB.tmask; }
   else if(["oi","fu","fg","A","btc"].includes(k)){ LAB[k] = LAB[k]?0:1; }
+  else if(k==="tmask"){ LAB.tmask = (LAB.tmask||0) ^ +v; if(!LAB.tmask) delete LAB.tmask; }
   else { LAB[k] = isNaN(+v)? v : +v; }
   LAB.tries++; labSave(); renderLab();
 }
@@ -602,12 +608,12 @@ function labChart(a, b, cut){
     <text x="${Math.min(cx+4,W-60)}" y="12" fill="var(--y)" font-size="10">last year</text></svg>`;
 }
 async function renderLab(){
-  const el = $("#v-lab"); await Promise.all([labLoad("breadth"), labLoad("stables")]); LAB.btc = 0;
+  const el = $("#v-lab"); await Promise.all([labLoad("breadth"), labLoad("stables"), labLoad("lab_1d")]); LAB.btc = 0;
   if(LAB.style==="rule") await labLoad("lab_"+LAB.tf.toLowerCase()); else await labLoad("lab_styles");
   if(!LABD.lab_styles) labLoad("lab_styles").then(()=>{ if(!$("#v-lab").hidden && LAB.style==="rule") renderLab(); });
   const chip = (k,v,label) => `<button class="chip ${String(LAB[k])===String(v)?"on":""}" data-lab="${k}" data-v="${v}">${label}</button>`;
   const tog = (k,label) => `<button class="chip ${LAB[k]?"on":""}" data-lab="${k}">${LAB[k]?"✓ ":""}${label}</button>`;
-  const row = (title, inner, note) => `<div style="margin-top:10px"><div style="font-size:12px;color:var(--mut);margin:0 2px 4px">${title}</div><div class="chips" style="padding:0 0 4px">${inner}</div>${note?`<div style="font-size:11px;color:var(--dim);margin:0 2px">${note}</div>`:""}</div>`;
+  const row = (title, inner, note) => `<div style="margin-top:10px"><div style="font-size:12px;color:var(--mut);margin:0 2px 4px">${title}</div><div class="chips wrap" style="padding:0 0 4px">${inner}</div>${note?`<div style="font-size:11px;color:var(--dim);margin:0 2px">${note}</div>`:""}</div>`;
   const ST = (LABD.lab_styles && LABD.lab_styles.styles) || {};
   const styleNote = {rule:"The scanner's own rule. Every setting below can be changed.", break20:"Lost money last year in testing ($981 from $1,000). Made money in earlier years.",
     break55:"Lost money last year in testing ($819 from $1,000).", retest20:"Only worked last year in testing. Earlier years were about flat.",
@@ -618,8 +624,9 @@ async function renderLab(){
     ${row("% per trade", [0.5,1,2,3,5].map(v=>chip("risk",v,v+"%")).join(""), LAB.risk>2?`At ${LAB.risk}% a run of 10 losses takes about ${((1-Math.pow(1-LAB.risk/100,10))*100).toFixed(0)}% off the account.`:"")}`;
   if(LAB.style==="rule"){
     h += row("Timeframe", chip("tf","1D","Daily")+chip("tf","4H","4 hour"), "1 hour isn't here because it lost money in every test. It's under Style as Short-term.")
-      + row("Signals needed (of 5)", [3,4,5].map(v=>chip("need",v,v+" of 5")).join(""))
-      + row("Trend filters agreeing (of 4)", [0,1,2,3,4].map(v=>chip("tech",v,v===0?"Off":v+"+")).join(""), "Supertrend, OBV, Ichimoku cloud and range breakout.")
+      + row("Signals needed (of 5)", [3,4,5].map(v=>chip("need",v,v+" of 5")).join(""), "How many of the 5 indicators must agree. More means fewer trades, but pickier ones.")
+      + row("Trend filters agreeing (of 4)", [0,1,2,3,4].map(v=>chip("tech",v,v===0?"Off":v+"+")).join(""), "How many of Supertrend, OBV, Ichimoku cloud and range breakout must point the same way. More means fewer trades that go with the trend.")
+      + row("Must agree (tick any)", TECHN.map((n,q)=>`<button class="chip ${(LAB.tmask||0)&(1<<q)?"on":""}" data-lab="tmask" data-v="${1<<q}">${(LAB.tmask||0)&(1<<q)?"✓ ":""}${n}</button>`).join(""), "Ticked ones must all point the same way as the trade. Use this to pick exact indicators instead of a count.")
       + row("Other filters", tog("oi","Open interest rising")+tog("fu","Funding not crowded")+tog("fg","Fear & Greed")+tog("A","A-setups only"), "Missing data counts as a pass, same as the live scanner.")
       + row("Market trend (top 100)", chip("mkt",0,"Off")+chip("mkt",50,"With trend, 50% line")+chip("mkt",60,"Strong trend only, 60/40"), mktNote())
       + row("Stablecoin money flow", chip("stab",0,"Off")+chip("stab",30,"30-day")+chip("stab",7,"7-day"), stabNote())
@@ -649,9 +656,19 @@ async function renderLab(){
     <div style="display:flex;gap:14px">${col("Earlier years", a)}${col("Last year (kept aside)", b)}</div>
     <div style="font-size:11px;color:var(--dim);margin-top:8px">Each column starts fresh from ${money(S.acct)} at ${LAB.risk}% a trade, profits reinvested. Last year was kept aside when the rules were picked, so it's the fairer test. Past results don't promise future ones.${(()=>{const m=(LAB.style==="rule"?(LABD["lab_"+LAB.tf.toLowerCase()]||{}).meta:LABD.lab_styles)||{};return m.made?` Signals up to ${m.made.slice(0,10)}.`:"";})()}</div>${peek}</div>`;
   h += labSaveCard();
-  const bar = (lab, r) => `<span style="white-space:nowrap"><span style="color:var(--mut)">${lab}</span> <b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:16px">${r.n? sgn(r.bal-S.acct) : "–"}</b></span>`;
-  h += `<div style="height:64px"></div><div style="position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:5;background:rgba(13,18,30,.96);border-top:1px solid var(--line);padding:9px 16px;display:flex;justify-content:space-between;gap:10px;font-size:13px">
-    ${bar("Earlier years", a)}${bar("Last year", b)}<span style="color:var(--dim);white-space:nowrap">${LAB.risk}% · ${a.n+b.n} trades</span></div>`;
+  const lcfg = Object.assign({}, LAB_LIVE["1D"], {tf:"1D", risk:LAB.risk}), ld = LABD.lab_1d;
+  const isLive = LAB.style==="rule" && LAB.tf==="1D" && Object.keys(LAB_LIVE["1D"]).every(k=>String(LAB[k])===String(LAB_LIVE["1D"][k]));
+  let la = null, lb = null; if(ld){ const lr = rowsFor(lcfg, ld); la = labRunFor(lr, 0, ld.meta.cut, lcfg); lb = labRunFor(lr, ld.meta.cut, 9e9, lcfg); }
+  const pcA = r => ((r.bal/S.acct-1)*100), fmtPc = v => (v>=0?"+":"")+v.toFixed(0)+"%";
+  const diff = (r, l) => { if(!l || !r.n) return "–"; const d = r.bal - l.bal; if(Math.abs(d) < 0.5) return `<b>Same</b>`; return `<b class="${d>=0?"up":"dn"}">${d>=0?"+":"-"}${money(Math.abs(d))}</b> (${fmtPc(d/S.acct*100)}) ${d>=0?"better":"worse"}`; };
+  const bar = (lab, r) => `<div style="min-width:0"><div style="color:var(--mut);font-size:11px">${lab}</div><b class="${r.bal>=S.acct?"up":"dn"}" style="font-size:16px">${r.n? sgn(r.bal-S.acct) : "–"}</b>${r.n? ` <span style="font-size:12px" class="${r.bal>=S.acct?"up":"dn"}">${fmtPc(pcA(r))}</span><div style="font-size:11px;color:var(--mut)">worst drop <span class="dn">${Math.abs(r.dd*100).toFixed(0)}%</span></div>` : ""}</div>`;
+  h += `<div class="card stat"><h3>Compared with your live rule</h3><div style="font-size:12px;color:var(--mut)">Same ${LAB.risk}% a trade and ${money(S.acct)} start. ${isLive? "These are the live rule's own settings." : ""}</div>
+    ${la? `<div class="grid" style="margin-top:8px"><div class="cell"><span>Earlier years</span><b>${diff(a, la)}</b><span style="display:block">live rule ${sgn(la.bal-S.acct)}</span></div><div class="cell"><span>Last year</span><b>${diff(b, lb)}</b><span style="display:block">live rule ${sgn(lb.bal-S.acct)}</span></div></div>` : `<div class="note">Loading the live rule…</div>`}
+    <div class="row"><button class="btn" data-lab="reset">Reset to the live rule</button></div></div>`;
+  if(LAB.style==="rule") h += finderCard();
+  h += `<div style="height:132px"></div><div class="labbar">
+    <div class="lbrow">${bar("Earlier years", a)}${bar("Last year", b)}<div style="text-align:right;color:var(--dim);font-size:11px">${LAB.risk}% a trade<br>${a.n+b.n} trades</div></div>
+    <div class="lbrow2"><span style="font-size:12px;color:var(--mut);flex:1;min-width:0">${isLive? "This is your live rule" : la? `vs live rule: last year ${diff(b, lb)}` : ""}</span>${isLive? "" : `<button class="btn" style="flex:none;padding:7px 10px;font-size:12px;min-height:36px" data-lab="reset">Reset</button>`}<button class="btn" style="flex:none;padding:7px 12px;font-size:12px;min-height:36px;background:var(--p);color:#fff;border:0" data-st="labbot">Save as bot</button></div></div>`;
   el.innerHTML = h;
 }
 function P2(r){ const v=r*LAB.risk; return (v>=0?"+":"-")+Math.abs(v).toFixed(2)+"%"; }
@@ -855,7 +872,9 @@ const sgnM = x => (x>=0?"+":"-")+money(Math.abs(x));
 function sensibleName(c){
   if(c.style!=="rule") return `${STYN[c.style]||c.style} ${c.risk}%`;
   const p = [c.tf==="1D"?"Daily":"4 Hour", EXN[c.exit]||c.exit];
-  if(c.need>3) p.push(c.need+" of 5"); if(c.tech) p.push("Trend "+c.tech+"+"); if(c.perDay) p.push("Best "+c.perDay);
+  if(c.need>3) p.push(c.need+" of 5"); if(c.tech) p.push("Trend "+c.tech+"+"); if(c.tmask) p.push(["ST","OBV","Ichi","Range"].filter((x,q)=>c.tmask&(1<<q)).join("+"));
+  if(c.oi&&c.fu&&c.fg) p.push("OI+Funding+F&G"); else { if(c.oi) p.push("OI"); if(c.fu) p.push("Funding"); if(c.fg) p.push("F&G"); } if(c.A) p.push("A-setups"); if(c.vol) p.push("Vol "+c.vol+"x");
+  if(c.perDay) p.push("Best "+c.perDay);
   if(c.minScore) p.push("Score "+c.minScore+"+"); if(c.dir!=="both") p.push(c.dir==="long"?"Longs":"Shorts");
   if(c.coins<100) p.push("Top "+c.coins); if(c.mkt) p.push(c.mkt===50?"With market":"Strong market"); if(c.stab) p.push("Stables "+c.stab+"d"); p.push(c.risk+"%"); return p.join(" ");
 }
@@ -910,6 +929,7 @@ function rowsFor(cfg, d, live){
     if(cfg.dir!=="both" && (cfg.dir==="long")!==(c.side[i]>0)) continue;
     if(c.rank[i] > cfg.coins) continue;
     if(pc(c.tv[i]) < cfg.tech) continue;
+    if(cfg.tmask && (c.tv[i] & cfg.tmask) !== cfg.tmask) continue;
     if(cfg.oi && c.oi[i]===0) continue; if(cfg.fu && c.fu[i]===0) continue; if(cfg.fg && c.fg[i]===0) continue;
     if(cfg.A && !c.A[i]) continue; if(cfg.btc && c.btc[i]===0) continue;
     if(cfg.vol && !(c.vr[i] >= cfg.vol)) continue;
@@ -1426,7 +1446,7 @@ async function renderBots(){
 }
 function stratDesc(c){ const dir = {both:"Both ways", long:"Longs only", short:"Shorts only"};
   if(c.style!=="rule") return [STYN[c.style]||c.style, dir[c.dir], "top "+c.coins, c.risk+"% a trade"].join(", ");
-  return [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"",
+  return [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"", c.tmask? TECHN.filter((x,q)=>c.tmask&(1<<q)).join(" + ")+" must agree":"",
     c.oi?"OI/funding/F&G":"", c.A?"A-setups only":"", c.vol?c.vol+"x volume":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":"", c.risk+"% a trade"].filter(Boolean).join(", "); }
 function rankSym(r){ const st = D.state && (D.state["1D"]||D.state["4H"]); const c = st && st.coins.find(x=>x.rank===r); return c? c.sym : (r? "#"+r : "?"); }
 function tradeStats(run, cfg){
@@ -1510,7 +1530,7 @@ function topBotsCard(){
   const T = LABD.top_bots; if(!T || !T.top) return "";
   if(UI.topOpen===undefined) UI.topOpen = !STRATS.length;
   const lv = T.live, desc = stratDesc;
-  const _unused = c => [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"",
+  const _unused = c => [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"", c.tmask? TECHN.filter((x,q)=>c.tmask&(1<<q)).join(" + ")+" must agree":"",
     c.oi?"OI/funding/F&G":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":""].filter(Boolean).join(", ");
   let h = `<div class="card"><div style="display:flex;align-items:center;gap:8px" data-st="toptoggle"><b style="font-size:17px">Top 10 from the big search</b><button class="oc" style="margin-left:auto" aria-expanded="${UI.topOpen?"true":"false"}">${UI.topOpen?"Close":"Open"}</button></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">I tried ${T.tried.toLocaleString()} mixes of Lab settings and ranked them on the earlier years only. Any that lost last year are gone. All from $1,000 at 1% a trade. The live rule for comparison: earlier years ${money(lv.earlier)}, last year ${money(lv.last)}, worst drop ${lv.dd}%.</div>`;
@@ -1525,6 +1545,63 @@ function topBotsCard(){
   return h + `</div>`;
 }
 let RANKL = [];
+// ---------- Mix finder: tick ingredients, try every mix, rank by the same rating out of 100 ----------
+const FIND = {ing: JSON.parse(localStorage.getItem("ps_find")||'{"t0":1,"t1":1,"t2":1,"t3":1,"x":1,"pd":1}'), res:null, busy:false, done:0, total:0};
+const FING = [["t0","Supertrend"],["t1","OBV"],["t2","Ichimoku cloud"],["t3","Range breakout"],["x","OI, funding and Fear & Greed"],["A","A-setups only"],["v","Volume 1.5x+"],["pd","Best 2 a day"],["need","4 of 5 signals as well as 3"],["exits","All 4 exits"],["dir","Longs only as well as both"]];
+function quickRate(cfg, d){
+  const rows = rowsFor(Object.assign({}, cfg, {risk:1}), d), cut = d.meta.cut, one = Object.assign({}, cfg, {risk:1});
+  const a = labRunFor(rows, 0, cut, one), b = labRunFor(rows, cut, 9e9, one); if(a.n < 20 || b.n < 10) return null;
+  const first = rows.length? rows[0].t : cut, yrs = Math.max(0.5, (cut-first)/31557600);
+  const lastPct = (b.bal/S.acct-1)*100, earlyYr = (Math.pow(Math.max(a.bal,1)/S.acct, 1/yrs)-1)*100, dd = -Math.min(a.dd, b.dd)*100;
+  let own = null, ddOwn = dd; if(cfg.risk !== 1){ const oa = labRunFor(rows, 0, cut, cfg), ob = labRunFor(rows, cut, 9e9, cfg); own = {a:oa, b:ob}; ddOwn = -Math.min(oa.dd, ob.dd)*100; }
+  const raw = Math.round(clamp01(lastPct/40)*40 + clamp01(earlyYr/25)*20 + clamp01((25-dd)/20)*20 + clamp01(b.n/60)*10 + 5);
+  const cap = ddOwn > 50? 30 : ddOwn > 35? 50 : 100;
+  return {score: Math.min(raw, cap), a, b, own, dd, lastPct, earlyYr}; }
+function finderCombos(){
+  const I = FIND.ing, base = {style:"rule", tf:LAB.tf, risk:LAB.risk, coins:LAB.coins, maxOpen:LAB.maxOpen, fee:LAB.fee, need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, minScore:0, perDay:0, mkt:0, stab:0, exit: LAB.tf==="1D"? "safer" : "targets"};
+  let list = [base];
+  const fork = f => { const out = []; list.forEach(c=>{ out.push(c); const v = f(Object.assign({}, c)); if(v) out.push(v); }); list = out; };
+  [0,1,2,3].forEach(q=>{ if(I["t"+q]) fork(c=>{ c.tmask = (c.tmask||0) | (1<<q); return c; }); });
+  if(I.x) fork(c=>Object.assign(c, {oi:1, fu:1, fg:1}));
+  if(I.A) fork(c=>Object.assign(c, {A:1}));
+  if(I.v) fork(c=>Object.assign(c, {vol:1.5}));
+  if(I.pd) fork(c=>Object.assign(c, {perDay:2}));
+  if(I.need) fork(c=>Object.assign(c, {need:4}));
+  if(I.dir) fork(c=>Object.assign(c, {dir:"long"}));
+  if(I.exits){ const out = []; list.forEach(c=>["safer","st","targets","trail"].forEach(e=>out.push(Object.assign({}, c, {exit:e})))); list = out; }
+  return list; }
+function finderRun(){
+  const d = LABD["lab_"+LAB.tf.toLowerCase()]; if(!d || FIND.busy) return;
+  const list = finderCombos(); FIND.busy = true; FIND.done = 0; FIND.total = list.length; FIND.res = []; let i = 0;
+  const step = () => { const t0 = Date.now();
+    while(i < list.length && Date.now()-t0 < 40){ const c = list[i++]; const r = quickRate(c, d); if(r) FIND.res.push(Object.assign({cfg:c}, r)); }
+    FIND.done = i; const el = document.getElementById("findProg"); if(el) el.textContent = `Testing ${FIND.done.toLocaleString()} of ${FIND.total.toLocaleString()} mixes…`;
+    if(i < list.length) setTimeout(step, 0);
+    else { FIND.busy = false; FIND.res.sort((x,y)=>y.score-x.score || y.b.bal-x.b.bal); FIND.res = FIND.res.slice(0, 10); if(!$("#v-lab").hidden) renderLab(); } };
+  if(!$("#v-lab").hidden) renderLab(); setTimeout(step, 30); }
+function finderCard(){
+  const n = finderCombos().length, I = FIND.ing;
+  let h = `<div class="card stat" id="finder"><h3>Find the best mixes</h3><div style="font-size:12px;color:var(--mut)">Tick what to try. I test every mix of the ticked ones on ${LAB.tf==="1D"?"daily":"4 hour"} signals at ${LAB.risk}% a trade, and rank them with the same rating out of 100.</div>
+    <div class="chips wrap" style="margin-top:8px">${FING.map(([k,l])=>`<button class="chip ${I[k]?"on":""}" data-find="${k}">${I[k]?"✓ ":""}${l}</button>`).join("")}</div>
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">${n.toLocaleString()} mixes to test${n>4000?`. That's a lot, untick some to keep it quick.`:"."}</div>
+    <div class="note" style="color:var(--y);margin-top:8px">Testing lots of mixes always turns up some that only worked by luck. Judge a mix on last year, which was kept aside, and paper trade it before real money.</div>
+    <div class="row"><button class="btn" style="background:var(--g);color:#04130d;border:0" data-find="run" ${FIND.busy||n>20000?"disabled":""}>${FIND.busy?"Testing…":"Find the best mixes"}</button></div>`;
+  if(FIND.busy) h += `<div id="findProg" style="font-size:12px;color:var(--mut);margin-top:6px">Testing ${FIND.done.toLocaleString()} of ${FIND.total.toLocaleString()} mixes…</div>`;
+  else if(FIND.res){ if(!FIND.res.length) h += `<div class="note" style="margin-top:8px">None of those mixes had enough trades to rate. Try ticking fewer filters.</div>`;
+    FIND.res.forEach((r,i)=>{ const pa = (r.a.bal/S.acct-1)*100, pb = r.lastPct, c = r.score>=80?"g":r.score>=50?"a":"r";
+      h += `<div class="rk"><span class="rb ${c}">${r.score}<small>/100</small></span><div class="nm"><b><span style="color:var(--mut)">${i+1}.</span> ${esc(sensibleName(Object.assign({}, r.cfg)))}</b>
+        <div style="font-size:12px;color:var(--mut);margin-top:2px">Last year <b class="${pb>=0?"up":"dn"}">${pb>=0?"+":""}${pb.toFixed(0)}% (${sgnM(pb*S.acct/100)})</b> · earlier ${pa>=0?"+":""}${pa.toFixed(0)}% · drop <span class="dn">${r.dd.toFixed(0)}%</span> · ${r.a.n+r.b.n} trades</div>
+        <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:6px 10px;font-size:12px;min-height:34px" data-find="load|${i}">Load in Lab</button><button class="btn" style="flex:none;padding:6px 10px;font-size:12px;min-height:34px;background:var(--p);color:#fff;border:0" data-find="bot|${i}">Save as bot</button></div></div></div>`; });
+    if(FIND.res.length) h += `<div style="font-size:11px;color:var(--dim);margin-top:6px">Ratings here leave out the paper bot part (counted as 5 of 10) until a bot has run.</div>`; }
+  return h + `</div>`; }
+document.addEventListener("click", e=>{ const f = e.target.closest("[data-find]"); if(!f) return; const [k, i] = f.dataset.find.split("|");
+  if(k==="run"){ finderRun(); return; }
+  if(k==="load" || k==="bot"){ const r = FIND.res && FIND.res[+i]; if(!r) return; const cfg = Object.assign({}, r.cfg);
+    if(k==="load"){ Object.keys(LAB).forEach(x=>{ if(x!=="tries") delete LAB[x]; }); Object.assign(LAB, cfg); LAB.tries = (LAB.tries||0)+1; labSave(); renderLab().then(()=>window.scrollTo(0,0)); toast("Loaded into the Lab"); return; }
+    const now = Math.floor(Date.now()/1000); let st = STRATS.find(x=>sameCfg(x.cfg, cfg));
+    if(!st){ st = {id:now.toString(36)+"f"+i, name:sensibleName(cfg), cfg, made:now, dep:null, paused:null}; STRATS.unshift(st); saveStrats(); }
+    if(st.dep && !st.paused){ toast(`"${st.name}" is already running`); return; } riskGate(st, "paper", ()=>openStart("paper", st.id)); return; }
+  FIND.ing[k] = FIND.ing[k]? 0 : 1; localStorage.setItem("ps_find", JSON.stringify(FIND.ing)); FIND.res = null; renderLab(); });
 // Live price for a real trade, ignoring one that's off by more than 3x from the entry (a price-feed mix-up, not a real move).
 function pxNow(t){ const p = D.live && D.live[t.sym]; if(!(p > 0)) return t.entry; if(t.entry > 0 && (p/t.entry > 3 || p/t.entry < 1/3)) return t.entry; return p; }
 function estLev(t){ const d = t.entry && t.stop? Math.abs(t.entry - t.stop)/t.entry : 0; return d > 0? Math.max(1, Math.min(20, Math.floor(1/(1.5*d)))) : 10; }
@@ -1652,6 +1729,11 @@ function stratActionRaw(act, id, k){
   if(act==="cheeky"){ localStorage.setItem("ps_cheeky", CHEEKY()?"0":"1"); const n = $("#stName").value; renderLab().then(()=>{ $("#stName").value = n; }); return; }
   if(act==="descsilly"){ $("#stName").value = descSillyName(LAB); return; }
   if(act==="rename"){ const s2 = STRATS.find(x=>x.id===id); if(s2) openRename(s2); return; }
+  if(act==="labbot"){ const {tries, ...cfg} = LAB; const now = Math.floor(Date.now()/1000);
+    let st = STRATS.find(x=>sameCfg(x.cfg, cfg));
+    if(!st){ st = {id:now.toString(36)+"l", name: sensibleName(LAB), cfg, made:now, dep:null, paused:null}; STRATS.unshift(st); saveStrats(); }
+    if(st.dep && !st.paused){ toast(`"${st.name}" is already running as a paper bot`); return; }
+    riskGate(st, "paper", ()=>openStart("paper", st.id)); return; }
   if(act==="save"){ const {tries, ...cfg} = LAB; const name = ($("#stName").value||"").trim() || sensibleName(LAB);
     const have = STRATS.find(x=>sameCfg(x.cfg, cfg)); if(have){ toast(`Already saved as "${have.name}"`); return; }
     STRATS.unshift({id:Date.now().toString(36), name, cfg, made:Math.floor(Date.now()/1000), dep:null, paused:null}); saveStrats(); toast(`Saved "${name}". See the Bots tab.`); return; }
