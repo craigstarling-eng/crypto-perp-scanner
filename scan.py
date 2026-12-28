@@ -410,6 +410,13 @@ def main():
                 print("market trend:", br["pct"][-1], "% above 200-day")
         except Exception as e:
             print("breadth warn", e)
+        try:   # market view per day for the Lab's Market view picker
+            from scanner.regime import to_json as regime_json
+            rg = regime_json(klines("BTC_USDT", "1D", bars=1500))
+            (Path(__file__).parent / "docs" / "data" / "regime.json").write_text(json.dumps(rg, separators=(",", ":")))
+            print("market view now:", rg["now"]["label"])
+        except Exception as e:
+            print("regime warn", e)
 
     # Stablecoin supply for the app's Lab switch and paper bots, once per daily close
     if "1D" in tfs:
