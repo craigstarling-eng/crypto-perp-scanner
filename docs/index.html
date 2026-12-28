@@ -548,7 +548,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v57"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v58"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -619,7 +619,8 @@ async function renderLab(){
     break55:"Lost money last year in testing ($819 from $1,000).", retest20:"Only worked last year in testing. Earlier years were about flat.",
     pull50:"About flat in testing. Fewer fills because 40% of breakouts never pull back that far.",
     scalp1h:"Lost most of the account in testing. Fees and noise eat short-term trades on the hourly chart."}[LAB.style]||"";
-  let h = labSeg() + `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
+  await labLoad("regime"); if(!LABD.lab_styles) await labLoad("lab_styles"); await labLoad("top_bots");
+  let h = labSeg() + marketViewCard() + `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
     ${row("Style", chip("style","rule","Scanner rule")+["break20","break55","retest20","pull50","scalp1h"].filter(k=>ST[k]).map(k=>chip("style",k,{break20:"Breakout 20-day",break55:"Breakout 55-day",retest20:"Breakout retest",pull50:"Breakout pullback",scalp1h:"Short-term (1H)"}[k])).join(""), styleNote)}
     ${row("% per trade", [0.5,1,2,3,5].map(v=>chip("risk",v,v+"%")).join(""), LAB.risk>2?`At ${LAB.risk}% a run of 10 losses takes about ${((1-Math.pow(1-LAB.risk/100,10))*100).toFixed(0)}% off the account.`:"")}`;
   if(LAB.style==="rule"){
@@ -1545,6 +1546,69 @@ function topBotsCard(){
   return h + `</div>`;
 }
 let RANKL = [];
+// ---------- Market view: best bot for bull, bear, ranging, crash or wild markets ----------
+const MV = {bull:"Bull", bear:"Bear", ranging:"Ranging", crash:"Crash", wild:"Choppy / wild", unsure:"Unsure"};
+const MVOPP = {bull:"bear", bear:"bull", crash:"bull", ranging:"wild", wild:"ranging"};
+const MVDESC = {bull:"BTC above its 200-day average and up 10%+ over 60 days.", bear:"BTC below its 200-day average and down 10%+ over 60 days.",
+  ranging:"Going sideways: none of the others.", crash:"BTC down 20%+ in 30 days, or 30%+ below its 60-day high.", wild:"No clear trend, but swings in the top quarter of the last year."};
+function regimeAt(t){ const g = LABD.regime; if(!g || !g.t.length || t < g.t[0]) return null; let lo = 0, hi = g.t.length-1;
+  while(lo<hi){ const m = (lo+hi+1)>>1; if(g.t[m] <= t) lo = m; else hi = m-1; } return g.r[lo]; }
+let MVCACHE = null;
+function mvCandidates(){
+  const T = LABD.top_bots || {}, out = [], seen = [], add = (name, cfg) => { const c = Object.assign({maxOpen:5, fee:0.1, coins:100, dir:"both"}, cfg, {risk:1}); if(seen.some(x=>sameCfg(x, c))) return; seen.push(c); out.push({name, cfg:c}); };
+  const live = Object.assign({tf:"1D"}, LAB_LIVE["1D"]);
+  add("Live daily rule", live); add("Live rule, longs only", Object.assign({}, live, {dir:"long"})); add("Live rule, shorts only", Object.assign({}, live, {dir:"short"}));
+  ((T.picks27||{}).picks||[]).forEach(p=>{ if((p.cfg.tf||"1D")==="1D") add(p.name, p.cfg); });
+  (T.top||[]).forEach((r,i)=>{ if((r.cfg.tf||"1D")==="1D") add("Search #"+(i+1)+": "+sensibleName(Object.assign({}, r.cfg)), r.cfg); });
+  STRATS.forEach(st=>{ if((st.cfg.tf||"1D")==="1D" && st.cfg.style!=="scalp1h") add(st.name, st.cfg); });
+  ["break20","break55","retest20","pull50"].forEach(k=>["long","both","short"].forEach(dir=>add(`${STYN[k]||k}, ${dir==="both"?"both ways":dir==="long"?"longs":"shorts"}`, {style:k, tf:"1D", dir, coins:100, maxOpen:5, fee:0.1})));
+  ["st","targets","trail"].forEach(ex=>["both","short"].forEach(dir=>add(`Daily ${EXN[ex]||ex}, ${dir==="both"?"both ways":"shorts"}`, Object.assign({}, live, {exit:ex, dir}))));
+  return out; }
+function mvCompute(){
+  const d1 = LABD.lab_1d, g = LABD.regime; if(!d1 || !g) return null;
+  const key = [d1.meta.made, g.t.length, STRATS.length, S.acct, !!LABD.lab_styles].join("|"); if(MVCACHE && MVCACHE.key===key) return MVCACHE;
+  const days = {}; g.r.forEach(r=>{ days[r] = (days[r]||0)+1; });
+  const res = mvCandidates().map(c=>{ let rows;
+    if(c.cfg.style && c.cfg.style!=="rule"){ const R = styleRows(c.cfg); if(!R) return null; rows = R.rows; } else rows = rowsFor(c.cfg, d1);
+    const by = {}; Object.keys(MVDESC).forEach(v=>{ const rr = rows.filter(r=>regimeAt(r.t)===v); by[v] = labRunFor(rr, 0, 9e9, c.cfg); });
+    return Object.assign(c, {by}); }).filter(Boolean);
+  MVCACHE = {key, res, days}; return MVCACHE; }
+function marketViewCard(){
+  const g = LABD.regime, M = mvCompute(); if(!g || !M) return "";
+  const now = g.now || {}, v = UI.mv || (UI.mv = localStorage.getItem("ps_mv") || "unsure");
+  const pc = r => (r.bal/S.acct-1)*100, fm = r => `${sgnM(r.bal-S.acct)} (${pc(r)>=0?"+":""}${pc(r).toFixed(0)}%)`;
+  const br = LABD.breadth, brNow = br && br.pct.length? br.pct[br.pct.length-1] : null;
+  let h = `<div class="card stat" id="mview"><h3>Market view</h3><div style="font-size:12px;color:var(--mut)">Pick what you think the market will do, and see which bot did best in past stretches like that. All at 1% a trade from ${money(S.acct)}, daily bots, since mid 2023.</div>
+    <div class="cell" style="margin-top:8px"><span>What are we in now</span><b style="font-size:17px">${MV[now.label]||"–"}</b><span style="display:block">BTC ${now.r30>=0?"+":""}${now.r30}% over 30 days, ${now.r60>=0?"+":""}${now.r60}% over 60 days, ${now.above200?"above":"below"} its 200-day average${now.volp!=null?(now.volp>=95?", and swinging harder than any time in the last year":`, swings bigger than ${now.volp}% of days in the last year`):""}${brNow!=null?`. ${Math.round(brNow)}% of the top 100 are above their own 200-day average`:""}.</span></div>
+    <div class="chips wrap" style="margin-top:8px">${Object.entries(MV).map(([k,l])=>`<button class="chip ${v===k?"on":""}" data-mv="${k}">${l}${k===now.label?" (now)":""}</button>`).join("")}</div>`;
+  if(v === "unsure"){
+    const ok = M.res.filter(r=>Object.values(r.by).reduce((a,x)=>a+x.n,0) >= 30);
+    const types = Object.keys(MVDESC);
+    ok.forEach(r=>{ const p = types.map(k=>r.by[k].n? (r.by[k].bal/S.acct-1)*100 : 0); r.avgPct = p.reduce((a,x)=>a+x,0)/p.length; r.worstPct = Math.min(...p); r.cover = types.filter(k=>r.by[k].n>=5).length; });
+    const pool = ok.filter(r=>r.cover>=4 && r.worstPct > -10), pick = (pool.length? pool : ok).sort((a,b)=>b.avgPct-a.avgPct)[0];
+    h += `<div style="font-size:12px;color:var(--mut);margin-top:8px">Unsure: the bot with the best average across all five market types, trading in at least four of them and never losing more than 10% in any.</div>`;
+    if(pick){ h += `<div class="cell" style="margin-top:6px"><span>Best all-rounder</span><b>${esc(pick.name)}</b></div><table><tr><th>Market</th><th>Result</th><th>Trades</th></tr>${Object.keys(MVDESC).map(k=>`<tr><td style="text-align:left">${MV[k]}</td><td class="${pick.by[k].bal>=S.acct?"up":"dn"}">${pick.by[k].n? fm(pick.by[k]) : "–"}</td><td>${pick.by[k].n}</td></tr>`).join("")}</table>
+        <div class="row"><button class="btn" data-mvload="${M.res.indexOf(pick)}">Load in Lab</button><button class="btn" style="background:var(--p);color:#fff;border:0" data-mvbot="${M.res.indexOf(pick)}">Save as bot</button></div>`; }
+  } else {
+    const days = M.days[v]||0, top = M.res.filter(r=>r.by[v].n>=10).sort((a,b)=>b.by[v].bal-a.by[v].bal).slice(0,3), opp = MVOPP[v];
+    h += `<div style="font-size:12px;color:var(--mut);margin-top:8px">${MVDESC[v]} About ${Math.round(days/30.4)} months of that since mid 2023.</div>`;
+    if(!top.length || top[0].by[v].bal <= S.acct){ h += `<div class="note" style="color:var(--y);margin-top:8px">No bot made money in ${MV[v].toLowerCase()} markets in testing${v==="ranging"?", which matches the earlier range-trading tests":""}. The best plan for this view is to sit mostly in cash.</div>`; }
+    top.forEach((r,k)=>{ const i = M.res.indexOf(r), o = r.by[opp], b = r.by[v];
+      h += `<div class="rk"><b style="width:20px;color:var(--mut)">${k+1}</b><div class="nm"><b>${esc(r.name)}</b>
+        <div style="font-size:12px;margin-top:2px">In ${MV[v].toLowerCase()} markets: <b class="${b.bal>=S.acct?"up":"dn"}">${fm(b)}</b>, ${b.n} trades, worst drop <span class="dn">${Math.abs(b.dd*100).toFixed(0)}%</span></div>
+        <div style="font-size:12px;color:var(--mut)">If you're wrong and it's ${MV[opp].toLowerCase()}: <b class="${o.bal>=S.acct?"up":"dn"}">${o.n? fm(o) : "no trades"}</b></div>
+        <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:6px 10px;font-size:12px;min-height:34px" data-mvload="${i}">Load in Lab</button><button class="btn" style="flex:none;padding:6px 10px;font-size:12px;min-height:34px;background:var(--p);color:#fff;border:0" data-mvbot="${i}">Save as bot</button></div></div></div>`; });
+  }
+  h += `<div class="note" style="margin-top:8px">Each market type only covers a few months, so these are small samples. Search bots were picked using the earlier years, so they look better here than they will going forward. The market can change type without warning, so look at the "if you're wrong" line too.</div>`;
+  return h + `</div>`; }
+document.addEventListener("click", e=>{
+  const m = e.target.closest("[data-mv]"); if(m){ UI.mv = m.dataset.mv; localStorage.setItem("ps_mv", UI.mv); renderLab(); return; }
+  const l = e.target.closest("[data-mvload],[data-mvbot]"); if(!l || !MVCACHE) return; const r = MVCACHE.res[+(l.dataset.mvload ?? l.dataset.mvbot)]; if(!r) return;
+  const cfg = Object.assign({}, r.cfg, {risk:LAB.risk});
+  if(l.dataset.mvload!=null){ Object.keys(LAB).forEach(x=>{ if(x!=="tries") delete LAB[x]; }); Object.assign(LAB, cfg); LAB.tries = (LAB.tries||0)+1; labSave(); renderLab(); toast("Loaded into the Lab"); return; }
+  const now = Math.floor(Date.now()/1000); let st = STRATS.find(x=>sameCfg(x.cfg, cfg));
+  if(!st){ st = {id:now.toString(36)+"m", name:r.name, cfg, made:now, dep:null, paused:null}; STRATS.unshift(st); saveStrats(); MVCACHE = null; }
+  if(st.dep && !st.paused){ toast(`"${st.name}" is already running`); return; } riskGate(st, "paper", ()=>openStart("paper", st.id)); });
 // ---------- Mix finder: tick ingredients, try every mix, rank by the same rating out of 100 ----------
 const FIND = {ing: JSON.parse(localStorage.getItem("ps_find")||'{"t0":1,"t1":1,"t2":1,"t3":1,"x":1,"pd":1}'), res:null, busy:false, done:0, total:0};
 const FING = [["t0","Supertrend"],["t1","OBV"],["t2","Ichimoku cloud"],["t3","Range breakout"],["x","OI, funding and Fear & Greed"],["A","A-setups only"],["v","Volume 1.5x+"],["pd","Best 2 a day"],["need","4 of 5 signals as well as 3"],["exits","All 4 exits"],["dir","Longs only as well as both"]];
