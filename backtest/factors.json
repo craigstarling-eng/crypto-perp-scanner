@@ -1,0 +1,449 @@
+{
+ "cut": "2025-12-28",
+ "median_atr_pct": 6.459088373921029,
+ "premium_signals": 628,
+ "signals": 628,
+ "rows": [
+  {
+   "group": "base",
+   "test": "Live rule with the safer exit",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "1 volatility",
+   "test": "Only when ATR is between the 10th and 100th percentile of the coin's last 200 days",
+   "earlier": {
+    "trades": 166,
+    "win%": 35.5,
+    "end": 1443,
+    "profit": 443,
+    "pct": 44.3,
+    "worst_drop%": -8.5
+   },
+   "last_year": {
+    "trades": 93,
+    "win%": 31.2,
+    "end": 1050,
+    "profit": 50,
+    "pct": 5.0,
+    "worst_drop%": -10.3
+   },
+   "note": ""
+  },
+  {
+   "group": "1 volatility",
+   "test": "Only when ATR is between the 20th and 100th percentile of the coin's last 200 days",
+   "earlier": {
+    "trades": 145,
+    "win%": 32.4,
+    "end": 1290,
+    "profit": 290,
+    "pct": 29.0,
+    "worst_drop%": -8.5
+   },
+   "last_year": {
+    "trades": 81,
+    "win%": 25.9,
+    "end": 942,
+    "profit": -58,
+    "pct": -5.8,
+    "worst_drop%": -12.8
+   },
+   "note": ""
+  },
+  {
+   "group": "1 volatility",
+   "test": "Only when ATR is between the 0th and 90th percentile of the coin's last 200 days",
+   "earlier": {
+    "trades": 176,
+    "win%": 35.8,
+    "end": 1925,
+    "profit": 925,
+    "pct": 92.5,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 30.7,
+    "end": 1319,
+    "profit": 319,
+    "pct": 31.9,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "1 volatility",
+   "test": "Only when ATR is between the 0th and 80th percentile of the coin's last 200 days",
+   "earlier": {
+    "trades": 159,
+    "win%": 39.0,
+    "end": 2027,
+    "profit": 1027,
+    "pct": 102.7,
+    "worst_drop%": -8.6
+   },
+   "last_year": {
+    "trades": 81,
+    "win%": 33.3,
+    "end": 1356,
+    "profit": 356,
+    "pct": 35.6,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "1 volatility",
+   "test": "Only when ATR is between the 20th and 80th percentile of the coin's last 200 days",
+   "earlier": {
+    "trades": 118,
+    "win%": 37.3,
+    "end": 1406,
+    "profit": 406,
+    "pct": 40.6,
+    "worst_drop%": -7.9
+   },
+   "last_year": {
+    "trades": 67,
+    "win%": 28.4,
+    "end": 989,
+    "profit": -11,
+    "pct": -1.1,
+    "worst_drop%": -10.1
+   },
+   "note": ""
+  },
+  {
+   "group": "2 dominance",
+   "test": "Longs only while dominance is falling, shorts only while it's rising",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "2 dominance",
+   "test": "Skip alt longs while dominance is rising",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "2 dominance",
+   "test": "BTC and ETH only while dominance is rising, everything while it's falling",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "3 premium",
+   "test": "Skip when the perp trades more than 0.1% away from spot in the trade's direction",
+   "earlier": {
+    "trades": 169,
+    "win%": 35.5,
+    "end": 2172,
+    "profit": 1172,
+    "pct": 117.2,
+    "worst_drop%": -8.6
+   },
+   "last_year": {
+    "trades": 86,
+    "win%": 34.9,
+    "end": 1402,
+    "profit": 402,
+    "pct": 40.2,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "3 premium",
+   "test": "Skip when the perp trades more than 0.2% away from spot in the trade's direction",
+   "earlier": {
+    "trades": 183,
+    "win%": 35.5,
+    "end": 1870,
+    "profit": 870,
+    "pct": 87.0,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 87,
+    "win%": 34.5,
+    "end": 1400,
+    "profit": 400,
+    "pct": 40.0,
+    "worst_drop%": -6.6
+   },
+   "note": ""
+  },
+  {
+   "group": "3 premium",
+   "test": "Skip when the perp trades more than 0.5% away from spot in the trade's direction",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "4 weekends",
+   "test": "Skip entries on Saturday and Sunday (UTC)",
+   "earlier": {
+    "trades": 155,
+    "win%": 36.1,
+    "end": 2039,
+    "profit": 1039,
+    "pct": 103.9,
+    "worst_drop%": -10.1
+   },
+   "last_year": {
+    "trades": 82,
+    "win%": 35.4,
+    "end": 1342,
+    "profit": 342,
+    "pct": 34.2,
+    "worst_drop%": -6.4
+   },
+   "note": ""
+  },
+  {
+   "group": "4 weekends",
+   "test": "Only weekend entries (for comparison)",
+   "earlier": {
+    "trades": 81,
+    "win%": 35.8,
+    "end": 1242,
+    "profit": 242,
+    "pct": 24.2,
+    "worst_drop%": -7.4
+   },
+   "last_year": {
+    "trades": 45,
+    "win%": 24.4,
+    "end": 1091,
+    "profit": 91,
+    "pct": 9.1,
+    "worst_drop%": -6.6
+   },
+   "note": ""
+  },
+  {
+   "group": "5 vol sizing",
+   "test": "Risk scaled by calm vs jumpy coin (0.5x to 1.5x of 1%)",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1856,
+    "profit": 856,
+    "pct": 85.6,
+    "worst_drop%": -11.4
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1411,
+    "profit": 411,
+    "pct": 41.1,
+    "worst_drop%": -7.1
+   },
+   "note": ""
+  },
+  {
+   "group": "5 vol sizing",
+   "test": "Risk scaled by calm vs jumpy coin (0.5x to 2.0x of 1%)",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1879,
+    "profit": 879,
+    "pct": 87.9,
+    "worst_drop%": -11.6
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1476,
+    "profit": 476,
+    "pct": 47.6,
+    "worst_drop%": -7.2
+   },
+   "note": ""
+  },
+  {
+   "group": "5 vol sizing",
+   "test": "Risk scaled by calm vs jumpy coin (0.75x to 1.25x of 1%)",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1881,
+    "profit": 881,
+    "pct": 88.1,
+    "worst_drop%": -10.9
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1390,
+    "profit": 390,
+    "pct": 39.0,
+    "worst_drop%": -7.2
+   },
+   "note": ""
+  },
+  {
+   "group": "6 exposure cap",
+   "test": "Total open position size capped at 2x the balance",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "6 exposure cap",
+   "test": "Total open position size capped at 3x the balance",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "6 exposure cap",
+   "test": "Total open position size capped at 5x the balance",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  },
+  {
+   "group": "6 exposure cap",
+   "test": "Total open position size capped at 10x the balance",
+   "earlier": {
+    "trades": 184,
+    "win%": 35.3,
+    "end": 1851,
+    "profit": 851,
+    "pct": 85.1,
+    "worst_drop%": -10.8
+   },
+   "last_year": {
+    "trades": 89,
+    "win%": 33.7,
+    "end": 1381,
+    "profit": 381,
+    "pct": 38.1,
+    "worst_drop%": -7.5
+   },
+   "note": ""
+  }
+ ]
+}
