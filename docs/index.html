@@ -141,7 +141,56 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 input[type=range]{padding:0;accent-color:var(--a)}
 .foot{font-size:11px;color:var(--dim);text-align:center;margin:18px 0 6px}
 @media(min-width:720px){main{max-width:680px;margin:0 auto}}
+/* ---------- Looks (his ask 29 Dec): pick in Model > Look. "classic" is the original. ---------- */
+/* A. Midnight Glass: deep navy with soft glows, frosted cards, teal for daily, violet for 4 hour */
+html[data-look="glass"]{--bg:#070b16;--panel:rgba(22,31,54,.72);--panel2:rgba(32,44,74,.72);--line:rgba(130,160,220,.16);--txt:#eef3fb;--mut:#a6b3cc;--dim:#8d9ab6;--g:#2ee6a6;--gs:rgba(46,230,166,.14);--r:#ff7a85;--rs:rgba(255,122,133,.14);--a:#7cc4ff;--td:#2dd4bf;--th:#a78bfa;--rad:18px}
+html[data-look="glass"] body{background:radial-gradient(900px 520px at 10% -10%,rgba(45,212,191,.16),transparent 60%),radial-gradient(800px 600px at 110% 20%,rgba(167,139,250,.16),transparent 60%),linear-gradient(180deg,#0a1124,#070b16 60%);background-attachment:fixed}
+html[data-look="glass"] header{background:rgba(7,11,22,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+html[data-look="glass"] .card{background:linear-gradient(180deg,var(--panel2),var(--panel));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-look="glass"] .card.tf-d{box-shadow:inset 3px 0 0 var(--td),0 10px 30px -12px rgba(0,0,0,.7)}
+html[data-look="glass"] .card.tf-h{box-shadow:inset 3px 0 0 var(--th),0 10px 30px -12px rgba(0,0,0,.7)}
+html[data-look="glass"] .cell{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+html[data-look="glass"] .tile .tname{font-size:16px}
+html[data-look="glass"] .tile .tpnl b{font-size:19px}
+html[data-look="glass"] .sec.bigsec{border-top:0;font-size:18px;padding-top:6px;background:linear-gradient(90deg,var(--td),var(--th));-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-look="glass"] nav{background:rgba(10,15,30,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+html[data-look="glass"] nav button.on{color:#fff}html[data-look="glass"] nav button.on svg{background:linear-gradient(135deg,rgba(45,212,191,.35),rgba(167,139,250,.35))}
+html[data-look="glass"] .chip.on{background:linear-gradient(135deg,var(--td),var(--th));color:#06101c;border-color:transparent}
+html[data-look="glass"] .sheet .in{background:#0e1528}
+/* B. Carbon Terminal: pure black, flat hairlines, square corners, lime and hot pink, trading-desk numbers */
+html[data-look="carbon"]{--bg:#000;--panel:#0a0a0a;--panel2:#0a0a0a;--line:#262626;--txt:#f5f5f5;--mut:#a3a3a3;--dim:#8a8a8a;--g:#a3e635;--gs:rgba(163,230,53,.12);--r:#ff4d8d;--rs:rgba(255,77,141,.12);--a:#38bdf8;--y:#facc15;--td:#a3e635;--th:#38bdf8;--rad:6px}
+html[data-look="carbon"] body{font-family:"Inter","Segoe UI",Roboto,sans-serif}
+html[data-look="carbon"] header{border-bottom:1px solid var(--line)}
+html[data-look="carbon"] .card{background:var(--panel);box-shadow:none;border:1px solid var(--line)}
+html[data-look="carbon"] .card.tf-d{border-top:2px solid var(--td)}html[data-look="carbon"] .card.tf-h{border-top:2px solid var(--th)}
+html[data-look="carbon"] .cell{background:#111;border-radius:4px}
+html[data-look="carbon"] b,html[data-look="carbon"] .tpnl,html[data-look="carbon"] .cell b{font-family:ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;letter-spacing:-.2px}
+html[data-look="carbon"] .tile .tname{font-family:inherit;text-transform:uppercase;font-size:13.5px;letter-spacing:.4px}
+html[data-look="carbon"] .cell span,html[data-look="carbon"] .sec{text-transform:uppercase;letter-spacing:.8px;font-size:10.5px}
+html[data-look="carbon"] .sec.bigsec{font-size:13px;color:var(--g);border-top:1px solid var(--line);letter-spacing:1.5px}
+html[data-look="carbon"] .chip,html[data-look="carbon"] .btn,html[data-look="carbon"] .ib,html[data-look="carbon"] .rb{border-radius:4px}
+html[data-look="carbon"] .chip.on{background:var(--g);color:#000;border-color:var(--g)}
+html[data-look="carbon"] nav{background:#000;border-top:1px solid var(--line);box-shadow:none}
+html[data-look="carbon"] nav button.on{color:var(--g)}html[data-look="carbon"] nav button.on svg{background:none;border-bottom:2px solid var(--g);border-radius:0}
+html[data-look="carbon"] .sheet .in{background:#050505;border-radius:10px 10px 0 0}
+/* C. Ember: warm charcoal, amber and coral, big soft rounded cards, cream text */
+html[data-look="ember"]{--bg:#16110e;--panel:#211a15;--panel2:#2a211a;--line:#3a2e24;--txt:#fbf3e8;--mut:#c9b8a3;--dim:#ad9a85;--g:#4ade80;--gs:rgba(74,222,128,.13);--r:#fb7185;--rs:rgba(251,113,133,.13);--a:#fbbf24;--y:#fbbf24;--td:#f59e0b;--th:#fb7185;--rad:22px}
+html[data-look="ember"] body{background:linear-gradient(180deg,#1e1611,#16110e 50%,#120e0b)}
+html[data-look="ember"] header{background:#1e1611}
+html[data-look="ember"] .card{background:linear-gradient(160deg,#2e241c,#211a15 55%);box-shadow:0 14px 28px -16px rgba(0,0,0,.8)}
+html[data-look="ember"] .card.tf-d{background:linear-gradient(160deg,rgba(245,158,11,.16),#211a15 45%)}
+html[data-look="ember"] .card.tf-h{background:linear-gradient(160deg,rgba(251,113,133,.15),#211a15 45%)}
+html[data-look="ember"] .cell{background:rgba(0,0,0,.25);border-radius:14px}
+html[data-look="ember"] .tile .tname{font-size:16.5px;font-weight:800}
+html[data-look="ember"] .tile .tpnl b{font-size:20px}
+html[data-look="ember"] .sec.bigsec{color:#fcd34d;border-top:0;font-size:19px}
+html[data-look="ember"] .chip{border-radius:14px}html[data-look="ember"] .chip.on{background:#fbbf24;color:#1a1208;border-color:#fbbf24}
+html[data-look="ember"] .btn,html[data-look="ember"] .ib{border-radius:16px}
+html[data-look="ember"] nav{background:#1e1611;border-top:1px solid var(--line)}
+html[data-look="ember"] nav button.on{color:#fbbf24}html[data-look="ember"] nav button.on svg{background:rgba(251,191,36,.18)}
+html[data-look="ember"] .sheet .in{background:#1e1611}
 </style>
+<script>(function(){ const l = localStorage.getItem("ps_look"); if(l && l!=="classic") document.documentElement.dataset.look = l; })();</script>
 </head>
 <body>
 <header>
@@ -554,7 +603,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v71"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v72"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1520,7 +1569,7 @@ function mdTile(s){
     ${st? cell("Win rate", st.win.toFixed(0)+"%") + cell("Avg win / loss", `+${(st.avgWin).toFixed(1)}% / ${(st.avgLoss).toFixed(1)}%`) + cell("Trades/month", st.perMonth.toFixed(1)) : ""}</div>` : "";
   const curve = live && b.run.curve.length>2? b.run.curve.concat([[Date.now()/1000, b.run.bal+b.run.openPnl]]) : null, joined = "";
   const paper = live? `Paper: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}${b.run.bfN? `${BFM.replace("backfilled", b.run.bfN+" backfilled")} before ${since}` : ""}` : `Paper started ${since}, waiting for its first signal.`;
-  return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
+  return `<div class="card tile tf-${s.model==="4H"||(s.cfg&&s.cfg.tf==="4H")?"h":"d"}" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
     <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div style="margin-top:2px"><span class="tag" style="font-size:11px">${esc((CATS.find(c=>c[0]===(s.cat||catOf(s.cfg)))||[0,""])[1])}</span></div><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
       <div class="tpnl"><b class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</b><span>paper</span></div></div>
     ${stats}${joined}${curve? miniCurve(curve) : ""}
@@ -1590,7 +1639,7 @@ function scoreTile(r, rank, old){
   const s = r.s, [lbl, cls] = SCN[r.st], tfL = s.model==="1D"? "Daily" : "4 hour";
   const cell = (k,v,c) => `<div class="cell"><span>${k}</span><b class="${c||""}" style="font-size:14px">${v}</b></div>`;
   const expUsd = r.exp!=null? (s.start||1000)*r.exp/100 : null;
-  return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
+  return `<div class="card tile tf-${s.model==="4H"?"h":"d"}" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
     <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${tfL}${old?" · old bot":` · rated ${s.score||0}/100`}${s.bt?` · last yr ${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}% in testing`:""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
       <div class="tpnl"><b class="${r.fprof>=0?"up":"dn"}">${sgnM(r.fprof)}</b><span class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${cell("Trades", `${r.n}${r.run.openT.length?` +${r.run.openT.length} open`:""}`)}${cell("Win rate", r.win==null? "–" : r.win.toFixed(0)+"%")}${cell("Worst drop", r.ddP.toFixed(1)+"%", r.ddP>0?"dn":"")}${cell("Backtest", expUsd==null? "–" : sgnM(expUsd), expUsd!=null&&expUsd>=0?"up":"dn")}</div>
@@ -1636,12 +1685,17 @@ async function renderModel(){
       return botTile(s.id, s.name, `<span>${s.model==="1D"?"Daily":"4 hour"} · ${esc(stratDesc(s.cfg))}</span>`, b? b.prof : 0, s.start||1000,
         `Dropped out ${fd(s.retired)} · ${s.paused? "stopped "+fd(s.paused) : "runs until "+fd(stop)}${b?` · ${b.run.openT.length} open · ${b.run.n} closed since it started`:""}`, null, b && b.run.curve.length>2? b.run.curve : null, ""); }).join("")
       : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. The first can drop out at the rescan on 1 January.</div>`);
+  const lk = localStorage.getItem("ps_look") || "classic";
+  h += `<div class="card stat"><h3>Look</h3><div style="font-size:12px;color:var(--mut)">Try each one. Your pick is saved on this phone.</div><div class="chips wrap" style="margin-top:8px">${[["classic","Classic"],["glass","Midnight Glass"],["carbon","Carbon"],["ember","Ember"]].map(([k,l])=>`<button class="chip ${lk===k?"on":""}" data-lookpick="${k}">${l}</button>`).join("")}</div></div>`;
   h += `<div class="sec bigsec">Test an idea</div><div class="card stat"><h3>Lab</h3><div style="font-size:12px;color:var(--mut)">Try your own mix of signals, filters, exits and risk on 4 years of past signals, with fees and slippage. You can save a mix as a paper bot from there.</div>
     <div class="row"><button class="btn" data-md="lab">Open the Lab</button></div></div>` + marketViewCard() + best5Card();
   const bk = JSON.parse(localStorage.getItem("ps_backup_v62")||"null");
   if(bk) h += `<div class="card stat"><h3>Old setup backup</h3><div style="font-size:12px;color:var(--mut)">Your old strategies and Live trades from before the ${new Date(bk.at).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} clean-up are saved on this phone. Undo puts everything back as it was and drops the new top 10.</div>
     <div class="row"><button class="btn" data-md="export">Download backup</button><button class="btn" data-md="undo">Undo the clean-up</button></div></div>`;
   el.innerHTML = h; }
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-lookpick]"); if(!b) return; const k = b.dataset.lookpick; localStorage.setItem("ps_look", k);
+  if(k==="classic") delete document.documentElement.dataset.look; else document.documentElement.dataset.look = k;
+  const mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.content = {glass:"#070b16", carbon:"#000000", ember:"#16110e"}[k] || "#0b0f19"; render(); });
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-md]"); if(!b) return; const k = b.dataset.md;
   if(k==="rebuild"){ if(!confirm("Re-test every mix and re-pick the top 10 now? Bots that stay keep their paper trades. Any that drop out keep running in Old bots for 24 months. New ones start from now.")) return; MODEL.month = null; renderModel(); return; }
   if(k==="export"){ modelExport(); return; }
