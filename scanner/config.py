@@ -63,6 +63,12 @@ EXIT_MODE = {"1D": "safer", "4H": "targets", "1H": "targets"}
 # Only the highest-scored setups that pass the filters each scan count as live (Trappy chose "best 2 a day", 27 Dec).
 # The rest still show in the app as filtered out and are paper tracked as such.
 BEST_PER_DAY = {"1D": 2}
+# 29 Dec, his yes ("Switch it"): live 1D rule adds the perp premium skip and size by volatility.
+# To switch back, set PREM_MAX_1D=0 and VOL_SIZE_1D=0 (repo variables or here).
+PREM_MAX = {"1D": float(os.getenv("PREM_MAX_1D", "0.1"))}   # skip longs when the perp is this % above spot (shorts: below)
+VOL_SIZE = {"1D": os.getenv("VOL_SIZE_1D", "1") == "1"}     # calm coins get more of the % a trade, jumpy ones less
+VOL_SIZE_MED = 0.0685        # median daily ATR as a share of price across the backtest's signals
+VOL_SIZE_RANGE = (0.5, 2.0)
 ST_TIME_STOP = 60
 UNLOCK_WARN_PCT = 1.0   # warn when 1%+ of unlocked supply unlocks in the next 14 days
 UNLOCK_SKIP_LONGS = False  # set True only if unlock_test.py shows skipping helps

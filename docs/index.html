@@ -328,7 +328,7 @@ async function fillEntries(){
 }
 function tradeDetail(t){
   const s = t.side==="LONG"?1:-1, e = t.entry||t.plan_entry, risk = Math.abs(e-t.stop), px = D.live[t.symbol] ?? t.last ?? e;
-  const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk : t.R, usd = rNow*S.acct*S.risk/100;
+  const isOpen = ["open","waiting"].includes(t.status), rNow = isOpen? s*(px-e)/risk*(t.mult||1) : t.R, usd = rNow*S.acct*S.risk/100;
   const toStop = s*(px-t.stop)/px*100, pos = Math.max(0, Math.min(100, (rNow+1)/4*100));
   const exitTxt = t.exit_rule==="safer"
     ? `Stop moves to entry once up ${P(1,1)} (${fmt(e+s*risk)})${t.be?", done":""}. Half off at TP1 ${fmt(t.tp1)}${t.half_off?", done":""}. The rest closes if a ${t.tf} candle closes ${s>0?"below":"above"} the Supertrend line${t.st_line?` (about ${fmt(t.st_line)})`:""}.`
@@ -548,7 +548,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v60"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v61"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -575,7 +575,7 @@ function render(){
 }
 
 // ---------- Lab: test your own settings on past signals ----------
-const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2, mkt:0, stab:0, prem:0, wkd:0, vsz:0},
+const LAB_LIVE = {"1D": {style:"rule", need:3, dir:"both", tech:2, oi:1, fu:1, fg:1, A:0, btc:0, vol:0, exit:"safer", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:2, mkt:0, stab:0, prem:0.1, wkd:0, vsz:1},
                   "4H": {style:"rule", need:3, dir:"both", tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, exit:"targets", coins:100, maxOpen:5, fee:0.1, minScore:0, perDay:0, mkt:0, stab:0, prem:0, wkd:0, vsz:0}};
 const TECHN = ["Supertrend", "OBV", "Ichimoku cloud", "Range breakout"];
 const LAB = Object.assign({tf:"1D", risk:1, tries:0, mkt:0, stab:0, prem:0, wkd:0, vsz:0}, LAB_LIVE["1D"], JSON.parse(localStorage.getItem("ps_lab")||"{}"));
@@ -929,7 +929,7 @@ function stabNote(){ const b = LABD.stables, n = b && b.t.length? b.t.length-1 :
   return `Total stablecoin supply (DefiLlama). Growing means fresh money coming into crypto, so only longs; shrinking means money leaving, so only shorts.${n>=0?` Now: $${b.usd_bn}bn, ${b.c7[n]>=0?"+":""}${b.c7[n]}% over 7 days, ${b.c30[n]>=0?"+":""}${b.c30[n]}% over 30 days.`:""} Off by default: no version won on both the earlier years and last year. The 7-day one did a touch better last year ($1,431 vs $1,381) but worse before that ($1,730 vs $2,127). Exchange in and out flows need paid data.`; }
 function rowsFor(cfg, d, live){
   const c = d.cols, out = [], pc = v => ((v&1)+((v>>1)&1)+((v>>2)&1)+((v>>3)&1));
-  if(c.ap && d._apMed==null){ const a = c.ap.filter(x=>x>0).sort((x,y)=>x-y); d._apMed = a.length? a[a.length>>1] : 0; }
+  if(c.ap && d._apMed==null){ const a = c.ap.filter(x=>x>0).sort((x,y)=>x-y); d._apMed = d.meta && d.meta.tf==="1D"? 0.0685 : a.length? a[a.length>>1] : 0; }
   const vm = i => (cfg.vsz && c.ap && c.ap[i]>0 && d._apMed)? Math.min(2, Math.max(0.5, d._apMed/c.ap[i])) : 1;
   for(let i=0;i<c.t.length;i++){
     if(c.cnt[i] < cfg.need) continue;

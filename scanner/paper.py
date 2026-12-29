@@ -150,7 +150,7 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
             trades[k] = {"time_utc": r["time_utc"], "tf": r["tf"], "symbol": r["symbol"], "side": r["side"],
                          "count": r.get("count"), "stop": float(r["stop"]), "tp1": float(r["tp1"]), "tp2": float(r["tp2"]),
                          "plan_entry": float(r["entry"]), "passed": r.get("passed", "") != "0", "status": "waiting",
-                         "exit_rule": C.EXIT_MODE.get(r["tf"], "targets")}
+                         "exit_rule": C.EXIT_MODE.get(r["tf"], "targets"), "mult": float(r.get("size_mult") or 1)}
             if blocked:
                 trades[k].update({"status": "skipped", "note": blocked})
     _enforce_max_open(trades)
@@ -191,6 +191,12 @@ def update(history_csv: Path, get_frame, symbols_contract: dict, cg_ids: dict = 
                 exits.append(t)
         else:
             t.update(resolve(df, t0, step, t["side"], t["stop"], t["tp1"], t["tp2"]))
+        m = float(t.get("mult") or 1)   # size by volatility: results scale with the size taken
+        if m != 1:
+            if "R" in t and was in ("open", "waiting"):
+                t["R_raw"] = t["R"]; t["R"] = round(t["R"] * m, 2)
+            if "R_now" in t and t["status"] == "open":
+                t["R_now"] = round(t["R_now"] * m, 2)
         if t["status"] == "waiting" and t0 + step <= datetime.now(timezone.utc).timestamp():
             _fill_from_forming(t, contract, t0 + step)
     book["exits_sent"] = book.get("exits_sent", [])

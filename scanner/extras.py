@@ -60,6 +60,19 @@ def open_interest_history(symbol: str, max_pages: int = 15) -> pd.Series:
     return pd.Series(dict(rows)).sort_index()
 
 
+def perp_premium(contract, tf, t, close):
+    """Perp close vs the spot index close for the same candle, in %. None if MEXC doesn't have it."""
+    try:
+        from .data import klines
+        ix = klines(contract, tf, bars=4, kind="index_price")
+        row = ix[ix["time"] == int(t)]
+        if row.empty or not float(row["close"].iloc[0]):
+            return None
+        return round((float(close) / float(row["close"].iloc[0]) - 1) * 100, 3)
+    except Exception as e:
+        print("premium fail", contract, e); return None
+
+
 def filter_check(sym, contract, side, fg_now, oi_cache={}):
     """Live check of the three keeper filters. Missing data counts as unknown, not a fail."""
     from . import config as C

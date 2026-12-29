@@ -6,6 +6,7 @@ far, or how it ended. The app then runs each deployed strategy over the signals 
 so a bot never sees a signal from before it started. Paper only, nothing is ever traded."""
 import json
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -103,6 +104,7 @@ def record(log, tf, sym, contract, rank, side, df, checks, A, btc_ok, cnt):
                 "cnt": int(cnt), "tv": tv, "oi": flag(checks.get("OI")), "fu": flag(checks.get("Funding")),
                 "fg": flag(checks.get("F&G")), "A": int(bool(A)), "btc": flag(btc_ok),
                 "vr": round(vr, 2) if vr is not None else None, "done": {}, "out": {},
+                "ap": round(float(last["atr"] / last["close"]), 4) if last["close"] else None, "pr": checks.get("_prem"),
                 "stop": float(last["close"] - (1 if side == "LONG" else -1) * C.ATR_STOP_MULT * last["atr"])}
 
 
@@ -196,7 +198,7 @@ def write(log):
     LOG.write_text(json.dumps(log, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     for tf in ("1D", "4H"):
         rs = sorted((r for r in log.values() if r["tf"] == tf), key=lambda r: r["t"])
-        cols = {k: [r.get(k) for r in rs] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "entry", "last", "stop")}
+        cols = {k: [r.get(k) for r in rs] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "ap", "pr", "entry", "last", "stop")}
         cols["fee"] = [r.get("fee", 0.0) for r in rs]
         cols["st_ok"] = [int(bool(r.get("st_ok"))) for r in rs]
         cols["bars"] = [r.get("bars") for r in rs]
@@ -247,6 +249,10 @@ def matches(cfg, r, br=None, st=None):
     if cfg.get("btc") and r["btc"] == 0:
         return False
     if cfg.get("vol") and not ((r.get("vr") or 0) >= cfg["vol"]):
+        return False
+    if cfg.get("prem") and r.get("pr") is not None and ((r["side"] > 0 and r["pr"] > cfg["prem"]) or (r["side"] < 0 and r["pr"] < -cfg["prem"])):
+        return False
+    if cfg.get("wkd") and datetime.fromtimestamp(r["t"], timezone.utc).weekday() >= 5:
         return False
     if cfg.get("stab"):
         v = _at(st, "c7" if cfg["stab"] == 7 else "c30", r["t"])

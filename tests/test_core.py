@@ -263,3 +263,15 @@ def test_bot_fills_from_forming_candle(monkeypatch):
     up = pd.Series([True] * n); dn = pd.Series([False] * n)
     bots.update({"k": r}, lambda c, tf: df, lambda d: (up.reindex(range(len(d)), fill_value=True), dn.reindex(range(len(d)), fill_value=False)))
     assert r["entry"] == float(full.open.iloc[n]) and r["wait"] is False and r["out"]
+
+
+def test_premium_and_weekend_match():
+    from scanner import bots
+    base = {"tf": "1D", "need": 3, "coins": 100, "dir": "both", "tech": 0, "oi": 0, "fu": 0, "fg": 0, "A": 0}
+    r = {"tf": "1D", "cnt": 3, "rank": 5, "side": 1, "tv": 0, "oi": 1, "fu": 1, "fg": 1, "A": 0, "btc": None, "t": 1798502400, "pr": 0.3}
+    assert bots.matches(base, r)
+    assert not bots.matches(dict(base, prem=0.1), r)
+    assert bots.matches(dict(base, prem=0.1), dict(r, pr=None))
+    assert bots.matches(dict(base, prem=0.1), dict(r, side=-1, pr=0.3))
+    sat = 1798934400  # a Sunday, UTC
+    assert not bots.matches(dict(base, wkd=1), dict(r, t=sat, pr=None))

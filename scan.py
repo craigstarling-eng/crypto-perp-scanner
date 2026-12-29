@@ -17,7 +17,7 @@ from scanner.data import depth_walls, klines, universe
 from indicators_test import CANDIDATES
 from liquidity_test import liq_weights
 from structure_test import structure
-from scanner.extras import fear_greed, filter_check
+from scanner.extras import fear_greed, filter_check, perp_premium
 from scanner.export import send_ntfy, write_setups, write_state
 from scanner.paper import update as paper_update
 from scanner import bots
@@ -77,7 +77,7 @@ def alert_text(sym, tf, p, agree, btc_note):
           else [f"TP1: {fmt(p['tp1'])} (take half off)", f"Then: close the rest when Supertrend flips (you'll get pushes)"] if p.get("exit") == "safer"
           else [f"TP1: {fmt(p['tp1'])}", f"TP2: {fmt(p['tp2'])}"]),
         f"Leverage: up to {p['leverage']}x (liq ~{fmt(p['liq'])})",
-        f"Size at {C.RISK_PCT:g}% risk on ${C.ACCOUNT_SIZE:,.0f}: ${p['notional']:,.0f} position, ${p['margin']:,.0f} margin",
+        f"Size at {p.get('risk_pct', C.RISK_PCT):g}% risk{' (sized for how jumpy it is)' if p.get('size_mult', 1) != 1 else ''} on ${C.ACCOUNT_SIZE:,.0f}: ${p['notional']:,.0f} position, ${p['margin']:,.0f} margin",
     ]
     notes = []
     if p["above_200"] is not None:
@@ -242,6 +242,11 @@ def main():
                     continue
                 p = trade_plan(last, side, c["mmr"], c["max_lev"])
                 p["exit"] = C.EXIT_MODE.get(tf, "targets")
+                if C.VOL_SIZE.get(tf) and last["close"]:
+                    ap = float(last["atr"]) / float(last["close"])
+                    lo, hi = C.VOL_SIZE_RANGE
+                    m = round(min(hi, max(lo, C.VOL_SIZE_MED / ap)), 2) if ap > 0 else 1.0
+                    p.update({"size_mult": m, "risk_pct": round(C.RISK_PCT * m, 2), "notional": p["notional"] * m, "margin": p["margin"] * m})
                 u = unlocks.get(c["symbol"])
                 if u and (u.get("pct14") or 0) >= C.UNLOCK_WARN_PCT:
                     p["unlock"] = u
@@ -258,6 +263,15 @@ def main():
                         fl["checks"][f"Tech {agree_n}/{len(C.TECH_FILTERS)}"] = tech_ok
                         if not tech_ok:
                             fl["fails"].append("Tech")
+                    if C.PREM_MAX.get(tf):
+                        pr = perp_premium(c["contract"], tf, last["time"], last["close"])
+                        fl["premium"] = pr
+                        ok = None if pr is None else (pr <= C.PREM_MAX[tf] if side == "LONG" else pr >= -C.PREM_MAX[tf])
+                        fl["checks"]["Premium"] = ok
+                        if ok is None:
+                            fl["unknown"].append("Premium")
+                        elif not ok:
+                            fl["fails"].append("Premium")
                     fl["pass"] = not fl["fails"]
                     p["filters"] = fl
                     try:
@@ -285,10 +299,12 @@ def main():
                              "side": side, "count": p["count"], "signals": " ".join(p["fired"]),
                              "entry": p["entry"], "stop": p["stop"], "tp1": p["tp1"], "tp2": p["tp2"],
                              "leverage": p["leverage"], "agree": " ".join(agree), "score": pts,
-                             "passed": "0" if (p.get("filters") and not p["filters"]["pass"]) else "1"})
+                             "passed": "0" if (p.get("filters") and not p["filters"]["pass"]) else "1",
+                             "size_mult": p.get("size_mult", 1)})
                 if tf in bots.STEP:
                     try:
                         ck = dict((p.get("filters") or {}).get("checks", {}))
+                        ck["_prem"] = (p.get("filters") or {}).get("premium")
                         for name in bots.TECH:
                             if name not in ck:
                                 ls, ss = CANDIDATES[name](df)
