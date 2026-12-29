@@ -554,7 +554,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v68"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v69"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -864,7 +864,7 @@ function botInsights(s, run, rep){
   if(tested!=null && -ddNow*100 > tested) flags.push(`It's down ${(-ddNow*100).toFixed(1)}% from its best, deeper than anything in testing (${tested.toFixed(0)}%). Something may have changed, so think about pausing it.`);
   else if(run.n >= 10 && btAvg!=null && liveAvg < btAvg*0.5) flags.push(`Doing worse than tested: ${liveAvg>=0?"+":""}${liveAvg.toFixed(2)}% a trade vs ${btAvg>=0?"+":""}${btAvg.toFixed(2)}% in the backtest.`);
   const flagHtml = flags.map(f=>`<div class="note" style="color:#ff8a8a;margin-top:6px">⚠ ${f}</div>`).join("");
-  const body = `${miniCurve(run.curve.concat([[Date.now()/1000, run.bal + run.openPnl]]))}
+  const body = `${s.dep? joinChart(s, run) : miniCurve(run.curve.concat([[Date.now()/1000, run.bal + run.openPnl]]))}
     <div class="grid" style="margin-top:8px">
       <div class="cell"><span>Win rate</span><b>${run.n? Math.round(100*run.wins/run.n)+"%" : "–"}</b></div>
       <div class="cell"><span>Streak now</span><b class="${curW?"up":curW===false?"dn":""}">${cl.length? cur+" "+(curW?"win":"loss")+(cur>1?(curW?"s":"es"):"") : "–"}</b></div>
@@ -1278,6 +1278,33 @@ function miniCurve(curve){
   const X = x => 4+(x-x0)/Math.max(1,x1-x0)*292, Y = y => 46-(y-y0)/Math.max(1e-9,y1-y0)*40;
   return `<svg viewBox="0 0 300 50" style="width:100%;height:50px;margin-top:6px"><path d="${curve.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${ys[ys.length-1]>=ys[0]?"var(--g)":"var(--r)"}" stroke-width="2"/></svg>`;
 }
+// Lead-in: the last 3 months of backtest before a bot started paper trading, so a new bot's chart isn't empty.
+// Drawn dotted and grey, rebased to end at the bot's start balance. Never counted in any total.
+const LEADC = {};
+function leadCurve(s, days){
+  days = days || 90; if(!s || !s.cfg || !s.dep) return null;
+  const lab = s.cfg.style && s.cfg.style!=="rule"? LABD.lab_styles : LABD["lab_"+(s.cfg.tf||"1D").toLowerCase()]; if(!lab) return null;
+  const key = s.id+"|"+s.dep+"|"+(lab.meta? lab.meta.made : lab.made)+"|"+days; if(LEADC[key] !== undefined) return LEADC[key];
+  const cfg = Object.assign({}, s.cfg, {start:1000, flows:[]}), rows = s.cfg.style && s.cfg.style!=="rule"? (styleRows(cfg)||{}).rows : rowsFor(cfg, lab);
+  if(!rows || !rows.length){ LEADC[key] = null; return null; }
+  const end = Math.min(s.dep, Math.max(...rows.map(r=>r.t)) + 86400), r = labRunFor(rows, end - days*86400, end, cfg);
+  let c = r.curve.filter(p=>p[0] >= end - days*86400); if(!c.length) c = [[end - days*86400, 1000]];
+  c = [[end - days*86400, c[0][1]]].concat(c, [[end, r.bal]]); const k = (s.start||1000)/(r.bal||1);
+  return LEADC[key] = {pts: c.map(p=>[p[0], p[1]*k]), pct: (r.bal/1000-1)*100, n: r.n, days}; }
+function joinChart(s, run){
+  const lead = leadCurve(s), start = s.start||1000, dep = s.dep, now = Math.min(Date.now()/1000, s.paused||9e12);
+  const paper = run? run.curve.filter(p=>p[0] >= dep).concat([[now, run.bal + run.openPnl]]) : [[now, start]];
+  const P = [[dep, start]].concat(paper), L = lead? lead.pts : [];
+  const all = L.concat(P), xs = all.map(p=>p[0]), ys = all.map(p=>p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(Math.max(...xs), x0+1), y0 = Math.min(...ys), y1 = Math.max(...ys), span = Math.max(y1-y0, start*0.01);
+  const X = x => 4+(x-x0)/(x1-x0)*292, Y = y => 50-(y-y0)/span*40, path = c => c.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("");
+  const up = P[P.length-1][1] >= start, dd = new Date(dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"});
+  const mx = X(dep).toFixed(1);
+  return `<svg viewBox="0 0 300 58" style="width:100%;height:58px;margin-top:6px">
+    ${L.length? `<path d="${path(L)}" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="3 3" opacity=".8"/>` : ""}
+    <line x1="${mx}" y1="4" x2="${mx}" y2="54" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 2"/>
+    <path d="${path(P)}" fill="none" stroke="${up?"var(--g)":"var(--r)"}" stroke-width="2.2"/></svg>
+    <div style="font-size:11px;color:var(--dim);display:flex;justify-content:space-between;gap:8px"><span>${lead? `Dotted: backtest, last ${Math.round(lead.days/30)} months (${lead.pct>=0?"+":""}${lead.pct.toFixed(0)}%, ${lead.n} trades)` : ""}</span><span>Solid: paper from ${dd}</span></div>`; }
 function tfHours(tf){ return tf==="1D"? 24 : tf==="4H"? 4 : 1; }
 function dur(h){ return h < 48? Math.round(h)+" hours" : (h/24).toFixed(h<240?1:0)+" days"; }
 function evList(evs){ if(!evs || !evs.length) return "";
@@ -1483,12 +1510,12 @@ function mdTile(s){
   const cell = (k,v,cls) => `<div class="cell"><span>${k}</span><b class="${cls||""}" style="font-size:14px">${v}</b></div>`;
   const stats = s.bt? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${cell("Last year", (s.bt.last>=0?"+":"")+s.bt.last.toFixed(0)+"%", s.bt.last>=0?"up":"dn")}${cell("Earlier yrs", (s.bt.earlier>=0?"+":"")+s.bt.earlier.toFixed(0)+"%", s.bt.earlier>=0?"up":"dn")}${cell("Worst drop", s.bt.dd.toFixed(0)+"%", "dn")}
     ${st? cell("Win rate", st.win.toFixed(0)+"%") + cell("Avg win / loss", `+${(st.avgWin).toFixed(1)}% / ${(st.avgLoss).toFixed(1)}%`) + cell("Trades/month", st.perMonth.toFixed(1)) : ""}</div>` : "";
-  const curve = live && b.run.curve.length>2? b.run.curve : st? st.curve : null;
-  const paper = live? `Paper since ${since}: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}` : `Paper started ${since}, waiting for its first signal. Chart shows the backtest.`;
+  const curve = live && b.run.curve.length>2? b.run.curve.concat([[Date.now()/1000, b.run.bal+b.run.openPnl]]) : null, joined = "";
+  const paper = live? `Paper since ${since}: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}` : `Paper started ${since}, waiting for its first signal.`;
   return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
     <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
       <div class="tpnl"><b class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</b><span>paper</span></div></div>
-    ${stats}${curve? miniCurve(curve) : ""}
+    ${stats}${joined}${curve? miniCurve(curve) : ""}
     <div class="tfoot"><span style="font-size:12px;color:var(--mut);flex:1">${paper}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div></div>`; }
 function watchCard(tf){
   const st = D.state && D.state[tf]; if(!st || !st.coins) return "";
@@ -1561,6 +1588,7 @@ function scoreTile(r, rank, old){
     <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${tfL}${old?" · old bot":` · rated ${s.score||0}/100`}${s.bt?` · last yr ${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}% in testing`:""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
       <div class="tpnl"><b class="${r.b.prof>=0?"up":"dn"}">${sgnM(r.b.prof)}</b><span class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${cell("Trades", `${r.n}${r.run.openT.length?` +${r.run.openT.length} open`:""}`)}${cell("Win rate", r.win==null? "–" : r.win.toFixed(0)+"%")}${cell("Worst drop", r.ddP.toFixed(1)+"%", r.ddP>0?"dn":"")}${cell("Backtest", expUsd==null? "–" : sgnM(expUsd), expUsd!=null&&expUsd>=0?"up":"dn")}</div>
+    ${r.run.curve.length>2? miniCurve(r.run.curve.concat([[Date.now()/1000, r.run.bal+r.run.openPnl]])) : ""}
     <div style="font-size:12px;color:var(--mut);margin-top:6px">${Math.round(r.days)} days of paper trading.${r.exp==null? "" : ` Over the same time the backtest made ${r.exp>=0?"+":""}${r.exp.toFixed(1)}% on average.`}${r.st==="behind"? ` <b class="dn">${r.ddP > (s.bt?s.bt.dd:20)? "Its drop is already deeper than anything in testing." : "It's well short of its backtest."}</b>` : ""}</div></div>`; }
 async function renderScore(){
   const el = $("#v-score"); if(!el.innerHTML.trim()) el.innerHTML = `<div class="card" style="font-size:13px;color:var(--mut)">Loading the bots' results…</div>`;
@@ -1599,7 +1627,7 @@ async function renderModel(){
   h += `<div class="sec bigsec">Old bots (${ret.length})</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Bots that drop out of a top 10 keep paper trading here for 24 full months, so you can see if they were dropped too early. If a rescan puts one back in the top 10, it moves back with its whole history.</div>`
     + (ret.length? ret.map(s=>{ const b = botSummary(s), fd = t=>new Date(t*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}), stop = s.retired + 731*86400;
       return botTile(s.id, s.name, `<span>${s.model==="1D"?"Daily":"4 hour"} · ${esc(stratDesc(s.cfg))}</span>`, b? b.prof : 0, s.start||1000,
-        `Dropped out ${fd(s.retired)} · ${s.paused? "stopped "+fd(s.paused) : "runs until "+fd(stop)}${b?` · ${b.run.openT.length} open · ${b.run.n} closed since it started`:""}`, null, null, ""); }).join("")
+        `Dropped out ${fd(s.retired)} · ${s.paused? "stopped "+fd(s.paused) : "runs until "+fd(stop)}${b?` · ${b.run.openT.length} open · ${b.run.n} closed since it started`:""}`, null, b && b.run.curve.length>2? b.run.curve : null, ""); }).join("")
       : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. The first can drop out at the rescan on 1 January.</div>`);
   h += `<div class="sec bigsec">Test an idea</div><div class="card stat"><h3>Lab</h3><div style="font-size:12px;color:var(--mut)">Try your own mix of signals, filters, exits and risk on 4 years of past signals, with fees and slippage. You can save a mix as a paper bot from there.</div>
     <div class="row"><button class="btn" data-md="lab">Open the Lab</button></div></div>` + marketViewCard() + best5Card();
