@@ -5,6 +5,7 @@ Builds the same signal table as lab_data.py, so the app's maths can re-test the 
 Writes research/long/lab_1d.json and lab_4h.json. Test only: the app never loads these."""
 import concurrent.futures as cf
 import io
+import os
 import json
 import re
 import time
@@ -165,6 +166,8 @@ def main():
     t0 = time.time()
     syms = [p.rstrip("/").split("/")[-1] for p in prefixes("data/futures/um/monthly/klines/")]
     syms = sorted({x for x in syms if x.endswith("USDT") and "_" not in x and not SKIP.match(x)})
+    if os.environ.get("LONG_TEST"):   # quick local check on a few coins
+        syms = [x for x in syms if x in os.environ["LONG_TEST"].split(",")]
     print(len(syms), "Binance USDT perps ever listed", flush=True)
     vol = {}
     def daily(sym):
@@ -179,7 +182,7 @@ def main():
                 vol[sym] = v
     print("volume history for", len(vol), "perps", round(time.time() - t0), "s", flush=True)
     V = pd.DataFrame(vol).sort_index().fillna(0)
-    months = pd.date_range("2020-01-01", pd.Timestamp.utcnow().normalize(), freq="MS", tz="UTC")
+    months = pd.date_range(pd.Timestamp("2020-01-01", tz="UTC"), pd.Timestamp.now(tz="UTC").normalize(), freq="MS")
     top = {}
     for m in months:
         w = V[(V.index < m) & (V.index >= m - pd.Timedelta(days=30))].sum()
