@@ -2,9 +2,9 @@
 import os
 
 TOP_N = int(os.getenv("TOP_N", "100"))         # coins to scan (stablecoins excluded)
-TIMEFRAMES = ["1D", "4H", "1H"]                 # scanned timeframes
+TIMEFRAMES = ["1D", "4H"]   # 1H dropped 29 Dec (his call: it lost money in every test)                 # scanned timeframes
 # Timeframes that can raise an alert. The others still count as "also lined up on" confirmation.
-ALERT_TFS = os.getenv("ALERT_TFS", "1D 4H 1H").split()
+ALERT_TFS = os.getenv("ALERT_TFS", "1D 4H").split()
 # Timeframes that go to Telegram. Push alerts (ntfy) have one topic per timeframe, so you pick them in the ntfy app.
 TELEGRAM_TFS = os.getenv("TELEGRAM_TFS", "1D").split()
 TELEGRAM_ON = os.getenv("TELEGRAM_ON", "0") == "1"   # off for now; set to 1 (and add the bot token secret) to bring it back
@@ -22,7 +22,7 @@ DEFAULT_MMR = 0.005       # maintenance margin rate if MEXC doesn't say
 ACCOUNT_SIZE = float(os.getenv("ACCOUNT_SIZE", "1000"))  # used for the example sizing line
 RISK_PCT = float(os.getenv("RISK_PCT", "1.0"))           # % of account risked per trade
 
-FEE_ROUND_TRIP = 0.001    # 0.1% of position, fees + slippage, used in the backtest
+FEE_ROUND_TRIP = 0.002    # 0.2% of position per trade: 0.1% fees + 0.05% slippage getting in and 0.05% getting out (29 Dec)
 
 # MEXC interval names and candle length in seconds
 TF_INTERVAL = {"1D": "Day1", "4H": "Hour4", "1H": "Min60"}

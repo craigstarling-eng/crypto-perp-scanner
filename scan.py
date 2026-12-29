@@ -41,7 +41,7 @@ def fmt(p: float) -> str:
 
 
 def due_timeframes(now: datetime):
-    tfs = ["1H"]
+    tfs = []
     if now.hour % 4 == 0:
         tfs.append("4H")
     if now.hour == 0:
@@ -524,6 +524,13 @@ def main():
         tg_body = (header + (f"\n{len(tg)} setup(s)\n\n" + "\n\n".join(tg_alerts) if tg else "\nNo 3-of-5 setups on " + "/".join(C.TELEGRAM_TFS) + ".")
                    + "\n\nSignals only, not advice. You place every trade yourself.")
         send_telegram(tg_body)
+    try:   # monthly rescan: rebuild the Lab's test data a few coins per hourly run; the app then re-picks the top 10 bots
+        from lab_data import monthly_step
+        msg = monthly_step(budget_s=150)
+        if msg:
+            print(msg)
+    except Exception as e:
+        print("monthly rescan error", e)
     return 0
 
 

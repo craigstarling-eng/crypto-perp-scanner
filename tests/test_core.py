@@ -134,7 +134,7 @@ def test_paper_resolve():
     df.loc[2, "high"] = 107
     df.loc[3, "low"] = 95
     r = resolve(df, 0, step, "LONG", 97, 106, 109)
-    assert r["status"] == "win" and abs(r["R"] - (1 - 0.001 * 100 / 3)) < 0.01 and r["exit"] == "TP1 then breakeven"
+    assert r["status"] == "win" and abs(r["R"] - (1 - C.FEE_ROUND_TRIP * 100 / 3)) < 0.01 and r["exit"] == "TP1 then breakeven"
     df2 = pd.DataFrame([{**base, "time": i * step} for i in range(5)])
     r2 = resolve(df2, 0, step, "LONG", 97, 106, 109)
     assert r2["status"] == "open" and r2["bars"] == 4

@@ -9,7 +9,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-FEE = 0.001
+from . import config as C
+
+FEE = C.FEE_ROUND_TRIP   # fees + slippage
 WAIT = 10
 KEEP_DAYS = 200
 STYLES = {"break20": (20, 10, "break", None), "break55": (55, 20, "break", None),

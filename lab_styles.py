@@ -1,6 +1,6 @@
 """Trading style presets for the app's backtest lab: daily breakout styles (from the breakout tests) on the top 100,
-plus the hourly 3-of-5 rule as the closest thing to scalping. Each trade: entry time, exit time, result after 0.1%
-costs in multiples of the risk, side, coin rank. Writes docs/data/lab_styles.json."""
+(1 hour dropped 29 Dec). Each trade: entry time, exit time, result after fees and slippage
+ in multiples of the risk, side, coin rank. Writes docs/data/lab_styles.json."""
 import json
 import time
 from pathlib import Path
@@ -42,12 +42,6 @@ def main():
                               "t": [r["t"] for r in tr], "x": [r["x_R"] - r["t"] for r in tr], "R": [round(r["R"], 3) for r in tr],
                               "side": [1 if r["side"] == "LONG" else -1 for r in tr], "rank": [rank.get(r["s"], 999) for r in tr]}
         print(key, len(tr))
-    live = json.loads((APP / "live.json").read_text()) if (APP / "live.json").exists() else None
-    if live and "1H" in live["tfs"]:
-        tr = live["tfs"]["1H"]["trades"]
-        out["styles"]["scalp1h"] = {"name": "Short-term: hourly chart, 3 of 5, quick targets", "tf": "1H",
-                                    "t": [r["t"] for r in tr], "x": [r["x"] - r["t"] for r in tr], "R": [r["R"] for r in tr],
-                                    "side": [1 if r["d"] == "L" else -1 for r in tr], "rank": [0 for _ in tr]}
     (APP / "lab_styles.json").write_text(json.dumps(out, separators=(",", ":")))
 
 

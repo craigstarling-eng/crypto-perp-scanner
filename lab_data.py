@@ -76,17 +76,50 @@ def main():
         print("coin list came back short, retrying", len(coins)); time.sleep(60)
     if len(coins) < 50:
         raise SystemExit("coin list still short, keeping the old Lab data")
+    for k, c in enumerate(coins):
+        c["rank"] = k + 1
+    cut = int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp())
+    allcols = build(coins, cut)
+    for tf, cols in allcols.items():
+        write(tf, cols, cut, len(coins))
+
+
+def context():
     fg = fear_greed()
     btc_d = compute(klines("BTC_USDT", "1D", bars=HISTORY["1D"]))
     btc_up = pd.Series((btc_d.close > btc_d.close.ewm(span=200, adjust=False).mean()).values, index=btc_d.dt.dt.normalize())
+    return fg, btc_up
+
+
+def empty_cols():
+    cols = {k: [] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "ap", "pr")}
+    for ex in EXITS:
+        cols["R_" + ex], cols["x_" + ex] = [], []
+    cols["fee"] = []
+    return cols
+
+
+def write(tf, cols, cut, n_coins):
+    order = np.argsort(cols["t"], kind="stable")
+    out = {k: [v[q] for q in order] for k, v in cols.items()}
+    meta = {"tf": tf, "made": pd.Timestamp.utcnow().isoformat(timespec="minutes"), "cut": cut, "coins": n_coins,
+            "tech": TECH, "exits": EXITS, "rows": len(out["t"])}
+    APP.mkdir(parents=True, exist_ok=True)
+    if meta["rows"] < 500:
+        print(tf, meta["rows"], "signals, too few, keeping the old file"); return False
+    (APP / f"lab_{tf.lower()}.json").write_text(json.dumps({"meta": meta, "cols": out}, separators=(",", ":")))
+    print(tf, meta["rows"], "signals"); return True
+
+
+def build(coins, cut, ctx=None, deadline=None):
+    """Signals for the given coins (each has a "rank"). Stops early at deadline (epoch s); returns cols and how many coins were done."""
+    fg, btc_up = ctx or context()
     extras = {}
-    cut = int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp())
+    res = {}
     for tf in ("1D", "4H"):
-        cols = {k: [] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "ap", "pr")}
-        for ex in EXITS:
-            cols["R_" + ex], cols["x_" + ex] = [], []
-        cols["fee"] = []
-        for k, c in enumerate(coins):
+        cols = res[tf] = empty_cols()
+        for c in coins:
+            k = c["rank"] - 1
             try:
                 raw = klines(c["contract"], tf, bars=HISTORY[tf])
             except Exception as e:
@@ -148,15 +181,58 @@ def main():
                         cols["R_" + ex].append(round(g_, 3)); cols["x_" + ex].append(int(df.time.iloc[j]) + STEP[tf] - t0)
                     cols["fee"].append(round(fee, 4))
             time.sleep(0.05)
-        order = np.argsort(cols["t"], kind="stable")
-        out = {k: [v[q] for q in order] for k, v in cols.items()}
-        meta = {"tf": tf, "made": pd.Timestamp.utcnow().isoformat(timespec="minutes"), "cut": cut, "coins": len(coins),
-                "tech": TECH, "exits": EXITS, "rows": len(out["t"])}
-        APP.mkdir(parents=True, exist_ok=True)
-        if meta["rows"] < 500:
-            print(tf, meta["rows"], "signals, too few, keeping the old file"); continue
-        (APP / f"lab_{tf.lower()}.json").write_text(json.dumps({"meta": meta, "cols": out}, separators=(",", ":")))
-        print(tf, meta["rows"], "signals")
+    return res
+
+
+PARTS = APP / "lab_parts"
+
+
+def monthly_step(budget_s=150, per_step=6):
+    """Monthly rescan, a few coins at a time inside the hourly scan (its job has a 10 minute limit).
+    Runs when the Lab data is from an earlier month; once every coin is done it rewrites lab_1d/lab_4h,
+    and the app picks a fresh top 10 for each timeframe from them. Returns a short status line."""
+    month = pd.Timestamp.utcnow().strftime("%Y-%m")
+    f1 = APP / "lab_1d.json"
+    if f1.exists() and json.loads(f1.read_text())["meta"]["made"][:7] == month:
+        fs = APP / "lab_styles.json"
+        if fs.exists() and json.loads(fs.read_text()).get("made", "")[:7] == month:
+            return None
+        import lab_styles
+        lab_styles.main()
+        return "monthly rescan: breakout styles rebuilt"
+    PARTS.mkdir(parents=True, exist_ok=True)
+    st_f = PARTS / "state.json"
+    st = json.loads(st_f.read_text()) if st_f.exists() else {}
+    if st.get("month") != month:
+        coins, _ = universe(top_n=100, save=False)
+        if len(coins) < 50:
+            return f"monthly rescan: coin list short ({len(coins)}), will retry next hour"
+        for p_ in PARTS.glob("part_*.json"):
+            p_.unlink()
+        st = {"month": month, "cut": int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp()),
+              "coins": [{k: c[k] for k in ("symbol", "contract")} | {"rank": i + 1} for i, c in enumerate(coins)], "next": 0}
+    t_end = time.time() + budget_s
+    ctx = None
+    while st["next"] < len(st["coins"]) and time.time() < t_end:
+        chunk = st["coins"][st["next"]:st["next"] + per_step]
+        ctx = ctx or context()
+        res = build(chunk, st["cut"], ctx)
+        (PARTS / f"part_{st['next']:03d}.json").write_text(json.dumps(res, separators=(",", ":")))
+        st["next"] += len(chunk)
+        st_f.write_text(json.dumps(st))
+    if st["next"] < len(st["coins"]):
+        return f"monthly rescan: {st['next']} of {len(st['coins'])} coins done"
+    merged = {tf: empty_cols() for tf in ("1D", "4H")}
+    for p_ in sorted(PARTS.glob("part_*.json")):
+        part = json.loads(p_.read_text())
+        for tf in merged:
+            for k in merged[tf]:
+                merged[tf][k] += part[tf][k]
+    ok = all(write(tf, merged[tf], st["cut"], len(st["coins"])) for tf in merged)
+    for p_ in PARTS.glob("part_*.json"):
+        p_.unlink()
+    st_f.unlink()
+    return "monthly rescan: Lab data rebuilt" if ok else "monthly rescan: too few signals, kept the old data"
 
 
 if __name__ == "__main__":

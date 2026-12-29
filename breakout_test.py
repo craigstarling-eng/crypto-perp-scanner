@@ -21,7 +21,7 @@ from scanner.extras import fear_greed
 from scanner.signals import compute
 
 OUT = Path(__file__).parent / "backtest"
-FEE = 0.001
+FEE = C.FEE_ROUND_TRIP   # fees + slippage
 WAIT = 10
 
 
