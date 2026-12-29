@@ -190,7 +190,7 @@ html[data-look="ember"] nav{background:#1e1611;border-top:1px solid var(--line)}
 html[data-look="ember"] nav button.on{color:#fbbf24}html[data-look="ember"] nav button.on svg{background:rgba(251,191,36,.18)}
 html[data-look="ember"] .sheet .in{background:#1e1611}
 </style>
-<script>(function(){ const l = localStorage.getItem("ps_look"); if(l && l!=="classic") document.documentElement.dataset.look = l; })();</script>
+<script>(function(){ const l = localStorage.getItem("ps_look") || "glass"; if(l!=="classic") document.documentElement.dataset.look = l; const mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.content = {glass:"#070b16", carbon:"#000000", ember:"#16110e"}[l] || "#0b0f19"; })();</script>
 </head>
 <body>
 <header>
@@ -603,7 +603,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v74"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v75"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1702,8 +1702,8 @@ async function renderModel(){
       return botTile(s.id, s.name, `<span>${s.model==="1D"?"Daily":"4 hour"} · ${esc(stratDesc(s.cfg))}</span>`, b? b.prof : 0, s.start||1000,
         `Dropped out ${fd(s.retired)} · ${s.paused? "stopped "+fd(s.paused) : "runs until "+fd(stop)}${b?` · ${b.run.openT.length} open · ${b.run.n} closed since it started`:""}`, null, b && b.run.curve.length>2? b.run.curve : null, ""); }).join("")
       : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. The first can drop out at the rescan on 1 January.</div>`);
-  const lk = localStorage.getItem("ps_look") || "classic";
-  h += `<div class="card stat"><h3>Look</h3><div style="font-size:12px;color:var(--mut)">Try each one. Your pick is saved on this phone.</div><div class="chips wrap" style="margin-top:8px">${[["classic","Classic"],["glass","Midnight Glass"],["carbon","Carbon"],["ember","Ember"]].map(([k,l])=>`<button class="chip ${lk===k?"on":""}" data-lookpick="${k}">${l}</button>`).join("")}</div></div>`;
+  const lk = localStorage.getItem("ps_look") || "glass";
+  h += `<div class="card stat"><h3>Look</h3><div style="font-size:12px;color:var(--mut)">Midnight Glass is the default. Your pick is saved on this phone.</div><div class="chips wrap" style="margin-top:8px">${[["glass","Midnight Glass"],["carbon","Carbon"],["ember","Ember"],["classic","Classic"]].map(([k,l])=>`<button class="chip ${lk===k?"on":""}" data-lookpick="${k}">${l}</button>`).join("")}</div></div>`;
   h += `<div class="sec bigsec">Test an idea</div><div class="card stat"><h3>Lab</h3><div style="font-size:12px;color:var(--mut)">Try your own mix of signals, filters, exits and risk on 4 years of past signals, with fees and slippage. You can save a mix as a paper bot from there.</div>
     <div class="row"><button class="btn" data-md="lab">Open the Lab</button></div></div>` + marketViewCard() + best5Card();
   const bk = JSON.parse(localStorage.getItem("ps_backup_v62")||"null");
