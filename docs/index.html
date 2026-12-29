@@ -606,7 +606,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v77"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v78"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1569,6 +1569,10 @@ function earlyYrs(tf){ const d = LABD["lab_"+(tf||"1D").toLowerCase()]; if(!d ||
 function earlyLbl(tf){ const y = earlyYrs(tf); if(y==null) return "yrs"; return y >= 1.5? y.toFixed(1)+" yrs" : Math.round(y*12)+" months"; }
 function earlyPerYr(tf, pct){ const y = earlyYrs(tf); if(y==null || y < 1.5) return ""; const a = (Math.pow(Math.max(0.01, 1+pct/100), 1/y)-1)*100;
   return `<span style="display:block;font-size:11px;font-weight:500;color:var(--mut);font-family:inherit">≈ ${a>=0?"+":""}${a.toFixed(0)}% a year</span>`; }
+// Reward vs risk (his ask 29 Dec): how many times bigger the average win is than the average loss, from the backtest
+function wlRatio(st){ return st && st.avgLoss < 0? st.avgWin / -st.avgLoss : null; }
+function wlLine(st){ const r = wlRatio(st); if(r==null) return "";
+  return `<div class="cell" style="grid-column:1/-1"><span>Reward vs risk</span><b class="${r>=1.5?"up":r>=1?"":"dn"}" style="font-size:14px">Wins are ${r.toFixed(1)}x bigger than losses</b></div>`; }
 function yearStats(s){
   const st = btStats(s), lab = s.cfg.style==="rule"? LABD["lab_"+s.cfg.tf.toLowerCase()] : LABD.lab_styles; if(!st || !st.curve.length || !lab) return null;
   if(st.years) return st.years;
@@ -1586,7 +1590,7 @@ function mdTile(s){
   const since = s.dep? new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}) : "", live = b && (b.run.n || b.run.openT.length);
   const cell = (k,v,cls) => `<div class="cell"><span>${k}</span><b class="${cls||""}" style="font-size:14px">${v}</b></div>`;
   const stats = s.bt? yearRow(s) + `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">${cell("Worst drop", s.bt.dd.toFixed(0)+"%", "dn")}
-    ${st? cell("Win rate", st.win.toFixed(0)+"%") + cell("Avg win / loss", `+${(st.avgWin).toFixed(1)}% / ${(st.avgLoss).toFixed(1)}%`) + cell("Trades/month", st.perMonth.toFixed(1)) : ""}</div>` : "";
+    ${st? cell("Win rate", st.win.toFixed(0)+"%") + cell("Avg win / loss", `+${(st.avgWin).toFixed(1)}% / ${(st.avgLoss).toFixed(1)}%`) + cell("Trades/month", st.perMonth.toFixed(1)) + wlLine(st) : ""}</div>` : "";
   const curve = live && b.run.curve.length>2? b.run.curve.concat([[Date.now()/1000, b.run.bal+b.run.openPnl]]) : null, joined = "";
   const paper = live? `Paper: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}${b.run.bfN? `${BFM.replace("backfilled", b.run.bfN+" backfilled")} before ${since}` : ""}` : `Paper started ${since}, waiting for its first signal.`;
   return `<div class="card tile tf-${s.model==="4H"||(s.cfg&&s.cfg.tf==="4H")?"h":"d"}" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
@@ -1602,8 +1606,8 @@ function watchCard(tf){
   return `<div class="card stat"><h3>Watching now</h3><div style="font-size:12px;color:var(--mut)">Coins with 2 of the 5 signals lined up on the last ${tf==="1D"?"daily":"4 hour"} close. One more and the bots check their filters. Biggest coins first.</div>
     ${L.length? `<div style="font-size:12px;margin-top:8px">Close to a long</div><div>${L.map(c=>chip(c,1)).join("")}</div>` : ""}${S2.length? `<div style="font-size:12px;margin-top:6px">Close to a short</div><div>${S2.map(c=>chip(c,-1)).join("")}</div>` : ""}</div>`; }
 function compareTable(bots){
-  return `<div class="card stat" style="overflow-x:auto"><h3>Compare all 10</h3><table style="font-size:12px;min-width:100%"><tr><th style="text-align:left">Bot</th><th>Rating</th>${(yearStats(bots[0])||[]).map(r=>`<th>${r.y}${r.part?"*":""}</th>`).join("")}<th>Drop</th><th>Win</th><th>Paper</th></tr>
-    ${bots.map(s=>{ const st = btStats(s), b = botSummary(s); return `<tr data-bot="${s.id}" style="cursor:pointer"><td style="text-align:left">#${s.rank} ${esc(s.short||shortName(s.cfg))}</td><td>${s.score}</td>${(yearStats(s)||[]).map(r=>`<td class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</td>`).join("")}<td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>`; }).join("")}</table>
+  return `<div class="card stat" style="overflow-x:auto"><h3>Compare all 10</h3><table style="font-size:12px;min-width:100%"><tr><th style="text-align:left">Bot</th><th>Rating</th>${(yearStats(bots[0])||[]).map(r=>`<th>${r.y}${r.part?"*":""}</th>`).join("")}<th>Drop</th><th>Win</th><th>Win÷loss</th><th>Paper</th></tr>
+    ${bots.map(s=>{ const st = btStats(s), b = botSummary(s); return `<tr data-bot="${s.id}" style="cursor:pointer"><td style="text-align:left">#${s.rank} ${esc(s.short||shortName(s.cfg))}</td><td>${s.score}</td>${(yearStats(s)||[]).map(r=>`<td class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</td>`).join("")}<td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td>${wlRatio(st)!=null? wlRatio(st).toFixed(1)+"x" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>`; }).join("")}</table>
     <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest at 1% a trade from $1,000, fees and slippage counted, each year on its own. * means part of a year. Tap a row to open that bot.</div></div>`; }
 function mdTfView(tf){
   const bots = modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
@@ -1737,7 +1741,7 @@ function openBotPage(id, keepScroll, fromStack){
     body = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:18px">${esc(s.short||s.name)}</b>${s.dep?`<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>`:""}${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
         ${rep? `<span style="margin-left:auto">${dd(`<b>${rep.score}/100</b>`, {kind:"rating", title:s.name+": rating", rep, risk:s.cfg.risk, tf:s.cfg.tf||"1D"})}</span>` : ""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(stratDesc(s.cfg))}</div>
-      ${(()=>{ const st = s.model? btStats(s) : null; if(!st) return ""; return `<div style="font-size:12px;color:var(--mut);margin-top:8px">Backtest balance from $1,000 at 1% a trade (${st.n} trades, ${st.win.toFixed(0)}% won, about ${st.perMonth.toFixed(1)} a month, ${st.longs} longs and ${st.n-st.longs} shorts)</div>${miniCurve(st.curve)}${yearRow(s)}`; })()}
+      ${(()=>{ const st = s.model? btStats(s) : null; if(!st) return ""; return `<div style="font-size:12px;color:var(--mut);margin-top:8px">Backtest balance from $1,000 at 1% a trade (${st.n} trades, ${st.win.toFixed(0)}% won, about ${st.perMonth.toFixed(1)} a month, ${st.longs} longs and ${st.n-st.longs} shorts${wlRatio(st)!=null? `, wins ${wlRatio(st).toFixed(1)}x bigger than losses` : ""})</div>${miniCurve(st.curve)}${yearRow(s)}`; })()}
       ${rep? `<div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest at ${s.cfg.risk}% a trade: last year ${dd(`<b class="${rep.own.b.bal>=S.acct?"up":"dn"}">${sgnM(rep.own.b.bal-S.acct)}</b>`, ddRun(rep.own.b, s.name+": backtest last year", s.cfg.tf||"1D"))} on ${money(S.acct)}, worst drop ${dd(rep.ddOwn.toFixed(0)+"%", ddDrop(rep.own.b.dd < rep.own.a.dd? rep.own.b : rep.own.a, s.name+": worst drop in testing", s.cfg.tf||"1D"))}.</div>` : ""}
       ${run? botCardHtml(s, true) : s.dep? `<div class="note">Loading its trades…</div>` : `<div class="note" style="margin-top:8px">No paper bot running for this one.</div>`}
       ${closed.length? `<div class="sec" style="margin-top:12px">Closed trades (${closed.length})</div>` + (()=>{ const sp = ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"); DDSTACK.length = 0; DDSTACK.push(sp);
