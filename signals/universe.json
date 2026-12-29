@@ -1,5 +1,5 @@
 {
- "ts": 1798508703.976252,
+ "ts": 1798509351.2533677,
  "coins": [
   {
    "symbol": "BTC",
@@ -139,7 +139,7 @@
   {
    "symbol": "NEAR",
    "contract": "NEAR_USDT",
-   "rank": 27,
+   "rank": 26,
    "cg_id": "near",
    "max_lev": 200,
    "mmr": 0.004,
@@ -173,22 +173,22 @@
    "csize": 1.0
   },
   {
-   "symbol": "TAO",
-   "contract": "TAO_USDT",
-   "rank": 37,
-   "cg_id": "bittensor",
-   "max_lev": 300,
-   "mmr": 0.0023,
-   "csize": 0.01
-  },
-  {
    "symbol": "GRAM",
    "contract": "GRAM_USDT",
-   "rank": 38,
+   "rank": 37,
    "cg_id": "the-open-network",
    "max_lev": 20,
    "mmr": 0.02,
    "csize": 1.0
+  },
+  {
+   "symbol": "TAO",
+   "contract": "TAO_USDT",
+   "rank": 38,
+   "cg_id": "bittensor",
+   "max_lev": 300,
+   "mmr": 0.0023,
+   "csize": 0.01
   },
   {
    "symbol": "HBAR",
@@ -400,7 +400,7 @@
   {
    "symbol": "JUP",
    "contract": "JUP_USDT",
-   "rank": 80,
+   "rank": 79,
    "cg_id": "jupiter-exchange-solana",
    "max_lev": 200,
    "mmr": 0.004,
@@ -425,22 +425,22 @@
    "csize": 1.0
   },
   {
-   "symbol": "MNT",
-   "contract": "MNT_USDT",
-   "rank": 83,
-   "cg_id": "mantle",
-   "max_lev": 100,
-   "mmr": 0.005,
-   "csize": 10.0
-  },
-  {
    "symbol": "LIT",
    "contract": "LIT_USDT",
-   "rank": 84,
+   "rank": 83,
    "cg_id": "lighter",
    "max_lev": 100,
    "mmr": 0.005,
    "csize": 0.1
+  },
+  {
+   "symbol": "MNT",
+   "contract": "MNT_USDT",
+   "rank": 84,
+   "cg_id": "mantle",
+   "max_lev": 100,
+   "mmr": 0.005,
+   "csize": 10.0
   },
   {
    "symbol": "POL",
@@ -589,7 +589,7 @@
   {
    "symbol": "SPX",
    "contract": "SPX_USDT",
-   "rank": 127,
+   "rank": 126,
    "cg_id": "spx6900",
    "max_lev": 100,
    "mmr": 0.005,
@@ -652,7 +652,7 @@
   {
    "symbol": "MAGMA",
    "contract": "MAGMA_USDT",
-   "rank": 142,
+   "rank": 140,
    "cg_id": "magma-finance",
    "max_lev": 20,
    "mmr": 0.01,
@@ -733,7 +733,7 @@
   {
    "symbol": "FET",
    "contract": "FET_USDT",
-   "rank": 155,
+   "rank": 154,
    "cg_id": "fetch-ai",
    "max_lev": 200,
    "mmr": 0.004,
@@ -832,7 +832,7 @@
   {
    "symbol": "XPL",
    "contract": "XPL_USDT",
-   "rank": 189,
+   "rank": 188,
    "cg_id": "plasma",
    "max_lev": 100,
    "mmr": 0.005,
@@ -875,18 +875,9 @@
    "csize": 100.0
   },
   {
-   "symbol": "FF",
-   "contract": "FF_USDT",
-   "rank": 201,
-   "cg_id": "falcon-finance-ff",
-   "max_lev": 50,
-   "mmr": 0.005,
-   "csize": 1.0
-  },
-  {
    "symbol": "PREDICT",
    "contract": "PREDICT_USDT",
-   "rank": 202,
+   "rank": 201,
    "cg_id": "predict-fun",
    "max_lev": 20,
    "mmr": 0.02,
@@ -895,11 +886,20 @@
   {
    "symbol": "KMNO",
    "contract": "KMNO_USDT",
-   "rank": 207,
+   "rank": 202,
    "cg_id": "kamino",
    "max_lev": 125,
    "mmr": 0.004,
    "csize": 100.0
+  },
+  {
+   "symbol": "FF",
+   "contract": "FF_USDT",
+   "rank": 203,
+   "cg_id": "falcon-finance-ff",
+   "max_lev": 50,
+   "mmr": 0.005,
+   "csize": 1.0
   }
  ],
  "skipped": [
@@ -941,8 +941,8 @@
   "OHM",
   "OZO",
   "BEAM",
-  "USTBL",
   "GNO",
+  "USTBL",
   "NOPAL",
   "BONK",
   "BP",
@@ -966,10 +966,6 @@
   "SOON",
   "PC0000085",
   "THBILL",
-  "TEL",
-  "RLB",
-  "PC0000023",
-  "ALFW",
-  "SN51"
+  "TEL"
  ]
 }

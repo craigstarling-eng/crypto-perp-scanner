@@ -1,0 +1,128 @@
+{
+ "cut": "2025-12-29",
+ "week_open_day": [
+  "Monday"
+ ],
+ "bars": {
+  "1D": 107602,
+  "2D": 53769,
+  "3D": 35783,
+  "1W": 15796
+ },
+ "rows": [
+  {
+   "test": "Daily (live rule signals, no best-2 cap)",
+   "earlier": {
+    "trades": 184,
+    "win%": 34.2,
+    "end": 1781,
+    "profit": 781,
+    "pct": 78.1,
+    "worst_drop%": -11.0
+   },
+   "last_year": {
+    "trades": 91,
+    "win%": 34.1,
+    "end": 1441,
+    "profit": 441,
+    "pct": 44.1,
+    "worst_drop%": -8.7
+   }
+  },
+  {
+   "test": "2-day chart",
+   "earlier": {
+    "trades": 76,
+    "win%": 27.6,
+    "end": 878,
+    "profit": -122,
+    "pct": -12.2,
+    "worst_drop%": -14.7
+   },
+   "last_year": {
+    "trades": 48,
+    "win%": 27.1,
+    "end": 1069,
+    "profit": 69,
+    "pct": 6.9,
+    "worst_drop%": -7.0
+   }
+  },
+  {
+   "test": "3-day chart",
+   "earlier": {
+    "trades": 48,
+    "win%": 25.0,
+    "end": 902,
+    "profit": -98,
+    "pct": -9.8,
+    "worst_drop%": -15.6
+   },
+   "last_year": {
+    "trades": 21,
+    "win%": 47.6,
+    "end": 1128,
+    "profit": 128,
+    "pct": 12.8,
+    "worst_drop%": -2.5
+   }
+  },
+  {
+   "test": "Weekly chart",
+   "earlier": {
+    "trades": 12,
+    "win%": 75.0,
+    "end": 1065,
+    "profit": 65,
+    "pct": 6.5,
+    "worst_drop%": -1.5
+   },
+   "last_year": {
+    "trades": 10,
+    "win%": 70.0,
+    "end": 1022,
+    "profit": 22,
+    "pct": 2.2,
+    "worst_drop%": -1.0
+   }
+  },
+  {
+   "test": "Daily, only when the 3-day Supertrend agrees",
+   "earlier": {
+    "trades": 127,
+    "win%": 37.0,
+    "end": 1584,
+    "profit": 584,
+    "pct": 58.4,
+    "worst_drop%": -7.4
+   },
+   "last_year": {
+    "trades": 65,
+    "win%": 26.2,
+    "end": 1075,
+    "profit": 75,
+    "pct": 7.5,
+    "worst_drop%": -8.9
+   }
+  },
+  {
+   "test": "Daily, only when the weekly Supertrend agrees",
+   "earlier": {
+    "trades": 133,
+    "win%": 30.8,
+    "end": 1390,
+    "profit": 390,
+    "pct": 39.0,
+    "worst_drop%": -18.1
+   },
+   "last_year": {
+    "trades": 39,
+    "win%": 48.7,
+    "end": 1299,
+    "profit": 299,
+    "pct": 29.9,
+    "worst_drop%": -2.3
+   }
+  }
+ ]
+}
