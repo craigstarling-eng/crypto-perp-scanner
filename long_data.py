@@ -116,6 +116,8 @@ def load_coin(c):
     for tf, iv in IV.items():
         k = kl_from(series_keys("klines", sym, iv))
         k = k[k["time"] + STEP[tf] <= time.time()]
+        if len(k):   # drop each coin's first week of trading, so a wild launch candle can't set a range or swell the ATR
+            k = k[k["time"] >= k["time"].iloc[0] + 7 * 86400]
         k["dt"] = pd.to_datetime(k["time"], unit="s", utc=True)
         d[tf] = k.reset_index(drop=True)
         p = kl_from(series_keys("premiumIndexKlines", sym, iv))
