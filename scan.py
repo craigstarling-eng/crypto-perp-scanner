@@ -529,6 +529,11 @@ def main():
         msg = monthly_step(budget_s=150)
         if msg:
             print(msg)
+        if msg == "monthly rescan: Lab data rebuilt" and os.getenv("NTFY_TOPIC"):
+            import requests
+            from scanner.export import APP_URL
+            requests.post(f"https://ntfy.sh/{os.getenv('NTFY_TOPIC')}-1d", timeout=20, headers={"Title": "Monthly rescan done", "Tags": "repeat", "Click": APP_URL + "#model"},
+                          data="Fresh test data is in. Open the app and it re-picks the top 10 daily and 4 hour bots. The Model tab shows what changed and any suggested changes to your alert rule.".encode())
     except Exception as e:
         print("monthly rescan error", e)
     return 0
