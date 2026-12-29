@@ -548,7 +548,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v59"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v60"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {setups:"Setups", board:"Coins", hist:"Live", lab:"Lab", bots:"Bots"};
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
@@ -620,7 +620,7 @@ async function renderLab(){
     pull50:"About flat in testing. Fewer fills because 40% of breakouts never pull back that far.",
     scalp1h:"Lost most of the account in testing. Fees and noise eat short-term trades on the hourly chart."}[LAB.style]||"";
   await labLoad("regime"); if(!LABD.lab_styles) await labLoad("lab_styles"); await labLoad("top_bots");
-  let h = labSeg() + marketViewCard() + `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
+  let h = labSeg() + best5Card() + marketViewCard() + `<div class="card stat"><h3>Backtest lab</h3><div style="font-size:12px;color:var(--mut)">Pick a style and settings, and see what they would have done with ${money(S.acct)}. Signals only, nothing here places a trade.</div>
     ${row("Style", chip("style","rule","Scanner rule")+["break20","break55","retest20","pull50","scalp1h"].filter(k=>ST[k]).map(k=>chip("style",k,{break20:"Breakout 20-day",break55:"Breakout 55-day",retest20:"Breakout retest",pull50:"Breakout pullback",scalp1h:"Short-term (1H)"}[k])).join(""), styleNote)}
     ${row("% per trade", [0.5,1,2,3,5].map(v=>chip("risk",v,v+"%")).join(""), LAB.risk>2?`At ${LAB.risk}% a run of 10 losses takes about ${((1-Math.pow(1-LAB.risk/100,10))*100).toFixed(0)}% off the account.`:"")}`;
   if(LAB.style==="rule"){
@@ -875,7 +875,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sgnM = x => (x>=0?"+":"-")+money(Math.abs(x));
 function sensibleName(c){
-  if(c.style!=="rule") return `${STYN[c.style]||c.style} ${c.risk}%`;
+  if(c.style!=="rule") return [STYN[c.style]||c.style, c.dir==="long"?"Longs":c.dir==="short"?"Shorts":"", c.coins&&c.coins<100?"Top "+c.coins:"", c.maxOpen&&c.maxOpen!==5?"Max "+c.maxOpen:"", c.risk+"%"].filter(Boolean).join(" ");
   const p = [c.tf==="1D"?"Daily":"4 Hour", EXN[c.exit]||c.exit];
   if(c.need>3) p.push(c.need+" of 5"); if(c.tech) p.push("Trend "+c.tech+"+"); if(c.tmask) p.push(["ST","OBV","Ichi","Range"].filter((x,q)=>c.tmask&(1<<q)).join("+"));
   if(c.oi&&c.fu&&c.fg) p.push("OI+Funding+F&G"); else { if(c.oi) p.push("OI"); if(c.fu) p.push("Funding"); if(c.fg) p.push("F&G"); } if(c.A) p.push("A-setups"); if(c.vol) p.push("Vol "+c.vol+"x"); if(c.prem) p.push("Premium "+c.prem+"%"); if(c.wkd) p.push("No weekends"); if(c.vsz) p.push("Vol sized");
@@ -1651,6 +1651,64 @@ function finderRun(){
     if(i < list.length) setTimeout(step, 0);
     else { FIND.busy = false; FIND.res.sort((x,y)=>y.score-x.score || y.b.bal-x.b.bal); FIND.res = FIND.res.slice(0, 10); if(!$("#v-lab").hidden) renderLab(); } };
   if(!$("#v-lab").hidden) renderLab(); setTimeout(step, 30); }
+// ---------- Best 5 for each timeframe: one tap tests a fixed set of mixes on 1H, 4H and daily ----------
+const BEST5 = {busy:false, done:0, total:0, res:null};
+function rateRows(rows, cut, cfg, lastOnly){
+  const one = Object.assign({}, cfg, {risk:1}), a = labRunFor(rows, 0, cut, one), b = labRunFor(rows, cut, 9e9, one);
+  if(b.n < 10 || (!lastOnly && a.n < 20)) return null;
+  const first = rows.length? rows[0].t : cut, yrs = Math.max(0.5, (cut-first)/31557600);
+  const lastPct = (b.bal/S.acct-1)*100, earlyYr = lastOnly? 0 : (Math.pow(Math.max(a.bal,1)/S.acct, 1/yrs)-1)*100, dd = -Math.min(lastOnly? 0 : a.dd, b.dd)*100;
+  const raw = lastOnly? Math.round(clamp01(lastPct/40)*60 + clamp01((25-dd)/20)*25 + clamp01(b.n/60)*10 + 5)
+                      : Math.round(clamp01(lastPct/40)*40 + clamp01(earlyYr/25)*20 + clamp01((25-dd)/20)*20 + clamp01(b.n/60)*10 + 5);
+  return {score: Math.min(raw, dd > 50? 30 : dd > 35? 50 : 100), a, b, dd, lastPct, lastOnly:!!lastOnly}; }
+function best5Jobs(){
+  const jobs = [], base = {risk:1, coins:100, maxOpen:5, fee:0.1, need:3, tech:0, oi:0, fu:0, fg:0, A:0, btc:0, vol:0, minScore:0, perDay:0, mkt:0, stab:0, prem:0, wkd:0, vsz:0};
+  ["1D","4H"].forEach(tf=>{ for(let m=0;m<16;m++) for(const x of [0,1]) for(const dir of ["both","long","short"]) for(const exit of ["safer","st","targets","trail"]) for(const pd of [0,2]) for(const vsz of [0,1]){
+    if(tf==="4H" && vsz) continue;
+    const c = Object.assign({}, base, {style:"rule", tf, dir, exit, perDay:pd, vsz, oi:x, fu:x, fg:x}); if(m) c.tmask = m; jobs.push(c); } });
+  ["break20","break55","retest20","pull50"].forEach(k=>["both","long","short"].forEach(dir=>[30,100].forEach(coins=>jobs.push(Object.assign({}, base, {style:k, tf:"1D", dir, coins})))));
+  ["both","long","short"].forEach(dir=>[30,50,100].forEach(coins=>[3,5].forEach(mo=>jobs.push(Object.assign({}, base, {style:"scalp1h", tf:"1D", dir, coins, maxOpen:mo})))));
+  return jobs; }
+async function best5Run(){
+  if(BEST5.busy) return; await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles")]);
+  const jobs = best5Jobs(); Object.assign(BEST5, {busy:true, done:0, total:jobs.length, res:{"1H":[], "4H":[], "1D":[]}}); let i = 0;
+  const step = () => { const t0 = Date.now();
+    while(i < jobs.length && Date.now()-t0 < 40){ const c = jobs[i++]; let rows, cut;
+      if(c.style==="rule"){ const d = LABD["lab_"+c.tf.toLowerCase()]; if(!d) continue; rows = rowsFor(c, d); cut = d.meta.cut; }
+      else { const R = styleRows(c); if(!R) continue; rows = R.rows; cut = R.cut; }
+      const g = c.style==="scalp1h"? "1H" : c.tf, r = rateRows(rows, cut, c, g==="1H"); if(r) BEST5.res[g].push(Object.assign({cfg:c}, r)); }
+    BEST5.done = i; const el = document.getElementById("b5Prog"); if(el) el.textContent = `Testing ${i.toLocaleString()} of ${jobs.length.toLocaleString()} mixes…`;
+    if(i < jobs.length) return setTimeout(step, 0);
+    BEST5.busy = false;
+    Object.keys(BEST5.res).forEach(tf=>{ const seen = new Set(), L = BEST5.res[tf].sort((x,y)=>y.score-x.score || y.b.bal-x.b.bal), out = [];
+      for(const r of L){ const k = Math.round(r.a.bal)+"|"+Math.round(r.b.bal)+"|"+r.b.n; if(seen.has(k)) continue; seen.add(k); out.push(r); if(out.length===5) break; }
+      BEST5.res[tf] = out; });
+    if(!$("#v-lab").hidden) renderLab(); };
+  if(!$("#v-lab").hidden) renderLab(); setTimeout(step, 30); }
+function best5Card(){
+  const tfN = {"1H":"1 hour","4H":"4 hour","1D":"Daily"};
+  let h = `<div class="card stat" id="best5"><h3>Best 5 for each timeframe</h3><div style="font-size:12px;color:var(--mut)">One tap tests about ${best5Jobs().length.toLocaleString()} mixes of indicators, filters, exits and styles, then ranks the best 5 on 1 hour, 4 hour and daily with the rating out of 100. All at 1% a trade from ${money(S.acct)}.</div>
+    <div class="note" style="color:var(--y);margin-top:8px">Some of these winners will be luck, because the more mixes you test, the more look good by chance. Go by last year, which was kept aside, and paper trade before real money.</div>
+    <div class="row"><button class="btn" style="background:var(--g);color:#04130d;border:0" data-b5="run" ${BEST5.busy?"disabled":""}>${BEST5.busy?"Testing…":BEST5.res?"Run it again":"Find the best 5 for each"}</button></div>`;
+  if(BEST5.busy) h += `<div id="b5Prog" style="font-size:12px;color:var(--mut);margin-top:6px">Testing ${BEST5.done.toLocaleString()} of ${BEST5.total.toLocaleString()} mixes…</div>`;
+  else if(BEST5.res) ["1D","4H","1H"].forEach(tf=>{ const L = BEST5.res[tf];
+    h += `<div class="sec" style="margin-top:12px">${tfN[tf]}</div>`;
+    if(tf==="1H") h += `<div style="font-size:12px;color:var(--mut)">1 hour only has the short-term style and one year of data, so these are rated on last year alone. It lost money in every earlier test.</div>`;
+    if(!L.length){ h += `<div class="note">Nothing on ${tfN[tf].toLowerCase()} had enough trades to rate.</div>`; return; }
+    if(L[0].lastPct <= 0) h += `<div class="note" style="color:var(--y)">None of the ${tfN[tf].toLowerCase()} mixes made money last year. The best plan there is not to trade it.</div>`;
+    else if(L.every(r=>r.dd > 35)) h += `<div class="note" style="color:var(--r)">Every ${tfN[tf].toLowerCase()} mix had a drop of more than a third of the account at some point. I wouldn't trade these.</div>`;
+    L.forEach((r,i)=>{ const pa = (r.a.bal/S.acct-1)*100, pb = r.lastPct, c = r.score>=80?"g":r.score>=50?"a":"r";
+      h += `<div class="rk"><span class="rb ${c}">${r.score}<small>/100</small></span><div class="nm"><b><span style="color:var(--mut)">${i+1}.</span> ${esc(sensibleName(Object.assign({}, r.cfg)))}</b>
+        <div style="font-size:12px;color:var(--mut);margin-top:2px">Last year <b class="${pb>=0?"up":"dn"}">${pb>=0?"+":""}${pb.toFixed(0)}% (${sgnM(pb*S.acct/100)})</b>${r.lastOnly?"":` · earlier ${pa>=0?"+":""}${pa.toFixed(0)}%`} · drop <span class="dn">${r.dd.toFixed(0)}%</span> · ${r.a.n+r.b.n} trades</div>
+        <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:6px 10px;font-size:12px;min-height:34px" data-b5="load|${tf}|${i}">Load in Lab</button><button class="btn" style="flex:none;padding:6px 10px;font-size:12px;min-height:34px;background:var(--p);color:#fff;border:0" data-b5="bot|${tf}|${i}">Save as bot</button></div></div></div>`; }); });
+  return h + `</div>`; }
+document.addEventListener("click", e=>{ const f = e.target.closest("[data-b5]"); if(!f) return; const [k, tf, i] = f.dataset.b5.split("|");
+  if(k==="run"){ best5Run(); return; }
+  const r = BEST5.res && BEST5.res[tf] && BEST5.res[tf][+i]; if(!r) return; const cfg = Object.assign({}, r.cfg, {risk:LAB.risk});
+  if(k==="load"){ Object.keys(LAB).forEach(x=>{ if(x!=="tries") delete LAB[x]; }); Object.assign(LAB, cfg); LAB.tries = (LAB.tries||0)+1; labSave(); renderLab().then(()=>window.scrollTo(0,0)); toast("Loaded into the Lab"); return; }
+  const now = Math.floor(Date.now()/1000); let st = STRATS.find(x=>sameCfg(x.cfg, cfg));
+  if(!st){ st = {id:now.toString(36)+"b"+tf+i, name:sensibleName(Object.assign({}, cfg)), cfg, made:now, dep:null, paused:null}; STRATS.unshift(st); saveStrats(); }
+  if(st.dep && !st.paused){ toast(`"${st.name}" is already running`); return; } riskGate(st, "paper", ()=>openStart("paper", st.id)); });
 function finderCard(){
   const n = finderCombos().length, I = FIND.ing;
   let h = `<div class="card stat" id="finder"><h3>Find the best mixes</h3><div style="font-size:12px;color:var(--mut)">Tick what to try. I test every mix of the ticked ones on ${LAB.tf==="1D"?"daily":"4 hour"} signals at ${LAB.risk}% a trade, and rank them with the same rating out of 100.</div>
