@@ -603,7 +603,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v75"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v76"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -930,7 +930,7 @@ const EXN = {safer:"Safer", st:"Supertrend", targets:"Targets", trail:"Trail"};
 const STYN = {break20:"Breakout 20-day",break55:"Breakout 55-day",retest20:"Breakout retest",pull50:"Breakout pullback",scalp1h:"Short-term 1H"};
 const clamp01 = x => Math.max(0, Math.min(1, x));
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const sgnM = x => (x>=0?"+":"-")+money(Math.abs(x));
+const sgnM = x => Math.round(Math.abs(x))===0? "$0" : (x>=0?"+":"-")+money(Math.abs(x));
 function sensibleName(c){
   if(c.style!=="rule") return [STYN[c.style]||c.style, c.dir==="long"?"Longs":c.dir==="short"?"Shorts":"", c.coins&&c.coins<100?"Top "+c.coins:"", c.maxOpen&&c.maxOpen!==5?"Max "+c.maxOpen:"", c.risk+"%"].filter(Boolean).join(" ");
   const p = [c.tf==="1D"?"Daily":"4 Hour", EXN[c.exit]||c.exit];
@@ -1624,13 +1624,9 @@ async function renderToday(){
     b.run.openT.forEach(t=>{ if(t.t >= day) opened.push({s, t}); }); b.run.closedT.forEach(t=>{ if(t.x >= day) closed.push({s, t}); }); });
   const closedP = closed.reduce((a,o)=>a+o.t.stake*o.t.R,0), g = LABD.regime, now = g && g.now;
   const row = (o, isClosed) => { const t = o.t, p = t.stake*t.R, L = t.side>0;
-    return `<div class="card tile" data-bot="${o.s.id}" role="button" tabindex="0" style="cursor:pointer;padding:10px 13px"><div class="trow"><div class="tmain"><b class="tname">${esc(t.sym||"?")} <span class="${L?"up":"dn"}" style="font-size:12px">${L?"LONG":"SHORT"}</span> <span style="font-size:12px;color:var(--mut)">${o.s.model==="1D"?"Daily":"4H"}</span></b><div class="tmode">${esc(o.s.name)}</div></div>
-      <div class="tpnl"><b class="${p>=0?"up":"dn"}">${sgnM(p)}</b><span>${isClosed?"closed":"open now"}</span></div></div></div>`; };
-  let h = `<div class="grid2"><div class="cell"><span>Last 24 hours</span><b>${opened.length} new</b><span>${closed.length} closed, ${sgnM(closedP)}</span></div>
-    <div class="cell"><span>Open across all 20 bots</span><b>${openN}</b><span class="${openP>=0?"up":"dn"}">${sgnM(openP)} not locked in</span></div></div>`;
+    return `<div data-bot="${o.s.id}" role="button" tabindex="0" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px"><b>${esc(t.sym||"?")}</b><span class="${L?"up":"dn"}" style="font-size:11px;font-weight:700">${L?"LONG":"SHORT"}</span><span style="font-size:11px;color:var(--dim)">${o.s.model==="4H"?"4H":"1D"}${t.bf?BFM:""}</span><b class="${p>=0?"up":"dn"}" style="margin-left:auto">${sgnM(p)}</b></div>`; };
+  let h = "";
   if(now) h += `<div class="card" style="margin-top:10px;padding:12px 14px"><span style="font-size:12px;color:var(--mut)">Market right now</span><b style="display:block;font-size:17px">${MV[now.label]||now.label}</b><span style="font-size:12px;color:var(--mut)">BTC ${now.r30>=0?"+":""}${now.r30}% over 30 days, ${now.r60>=0?"+":""}${now.r60}% over 60 days. The Lab's Market view shows which bots did best in markets like this.</span></div>`;
-  h += `<div class="sec bigsec">New bot trades, last 24 hours</div>` + (opened.length? opened.sort((a,b)=>b.t.t-a.t.t).map(o=>row(o,false)).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. Daily bots trade just after 11am Sydney, 4 hour bots every 4 hours.</div>`);
-  if(closed.length) h += `<div class="sec bigsec">Closed, last 24 hours</div>` + closed.sort((a,b)=>b.t.x-a.t.x).map(o=>row(o,true)).join("");
   UI.tf = "All"; UI.side = "All"; const sig = filtered();
   if(NEWS){ const dleft = d => Math.round((new Date(d+"T12:00:00Z") - Date.now())/86400000), when = d => { const n = dleft(d); return n<=0? "today" : n===1? "tomorrow" : "in "+n+" days"; },
       fd = d => new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short", day:"numeric", month:"short", timeZone:"UTC"});
@@ -1640,6 +1636,9 @@ async function renderToday(){
     if(nw.length) h += `<div class="sec bigsec">Crypto news</div><div class="card" style="padding:6px 14px">${nw.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><div style="font-size:13px;line-height:1.35">${esc(n.title)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</div></a>`).join("")}<div style="font-size:11px;color:var(--mut);padding:6px 0">Headlines from CoinDesk, Cointelegraph and Decrypt, every 2 hours.</div></div>`; }
   h += `<div class="sec bigsec">Alert rule signals</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">What your push alerts are built on: the live daily and 4 hour rules. Tap one for the chart and sizing.</div>`
     + (sig.length? sig.map(card).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">No signals on the latest scans.</div>`);
+  h += `<div class="sec bigsec">Bot trades</div><details class="card" style="padding:4px 14px"><summary><span style="font-size:13px">${openN} open <b class="${openP>=0?"up":"dn"}">${sgnM(openP)}</b> · ${closed.length} closed in 24h <b class="${closedP>=0?"up":"dn"}">${sgnM(closedP)}</b><span style="display:block;font-size:11px;color:var(--mut)">${opened.length} new in the last 24 hours, across all 20 paper bots</span></span></summary>
+    ${opened.length? `<div class="sec" style="margin-top:4px">New, last 24 hours</div>` + opened.sort((a,b)=>b.t.t-a.t.t).map(o=>row(o,false)).join("") : `<div style="font-size:12px;color:var(--mut);padding:6px 0">No new trades in the last 24 hours. Daily bots trade just after 11am Sydney, 4 hour bots every 4 hours.</div>`}
+    ${closed.length? `<div class="sec">Closed, last 24 hours</div>` + closed.sort((a,b)=>b.t.x-a.t.x).map(o=>row(o,true)).join("") : ""}</details>`;
   el.innerHTML = h; }
 // ---------- Scoreboard: real paper results so far vs what the backtest made over the same time
 function scoreRow(s){
