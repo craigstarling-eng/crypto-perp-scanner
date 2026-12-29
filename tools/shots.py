@@ -5,7 +5,7 @@ srv = subprocess.Popen([sys.executable, "-m", "http.server", "8765", "-d", "docs
 os.makedirs("shots", exist_ok=True); errs = []
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for look in ["classic", "glass", "carbon", "ember"]:
+    for look in ["glass", "carbon"]:
         ctx = b.new_context(viewport={"width":412,"height":915}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(f"if(!sessionStorage.getItem('seeded')){{ localStorage.clear(); localStorage.setItem('ps_cleanup_v62','1'); localStorage.setItem('ps_look','{look}'); localStorage.setItem('ps_view','daily'); sessionStorage.setItem('seeded','1'); }}")
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(look+": "+str(e)))
@@ -15,7 +15,7 @@ with sync_playwright() as p:
         except Exception as e:
             errs.append(look+": no bots "+str(e))
         pg.wait_for_timeout(2500)
-        pg.screenshot(path=f"shots/{look}_1daily.png")
+        pg.screenshot(path=f"shots/{look}_1daily.png"); pg.click('nav button[data-v="today"]'); pg.wait_for_timeout(2500); pg.screenshot(path=f"shots/{look}_0today.png"); pg.click('nav button[data-v="daily"]'); pg.wait_for_timeout(1500)
         pg.click('nav button[data-v="score"]'); pg.wait_for_timeout(2500)
         pg.screenshot(path=f"shots/{look}_2score.png")
         t = pg.query_selector('#v-score [data-bot]')

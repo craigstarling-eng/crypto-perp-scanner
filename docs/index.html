@@ -141,6 +141,9 @@ input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--t
 input[type=range]{padding:0;accent-color:var(--a)}
 .foot{font-size:11px;color:var(--dim);text-align:center;margin:18px 0 6px}
 @media(min-width:720px){main{max-width:680px;margin:0 auto}}
+/* Text size (his ask 29 Dec): Large is the default; Model > Text size changes it */
+html[data-ts="l"] body{zoom:1.15}html[data-ts="xl"] body{zoom:1.3}
+html[data-ts="l"] .cell span,html[data-ts="xl"] .cell span,html[data-ts="l"] .note,html[data-ts="xl"] .note{color:var(--txt);opacity:.82}
 /* ---------- Looks (his ask 29 Dec): pick in Model > Look. "classic" is the original. ---------- */
 /* A. Midnight Glass: deep navy with soft glows, frosted cards, teal for daily, violet for 4 hour */
 html[data-look="glass"]{--bg:#070b16;--panel:rgba(22,31,54,.72);--panel2:rgba(32,44,74,.72);--line:rgba(130,160,220,.16);--txt:#eef3fb;--mut:#a6b3cc;--dim:#8d9ab6;--g:#2ee6a6;--gs:rgba(46,230,166,.14);--r:#ff7a85;--rs:rgba(255,122,133,.14);--a:#7cc4ff;--td:#2dd4bf;--th:#a78bfa;--rad:18px}
@@ -190,7 +193,7 @@ html[data-look="ember"] nav{background:#1e1611;border-top:1px solid var(--line)}
 html[data-look="ember"] nav button.on{color:#fbbf24}html[data-look="ember"] nav button.on svg{background:rgba(251,191,36,.18)}
 html[data-look="ember"] .sheet .in{background:#1e1611}
 </style>
-<script>(function(){ const l = localStorage.getItem("ps_look") || "glass"; if(l!=="classic") document.documentElement.dataset.look = l; const mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.content = {glass:"#070b16", carbon:"#000000", ember:"#16110e"}[l] || "#0b0f19"; })();</script>
+<script>(function(){ const ts = localStorage.getItem("ps_ts") || "l"; if(ts!=="n") document.documentElement.dataset.ts = ts; const l = localStorage.getItem("ps_look") || "glass"; if(l!=="classic") document.documentElement.dataset.look = l; const mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.content = {glass:"#070b16", carbon:"#000000", ember:"#16110e"}[l] || "#0b0f19"; })();</script>
 </head>
 <body>
 <header>
@@ -603,7 +606,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v76"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v77"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1703,12 +1706,16 @@ async function renderModel(){
       : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. The first can drop out at the rescan on 1 January.</div>`);
   const lk = localStorage.getItem("ps_look") || "glass";
   h += `<div class="card stat"><h3>Look</h3><div style="font-size:12px;color:var(--mut)">Midnight Glass is the default. Your pick is saved on this phone.</div><div class="chips wrap" style="margin-top:8px">${[["glass","Midnight Glass"],["carbon","Carbon"],["ember","Ember"],["classic","Classic"]].map(([k,l])=>`<button class="chip ${lk===k?"on":""}" data-lookpick="${k}">${l}</button>`).join("")}</div></div>`;
+  const ts = localStorage.getItem("ps_ts") || "l";
+  h += `<div class="card stat"><h3>Text size</h3><div class="chips wrap" style="margin-top:8px">${[["n","Normal"],["l","Large"],["xl","Extra large"]].map(([k,l])=>`<button class="chip ${ts===k?"on":""}" data-tspick="${k}">${l}</button>`).join("")}</div></div>`;
   h += `<div class="sec bigsec">Test an idea</div><div class="card stat"><h3>Lab</h3><div style="font-size:12px;color:var(--mut)">Try your own mix of signals, filters, exits and risk on 4 years of past signals, with fees and slippage. You can save a mix as a paper bot from there.</div>
     <div class="row"><button class="btn" data-md="lab">Open the Lab</button></div></div>` + marketViewCard() + best5Card();
   const bk = JSON.parse(localStorage.getItem("ps_backup_v62")||"null");
   if(bk) h += `<div class="card stat"><h3>Old setup backup</h3><div style="font-size:12px;color:var(--mut)">Your old strategies and Live trades from before the ${new Date(bk.at).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} clean-up are saved on this phone. Undo puts everything back as it was and drops the new top 10.</div>
     <div class="row"><button class="btn" data-md="export">Download backup</button><button class="btn" data-md="undo">Undo the clean-up</button></div></div>`;
   el.innerHTML = h; }
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-tspick]"); if(!b) return; const k = b.dataset.tspick; localStorage.setItem("ps_ts", k);
+  if(k==="n") delete document.documentElement.dataset.ts; else document.documentElement.dataset.ts = k; render(); });
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-lookpick]"); if(!b) return; const k = b.dataset.lookpick; localStorage.setItem("ps_look", k);
   if(k==="classic") delete document.documentElement.dataset.look; else document.documentElement.dataset.look = k;
   const mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.content = {glass:"#070b16", carbon:"#000000", ember:"#16110e"}[k] || "#0b0f19"; render(); });
