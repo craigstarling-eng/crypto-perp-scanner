@@ -58,8 +58,18 @@ def fomc_dates():
         print("fomc warn", e); return []
 
 
+# BLS's 2027 CPI schedule (bls.gov/schedule/news_release/cpi.htm, read 29 Dec 2026), used when the live calendar is blocked.
+CPI_2027 = ["2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10",
+            "2027-07-14", "2027-08-11", "2027-09-14", "2027-10-14", "2027-11-10", "2027-12-10"]
+
+
 def cpi_dates():
-    """Upcoming CPI release days from the BLS iCal schedule."""
+    """Upcoming CPI release days from the BLS iCal schedule, or the saved 2027 list."""
+    got = _cpi_live()
+    return got or CPI_2027
+
+
+def _cpi_live():
     try:
         ics = requests.get("https://www.bls.gov/schedule/news_release/bls.ics", headers=UA, timeout=20).text
         out = []
