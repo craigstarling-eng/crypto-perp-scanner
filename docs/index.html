@@ -554,7 +554,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v69"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v70"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1513,7 +1513,7 @@ function mdTile(s){
   const curve = live && b.run.curve.length>2? b.run.curve.concat([[Date.now()/1000, b.run.bal+b.run.openPnl]]) : null, joined = "";
   const paper = live? `Paper since ${since}: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}` : `Paper started ${since}, waiting for its first signal.`;
   return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
-    <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
+    <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div style="margin-top:2px"><span class="tag" style="font-size:11px">${esc((CATS.find(c=>c[0]===(s.cat||catOf(s.cfg)))||[0,""])[1])}</span></div><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
       <div class="tpnl"><b class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</b><span>paper</span></div></div>
     ${stats}${joined}${curve? miniCurve(curve) : ""}
     <div class="tfoot"><span style="font-size:12px;color:var(--mut);flex:1">${paper}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div></div>`; }
@@ -1529,18 +1529,16 @@ function compareTable(bots){
     ${bots.map(s=>{ const st = btStats(s), b = botSummary(s); return `<tr data-bot="${s.id}" style="cursor:pointer"><td style="text-align:left">#${s.rank} ${esc(s.short||shortName(s.cfg))}</td><td>${s.score}</td><td class="${s.bt.last>=0?"up":"dn"}">${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}%</td><td>${s.bt.earlier>=0?"+":""}${s.bt.earlier.toFixed(0)}%</td><td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>`; }).join("")}</table>
     <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest figures at 1% a trade from $1,000, fees and slippage counted. Tap a row to open that bot.</div></div>`; }
 function mdTfView(tf){
-  const bots = modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = UI.mdSort || (UI.mdSort = localStorage.getItem("ps_mdsort") || "group");
+  const bots = modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
   let h = `<div class="card stat"><h3>Top 10 ${tfN} bots</h3><div style="font-size:12px;color:var(--mut)">Re-picked on the 1st of each month from about 2,000 tested mixes. Each runs as a paper bot on pretend $1,000 at 1% a trade, with 0.2% fees and slippage. Tap one for its trades and a plan you can copy to MEXC.</div>`;
   if(MODEL.busy) return h + `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div></div>`;
   if(!bots.length) return h + `<div class="note" style="margin-top:8px">No bots yet. Tap refresh in a moment.</div></div>`;
   const tot = bots.map(botSummary).filter(Boolean), sum = tot.reduce((a,b)=>a+b.prof,0), open = tot.reduce((a,b)=>a+b.run.openT.length,0), closed = tot.reduce((a,b)=>a+b.run.n,0);
   h += `<div class="grid2" style="margin-top:10px"><div class="cell"><span>All 10 on paper</span><b class="${sum>=0?"up":"dn"}">${sgnM(sum)}</b><span>on pretend $${(bots.length*1000).toLocaleString()}</span></div><div class="cell"><span>Trades</span><b>${open} open</b><span>${closed} closed</span></div></div>
-    <div class="chips wrap" style="margin-top:10px">${[["group","By group"],["score","Rating"],["last","Last year"],["dd","Smallest drop"],["paper","Paper profit"],["compare","Compare"]].map(([k,l])=>`<button class="chip ${sort===k?"on":""}" data-mds="${k}">${l}</button>`).join("")}</div></div>`;
+    <div class="chips wrap" style="margin-top:10px">${[["score","Rating"],["paper","Paper profit"],["compare","Compare"]].map(([k,l])=>`<button class="chip ${sort===k?"on":""}" data-mds="${k}">${l}</button>`).join("")}</div></div>`;
   h += watchCard(tf);
   if(sort==="compare") h += compareTable(bots);
-  else if(sort==="group") CATS.forEach(([k, name, desc])=>{ const L = bots.filter(s=>s.cat===k); if(!L.length) return;
-    h += `<div class="sec bigsec">${name} <span style="font-weight:500;color:var(--mut);font-size:13px">(${L.length})</span></div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">${desc}.</div>` + L.map(mdTile).join(""); });
-  else { const key = {score:s=>-s.score, last:s=>-s.bt.last, dd:s=>s.bt.dd, paper:s=>{ const b = botSummary(s); return -(b?b.prof:0); }}[sort];
+  else { const key = {score:s=>-s.score, paper:s=>{ const b = botSummary(s); return -(b?b.prof:0); }}[sort];
     h += bots.slice().sort((a,b)=>key(a)-key(b)).map(mdTile).join(""); }
   return h + `<div class="note" style="margin-top:8px">Some of these were picked partly by luck, because testing hundreds of mixes always turns up a few that only look good by chance. The paper results from here on are the real test.</div>`; }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-mds]"); if(!b) return; UI.mdSort = b.dataset.mds; localStorage.setItem("ps_mdsort", UI.mdSort); render(); });
