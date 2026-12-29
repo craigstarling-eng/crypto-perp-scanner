@@ -553,7 +553,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v63"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v65"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1410,17 +1410,18 @@ async function modelBuild(){
     picks[tf] = out; });
   modelApply(picks); MODEL.busy = false; }
 function modelApply(picks){
-  const now = Math.floor(Date.now()/1000), month = modelLabMonth() || new Date().toISOString().slice(0,7), entry = {month, at:now, added:[], kept:[], removed:[]};
+  const now = Math.floor(Date.now()/1000), month = modelLabMonth() || new Date().toISOString().slice(0,7), entry = {month, at:now, added:[], kept:[], removed:[], back:[]};
   const keep = new Set();
   ["1D","4H"].forEach(tf=>{ MODEL.picks[tf] = [];
-    picks[tf].forEach((r,rank)=>{ let s = STRATS.find(x=>x.model && sameCfg(x.cfg, r.cfg) && !x.retired);
-      if(s){ entry.kept.push(s.name); }
+    picks[tf].forEach((r,rank)=>{ let s = STRATS.find(x=>x.model && sameCfg(x.cfg, r.cfg) && !x.retired) || STRATS.find(x=>x.model && sameCfg(x.cfg, r.cfg));
+      if(s && s.retired){ s.retired = null; if(s.paused){ s.paused = null; } entry.back.push(s.name); }   // back in the top 10 with its full history
+      else if(s){ entry.kept.push(s.name); }
       else { s = STRATS.find(x=>!x.model && sameCfg(x.cfg, r.cfg));
         if(!s){ s = {id:now.toString(36)+"m"+tf+rank, name:sensibleName(Object.assign({}, r.cfg)), cfg:Object.assign({}, r.cfg), made:now, start:1000, flows:[]}; STRATS.push(s); }
         Object.assign(s, {dep: s.dep && !s.paused? s.dep : now, paused:null, retired:null, start:s.start||1000, flows:s.flows||[]}); entry.added.push(s.name); }
       Object.assign(s, {model:tf, cat:catOf(r.cfg), rank:rank+1, score:r.score, bt:{last:r.lastPct, earlier:(r.a.bal/S.acct-1)*100, dd:r.dd, n:r.a.n+r.b.n}});
       MODEL.picks[tf].push(s.id); keep.add(s.id); }); });
-  STRATS.forEach(s=>{ if(s.model && !keep.has(s.id) && !s.retired){ s.retired = now; s.paused = s.paused || now; entry.removed.push(s.name); } });
+  STRATS.forEach(s=>{ if(s.model && !keep.has(s.id) && !s.retired){ s.retired = now; entry.removed.push(s.name); } });   // keeps paper trading in Old bots
   MODEL.month = month; MODEL.log = [entry].concat(MODEL.log||[]).slice(0,24); MODEL.recs = modelRecs(picks); MODEL.seen = false;
   saveStrats(); saveModel(); }
 function modelRecs(picks){
@@ -1435,6 +1436,8 @@ function modelRecs(picks){
 async function modelEnsure(){
   await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles"), liveLoad("1D"), liveLoad("4H"), liveLoad("styles")]);
   if(!localStorage.getItem("ps_cleanup_v62")) modelCleanup();
+  const tnow = Math.floor(Date.now()/1000); let ch = false;   // old bots run for 24 full months after they drop out, then stop
+  STRATS.forEach(s=>{ if(s.retired && !s.paused && tnow - s.retired > 731*86400){ s.paused = s.retired + 731*86400; ch = true; } }); if(ch) saveStrats();
   if(!MODEL.busy && modelLabMonth() && MODEL.month !== modelLabMonth()){ await modelBuild(); return true; }
   return false; }
 // One-time clean-up (29 Dec, his ask): back up everything, then clear the Live log and every old strategy.
@@ -1470,7 +1473,7 @@ function mdTfView(tf){
   return h + `<div class="note" style="margin-top:8px">Some of these were picked partly by luck, because testing hundreds of mixes always turns up a few that only look good by chance. The paper results from here on are the real test.</div>`; }
 async function renderTF(tf){ const el = $(tf==="1D"? "#v-daily" : "#v-h4"); el.innerHTML = mdTfView(tf); const changed = await modelEnsure(); if(changed || MODEL.busy) el.innerHTML = mdTfView(tf); else el.innerHTML = mdTfView(tf); }
 async function renderToday(){
-  const el = $("#v-today"); await modelEnsure(); await labLoad("regime");
+  const el = $("#v-today"); await modelEnsure(); await labLoad("regime"); let NEWS = null; try { NEWS = await getJSON("data/news.json"); } catch(e){}
   const bots = modelBots("1D").concat(modelBots("4H")), day = Date.now()/1000 - 86400, opened = [], closed = []; let openN = 0, openP = 0;
   bots.forEach(s=>{ const b = botSummary(s); if(!b) return; openN += b.run.openT.length; openP += b.run.openPnl;
     b.run.openT.forEach(t=>{ if(t.t >= day) opened.push({s, t}); }); b.run.closedT.forEach(t=>{ if(t.x >= day) closed.push({s, t}); }); });
@@ -1484,32 +1487,42 @@ async function renderToday(){
   h += `<div class="sec bigsec">New bot trades, last 24 hours</div>` + (opened.length? opened.sort((a,b)=>b.t.t-a.t.t).map(o=>row(o,false)).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. Daily bots trade just after 11am Sydney, 4 hour bots every 4 hours.</div>`);
   if(closed.length) h += `<div class="sec bigsec">Closed, last 24 hours</div>` + closed.sort((a,b)=>b.t.x-a.t.x).map(o=>row(o,true)).join("");
   UI.tf = "All"; UI.side = "All"; const sig = filtered();
+  if(NEWS){ const dleft = d => Math.round((new Date(d+"T12:00:00Z") - Date.now())/86400000), when = d => { const n = dleft(d); return n<=0? "today" : n===1? "tomorrow" : "in "+n+" days"; },
+      fd = d => new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short", day:"numeric", month:"short", timeZone:"UTC"});
+    const ev = [].concat((NEWS.fomc||[]).slice(0,1).map(d=>["Fed rate decision (FOMC)", d]), (NEWS.cpi||[]).slice(0,1).map(d=>["US inflation (CPI)", d])).sort((a,b)=>a[1].localeCompare(b[1]));
+    if(ev.length) h += `<div class="sec bigsec">Big news days coming up</div><div class="card" style="padding:10px 14px">${ev.map(([n,d])=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>${n}</span><b>${fd(d)} <span style="font-weight:500;color:var(--mut)">(${when(d)})</span></b></div>`).join("")}<div style="font-size:11px;color:var(--mut);margin-top:4px">US dates. Prices can jump around these. Info only, the bots don't use them.</div></div>`;
+    const nw = (NEWS.news||[]).slice(0,8);
+    if(nw.length) h += `<div class="sec bigsec">Crypto news</div><div class="card" style="padding:6px 14px">${nw.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><div style="font-size:13px;line-height:1.35">${esc(n.title)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</div></a>`).join("")}<div style="font-size:11px;color:var(--mut);padding:6px 0">Headlines from CoinDesk, Cointelegraph and Decrypt, every 2 hours.</div></div>`; }
   h += `<div class="sec bigsec">Alert rule signals</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">What your push alerts are built on: the live daily and 4 hour rules. Tap one for the chart and sizing.</div>`
     + (sig.length? sig.map(card).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">No signals on the latest scans.</div>`);
   el.innerHTML = h; }
 async function renderModel(){
   const el = $("#v-model"); await modelEnsure(); MODEL.seen = true; saveModel();
   const last = (MODEL.log||[])[0], live = LAB_LIVE["1D"];
-  let h = `<div class="card stat"><h3>Monthly rescan</h3><div style="font-size:12px;color:var(--mut)">On the 1st of each month the hourly scan rebuilds 4 years of daily and 2 years of 4 hour test data, a few coins at a time. When it's done, the app re-tests about 2,000 mixes and swaps in the new top 10 for each timeframe. Bots that drop out stop and move to Retired below.</div>
+  let h = `<div class="card stat"><h3>Monthly rescan</h3><div style="font-size:12px;color:var(--mut)">On the 1st of each month the hourly scan rebuilds 4 years of daily and 2 years of 4 hour test data, a few coins at a time. When it's done, the app re-tests about 2,000 mixes and swaps in the new top 10 for each timeframe. Bots that drop out keep running in Old bots below for 24 months.</div>
     <div class="grid2" style="margin-top:10px"><div class="cell"><span>Current model</span><b>${MODEL.month||"–"}</b><span>test data from ${LABD.lab_1d? syd(LABD.lab_1d.meta.made) : "–"}</span></div><div class="cell"><span>Next rescan</span><b>1st of next month</b><span>runs on its own</span></div></div>`;
   if(MODEL.busy) h += `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div>`;
-  if(last) h += `<div style="font-size:13px;margin-top:10px"><b>Last rescan:</b> ${last.kept.length} kept, ${last.added.length} added, ${last.removed.length} retired.</div>`
+  if(last) h += `<div style="font-size:13px;margin-top:10px"><b>Last rescan:</b> ${last.kept.length} kept, ${last.added.length} added${(last.back||[]).length?`, ${last.back.length} back from Old bots`:""}, ${last.removed.length} moved to Old bots.</div>`
+    + ((last.back||[]).length? `<div style="font-size:12px;color:var(--mut);margin-top:4px">Back: ${last.back.map(esc).join(", ")}</div>` : "")
     + (last.added.length? `<div style="font-size:12px;color:var(--mut);margin-top:4px">Added: ${last.added.map(esc).join(", ")}</div>` : "")
-    + (last.removed.length? `<div style="font-size:12px;color:var(--mut);margin-top:4px">Retired: ${last.removed.map(esc).join(", ")}</div>` : "");
+    + (last.removed.length? `<div style="font-size:12px;color:var(--mut);margin-top:4px">Moved to Old bots: ${last.removed.map(esc).join(", ")}</div>` : "");
   h += `<div class="row"><button class="btn" data-md="rebuild" ${MODEL.busy?"disabled":""}>Re-pick the top 10 now</button></div></div>`;
   h += `<div class="card stat"><h3>Your alert rule</h3><div style="font-size:12px;color:var(--mut)">Push alerts come from this rule, not from the bots. It only changes when you say yes.</div>
     <div style="font-size:13px;margin-top:8px">Daily: ${esc(stratDesc(Object.assign({}, live, {tf:"1D", risk:1})))}</div><div style="font-size:13px;margin-top:4px">4 hour: ${esc(stratDesc(Object.assign({}, LAB_LIVE["4H"], {tf:"4H", risk:1})))}</div>`;
   const recs = MODEL.recs||[];
   h += `<div class="sec" style="margin-top:10px">Suggested changes from this rescan</div>` + (recs.length? recs.map(r=>`<div style="font-size:13px;margin-top:6px">${r.add?"➕":"➖"} ${esc(r.text)}</div>`).join("") + `<div style="font-size:12px;color:var(--mut);margin-top:6px">Tell me in the chat if you want any of these on the alert rule.</div>` : `<div style="font-size:13px;color:var(--mut);margin-top:4px">None. The alert rule already lines up with what the top 10 use.</div>`) + `</div>`;
-  const ret = STRATS.filter(s=>s.retired);
-  if(ret.length) h += `<div class="card stat"><details><summary style="cursor:pointer"><b>Retired bots (${ret.length})</b></summary>${ret.map(s=>{ const b = botSummary(s);
-    return `<div class="rk" data-bot="${s.id}" style="cursor:pointer"><div class="nm"><b>${esc(s.name)}</b><div style="font-size:12px;color:var(--mut)">Retired ${new Date(s.retired*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}${b?` · ${sgnM(b.prof)} while it ran`:""}</div></div></div>`; }).join("")}</details></div>`;
+  const ret = STRATS.filter(s=>s.retired).sort((a,b)=>b.retired-a.retired);
+  h += `<div class="sec bigsec">Old bots (${ret.length})</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Bots that drop out of a top 10 keep paper trading here for 24 full months, so you can see if they were dropped too early. If a rescan puts one back in the top 10, it moves back with its whole history.</div>`
+    + (ret.length? ret.map(s=>{ const b = botSummary(s), fd = t=>new Date(t*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}), stop = s.retired + 731*86400;
+      return botTile(s.id, s.name, `<span>${s.model==="1D"?"Daily":"4 hour"} · ${esc(stratDesc(s.cfg))}</span>`, b? b.prof : 0, s.start||1000,
+        `Dropped out ${fd(s.retired)} · ${s.paused? "stopped "+fd(s.paused) : "runs until "+fd(stop)}${b?` · ${b.run.openT.length} open · ${b.run.n} closed since it started`:""}`, null, null, ""); }).join("")
+      : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. The first can drop out at the rescan on 1 January.</div>`);
   const bk = JSON.parse(localStorage.getItem("ps_backup_v62")||"null");
   if(bk) h += `<div class="card stat"><h3>Old setup backup</h3><div style="font-size:12px;color:var(--mut)">Your old strategies and Live trades from before the ${new Date(bk.at).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} clean-up are saved on this phone. Undo puts everything back as it was and drops the new top 10.</div>
     <div class="row"><button class="btn" data-md="export">Download backup</button><button class="btn" data-md="undo">Undo the clean-up</button></div></div>`;
   el.innerHTML = h; }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-md]"); if(!b) return; const k = b.dataset.md;
-  if(k==="rebuild"){ if(!confirm("Re-test every mix and re-pick the top 10 now? Bots that stay keep their paper trades. Any that drop out stop and move to Retired with their results kept. New ones start from now.")) return; MODEL.month = null; renderModel(); return; }
+  if(k==="rebuild"){ if(!confirm("Re-test every mix and re-pick the top 10 now? Bots that stay keep their paper trades. Any that drop out keep running in Old bots for 24 months. New ones start from now.")) return; MODEL.month = null; renderModel(); return; }
   if(k==="export"){ modelExport(); return; }
   if(k==="undo"){ if(confirm("Put back your old strategies and Live trades, and remove the new top 10 bots?")) modelUndo(); return; } });
 
