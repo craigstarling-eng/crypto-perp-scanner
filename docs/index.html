@@ -554,7 +554,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v67"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v68"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1558,25 +1558,28 @@ function scoreTile(r, rank, old){
   const cell = (k,v,c) => `<div class="cell"><span>${k}</span><b class="${c||""}" style="font-size:14px">${v}</b></div>`;
   const expUsd = r.exp!=null? (s.start||1000)*r.exp/100 : null;
   return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
-    <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${tfL}${s.model&&!old?" #"+s.rank:""}${old?" · old bot":""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
+    <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${tfL}${old?" · old bot":` · rated ${s.score||0}/100`}${s.bt?` · last yr ${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}% in testing`:""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
       <div class="tpnl"><b class="${r.b.prof>=0?"up":"dn"}">${sgnM(r.b.prof)}</b><span class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${cell("Trades", `${r.n}${r.run.openT.length?` +${r.run.openT.length} open`:""}`)}${cell("Win rate", r.win==null? "–" : r.win.toFixed(0)+"%")}${cell("Worst drop", r.ddP.toFixed(1)+"%", r.ddP>0?"dn":"")}${cell("Backtest", expUsd==null? "–" : sgnM(expUsd), expUsd!=null&&expUsd>=0?"up":"dn")}</div>
     <div style="font-size:12px;color:var(--mut);margin-top:6px">${Math.round(r.days)} days of paper trading.${r.exp==null? "" : ` Over the same time the backtest made ${r.exp>=0?"+":""}${r.exp.toFixed(1)}% on average.`}${r.st==="behind"? ` <b class="dn">${r.ddP > (s.bt?s.bt.dd:20)? "Its drop is already deeper than anything in testing." : "It's well short of its backtest."}</b>` : ""}</div></div>`; }
 async function renderScore(){
   const el = $("#v-score"); if(!el.innerHTML.trim()) el.innerHTML = `<div class="card" style="font-size:13px;color:var(--mut)">Loading the bots' results…</div>`;
   await modelEnsure(); el.innerHTML = scoreHtml(); }
-function scoreHtml(){
-  const rows = modelBots("1D").concat(modelBots("4H")).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct || y.n-x.n);
-  const old = STRATS.filter(s=>s.retired).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct);
-  const cnt = k => rows.filter(r=>r.st===k).length, tot = rows.reduce((a,r)=>a+r.b.prof,0), closed = rows.reduce((a,r)=>a+r.n,0);
-  let h = `<div class="card stat"><h3>How the bots are really doing</h3><div style="font-size:12px;color:var(--mut)">All 20 bots ranked on their paper results so far, each starting with a pretend $1,000 at 1% a trade. Backtest is what the same bot made on average in testing over the same number of days. Tap a bot for its trades.</div>
-    <div class="grid2" style="margin-top:10px"><div class="cell"><span>All 20 bots together</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)}</b><span>${closed} closed trades</span></div>
+function scoreList(tf){
+  const rows = modelBots(tf).map(scoreRow).filter(Boolean), closed = rows.reduce((a,r)=>a+r.n,0), byPaper = closed >= 10;
+  rows.sort(byPaper? (x,y)=>y.pct-x.pct || y.n-x.n : (x,y)=>(y.s.score||0)-(x.s.score||0) || (y.s.bt?y.s.bt.last:0)-(x.s.bt?x.s.bt.last:0));
+  const old = STRATS.filter(s=>s.retired && s.model===tf).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct);
+  const tot = rows.reduce((a,r)=>a+r.b.prof,0), cnt = k => rows.filter(r=>r.st===k).length, name = tf==="1D"? "daily" : "4 hour";
+  let h = `<div class="sec bigsec">Top 10 ${name} bots</div><div class="card" style="padding:10px 14px"><div class="grid2"><div class="cell"><span>All 10 together</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)}</b><span>${closed} closed trades</span></div>
       <div class="cell"><span>Ahead · on track · behind</span><b><span class="up">${cnt("ahead")}</span> · ${cnt("track")} · <span class="dn">${cnt("behind")}</span></b><span>${cnt("early")} too early to call</span></div></div>
-    ${closed < 50? `<div class="note" style="color:var(--y);margin-top:8px">It's early. With only ${closed} closed trades across all bots, these rankings are mostly luck. A bot needs 5 closed trades before I call it ahead or behind, and a few months before it means much.</div>` : ""}
-    <div style="font-size:12px;color:var(--mut);margin-top:6px"><b class="dn">Behind</b> means its paper drop is deeper than anything in testing, or it's well short of what the backtest made in the same time.</div></div>`;
-  h += rows.length? rows.map((r,i)=>scoreTile(r, i+1, false)).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">${MODEL.busy? "Picking the top 10 bots…" : "The bots are still loading. Tap refresh at the top in a moment."}</div>`;
-  h += `<div class="sec bigsec">Old bots (${old.length})</div>` + (old.length? old.map((r,i)=>scoreTile(r, i+1, true)).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">None yet. Bots that drop out of a top 10 at a monthly rescan show here, still paper trading.</div>`);
+    <div style="font-size:12px;color:${byPaper?"var(--mut)":"var(--y)"};margin-top:8px">${byPaper? "Ranked on paper profit so far." : `Ranked on backtest rating for now, because these bots have only ${closed} closed paper trade${closed===1?"":"s"}. Once they have 10 between them, I rank them on paper profit.`}</div></div>`;
+  h += rows.length? rows.map((r,k)=>scoreTile(r, k+1, false)).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">${MODEL.busy? "Picking the top 10 bots…" : "The bots are still loading. Tap refresh at the top in a moment."}</div>`;
+  if(old.length) h += `<div style="font-size:12px;color:var(--mut);margin:10px 2px 6px">Old ${name} bots (${old.length}), still paper trading</div>` + old.map((r,k)=>scoreTile(r, k+1, true)).join("");
   return h; }
+function scoreHtml(){
+  return `<div class="card stat"><h3>How the bots are really doing</h3><div style="font-size:12px;color:var(--mut)">Each bot started with a pretend $1,000 at 1% a trade. Backtest is what the same bot made on average in testing over the same number of days. Tap a bot for its trades.</div>
+    <div style="font-size:12px;color:var(--mut);margin-top:6px"><b class="dn">Behind</b> means its paper drop is deeper than anything in testing, or it's well short of what the backtest made in the same time. A bot needs 5 closed trades before I call it, and a few months before it means much.</div></div>`
+    + scoreList("1D") + scoreList("4H"); }
 async function renderModel(){
   const el = $("#v-model"); await modelEnsure(); await Promise.all([labLoad("regime"), labLoad("lab_styles"), labLoad("breadth")]); MODEL.seen = true; saveModel();
   const last = (MODEL.log||[])[0], live = LAB_LIVE["1D"];
