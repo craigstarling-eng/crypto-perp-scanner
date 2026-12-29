@@ -1,0 +1,293 @@
+{
+ "cut": "2025-12-29",
+ "today": {
+  "risk": 0.17692794408269172,
+  "above_band": false,
+  "below_band": true,
+  "slope50": -0.01739672632100429,
+  "reg_z": -1.8324694192052213
+ },
+ "signals": 568,
+ "rows": [
+  {
+   "group": "base",
+   "test": "Live daily rule filters, premium skip, size by volatility (no best-2-a-day cap)",
+   "earlier": {
+    "trades": 168,
+    "win%": 34.5,
+    "end": 2411,
+    "profit": 1411,
+    "pct": 141.1,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 35.2,
+    "end": 1629,
+    "profit": 629,
+    "pct": 62.9,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "cowen risk",
+   "test": "Longs only while BTC risk is under 0.5",
+   "earlier": {
+    "trades": 168,
+    "win%": 34.5,
+    "end": 2411,
+    "profit": 1411,
+    "pct": 141.1,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 35.2,
+    "end": 1629,
+    "profit": 629,
+    "pct": 62.9,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "cowen risk",
+   "test": "Longs only while BTC risk is under 0.6",
+   "earlier": {
+    "trades": 168,
+    "win%": 34.5,
+    "end": 2411,
+    "profit": 1411,
+    "pct": 141.1,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 35.2,
+    "end": 1629,
+    "profit": 629,
+    "pct": 62.9,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "cowen risk",
+   "test": "Longs only while BTC risk is under 0.7",
+   "earlier": {
+    "trades": 168,
+    "win%": 34.5,
+    "end": 2411,
+    "profit": 1411,
+    "pct": 141.1,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 35.2,
+    "end": 1629,
+    "profit": 629,
+    "pct": 62.9,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "cowen risk",
+   "test": "Longs under 0.6 risk, shorts over 0.4",
+   "earlier": {
+    "trades": 164,
+    "win%": 34.8,
+    "end": 3321,
+    "profit": 2321,
+    "pct": 232.1,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 82,
+    "win%": 32.9,
+    "end": 1455,
+    "profit": 455,
+    "pct": 45.5,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "cowen band",
+   "test": "Longs only above the bull market support band, shorts only below it",
+   "earlier": {
+    "trades": 61,
+    "win%": 34.4,
+    "end": 1784,
+    "profit": 784,
+    "pct": 78.4,
+    "worst_drop%": -11.7
+   },
+   "last_year": {
+    "trades": 19,
+    "win%": 52.6,
+    "end": 1324,
+    "profit": 324,
+    "pct": 32.4,
+    "worst_drop%": -1.4
+   }
+  },
+  {
+   "group": "cowen band",
+   "test": "Skip longs below the bull market support band",
+   "earlier": {
+    "trades": 146,
+    "win%": 32.9,
+    "end": 1878,
+    "profit": 878,
+    "pct": 87.8,
+    "worst_drop%": -11.1
+   },
+   "last_year": {
+    "trades": 29,
+    "win%": 55.2,
+    "end": 1499,
+    "profit": 499,
+    "pct": 49.9,
+    "worst_drop%": -2.7
+   }
+  },
+  {
+   "group": "cowen slope",
+   "test": "Longs only while BTC's 50-week average is rising, shorts while falling",
+   "earlier": {
+    "trades": 82,
+    "win%": 31.7,
+    "end": 2721,
+    "profit": 1721,
+    "pct": 172.1,
+    "worst_drop%": -11.9
+   },
+   "last_year": {
+    "trades": 16,
+    "win%": 37.5,
+    "end": 1078,
+    "profit": 78,
+    "pct": 7.8,
+    "worst_drop%": -3.5
+   }
+  },
+  {
+   "group": "cowen logreg",
+   "test": "Skip longs when BTC is more than 1 band above its log regression line",
+   "earlier": {
+    "trades": 168,
+    "win%": 34.5,
+    "end": 2411,
+    "profit": 1411,
+    "pct": 141.1,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 35.2,
+    "end": 1629,
+    "profit": 629,
+    "pct": 62.9,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "cowen logreg",
+   "test": "Longs only when BTC is below its log regression line",
+   "earlier": {
+    "trades": 160,
+    "win%": 34.4,
+    "end": 1663,
+    "profit": 663,
+    "pct": 66.3,
+    "worst_drop%": -9.1
+   },
+   "last_year": {
+    "trades": 88,
+    "win%": 35.2,
+    "end": 1629,
+    "profit": 629,
+    "pct": 62.9,
+    "worst_drop%": -9.3
+   }
+  },
+  {
+   "group": "momentum",
+   "test": "Coin's own 30-day return agrees with the trade",
+   "earlier": {
+    "trades": 154,
+    "win%": 36.4,
+    "end": 2349,
+    "profit": 1349,
+    "pct": 134.9,
+    "worst_drop%": -9.7
+   },
+   "last_year": {
+    "trades": 77,
+    "win%": 35.1,
+    "end": 1592,
+    "profit": 592,
+    "pct": 59.2,
+    "worst_drop%": -10.5
+   }
+  },
+  {
+   "group": "momentum",
+   "test": "Coin's own 90-day return agrees with the trade",
+   "earlier": {
+    "trades": 120,
+    "win%": 35.8,
+    "end": 1379,
+    "profit": 379,
+    "pct": 37.9,
+    "worst_drop%": -12.0
+   },
+   "last_year": {
+    "trades": 71,
+    "win%": 33.8,
+    "end": 1339,
+    "profit": 339,
+    "pct": 33.9,
+    "worst_drop%": -6.5
+   }
+  },
+  {
+   "group": "momentum",
+   "test": "Price on the right side of a rising/falling 20-day average",
+   "earlier": {
+    "trades": 113,
+    "win%": 37.2,
+    "end": 3220,
+    "profit": 2220,
+    "pct": 222.0,
+    "worst_drop%": -9.0
+   },
+   "last_year": {
+    "trades": 64,
+    "win%": 34.4,
+    "end": 1616,
+    "profit": 616,
+    "pct": 61.6,
+    "worst_drop%": -9.2
+   }
+  },
+  {
+   "group": "macro",
+   "test": "Skip entries on or the day before a CPI release",
+   "earlier": {
+    "trades": 164,
+    "win%": 34.8,
+    "end": 2210,
+    "profit": 1210,
+    "pct": 121.0,
+    "worst_drop%": -9.9
+   },
+   "last_year": {
+    "trades": 85,
+    "win%": 35.3,
+    "end": 1621,
+    "profit": 621,
+    "pct": 62.1,
+    "worst_drop%": -9.3
+   }
+  }
+ ]
+}
