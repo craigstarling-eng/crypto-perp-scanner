@@ -554,7 +554,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v70"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v71"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -718,7 +718,7 @@ function liveDetails(s, rep){
   const rows = liveRowsFor(s.cfg); const run = rows? labRunFor(rows, s.live, s.liveStop || 9e9, Object.assign({}, s.cfg, {start: liveBalance()})) : null;
   const bi = run? botInsights(s, run, rep) : null;
   const list = lt.slice().sort((a,b)=>(a.closed?1:0)-(b.closed?1:0) || b.opened-a.opened).slice(0,12).map(t=>{ const p = pnlOf(t), sd = t.side==="LONG";
-    return `<div style="display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)"><span class="pill ${sd?"L":"S"}">${sd?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+    return `<div style="display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)"><span class="pill ${sd?"L":"S"}">${sd?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>${t.bf?BFM:""}
       <span style="font-size:11px;color:${isAssumed(t)?"var(--y)":"#ffb067"}">${isAssumed(t)?"assumed":"confirmed"}${t.closed?", closed":""}</span><b class="${p>=0?"up":"dn"}" style="margin-left:auto">${sgnM(p)}</b></div>`; }).join("");
   return `<details style="margin-top:8px;border:1px solid var(--o);border-radius:12px;padding:8px 10px"><summary style="font-size:13px"><b style="color:#ffb067">Live details</b></summary>
     <div style="font-size:12px;margin-top:6px">Since ${new Date(s.live*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}: ${lt.length} signals in LIVE.
@@ -1018,10 +1018,16 @@ function liveRowsFor(cfg){
   if(cfg.style && cfg.style!=="rule") return styleLiveRows(cfg);
   const d = LABD["live_"+cfg.tf.toLowerCase()]; return d? rowsFor(cfg, d, true) : null;
 }
-function botRun(s, cfg){
+// Backfill (his ask 29 Dec): the top 10 bots also take the signals from the start of the month before they started.
+// Those trades carry a small grey "backfilled" mark, and the Scoreboard's honest checks use forward trades only.
+const BF_START = 1796083200;   // 1 Dec 2026 00:00 UTC
+function monthStart(ts){ const d = new Date(ts*1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)/1000; }
+function botRun(s, cfg, fwdOnly){
   cfg = Object.assign({}, cfg || s.cfg, {start: s.start || S.acct, flows: s.flows || []}); if(!s.dep) return null;
   const rows = liveRowsFor(cfg); if(!rows) return null;
-  return labRunFor(rows, s.dep, s.paused || 9e9, cfg);
+  const from = !fwdOnly && s.bf && s.bf < s.dep? s.bf : s.dep, run = labRunFor(rows, from, s.paused || 9e9, cfg);
+  run.closedT.concat(run.openT).forEach(t=>{ t.bf = t.t < s.dep; }); run.bfN = run.closedT.concat(run.openT).filter(t=>t.bf).length;
+  return run;
 }
 // Risky: weak rating, a deep worst drop at its own risk level, or more than 2% a trade
 function riskInfo(s){
@@ -1173,7 +1179,7 @@ function realView(){
   const row = t => { const px = t.closed? t.exitPx : pxNow(t), pnl = realPnl(t, px), s = t.side==="LONG"?1:-1;
     const pastStop = !t.closed && t.stop && s*(px - t.stop) <= 0, ex = !t.closed && exitSaid(t);
     const asm = isAssumed(t);
-    return `<div class="card" style="${asm?"border:2px dashed var(--y)":"border-left:3px solid var(--o)"}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${asm?'<span class="badge assumed">TO CONFIRM</span>':'<span class="badge live">YOU TOOK IT</span>'}<span class="pill ${s>0?"L":"S"}">${t.side}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+    return `<div class="card" style="${asm?"border:2px dashed var(--y)":"border-left:3px solid var(--o)"}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${asm?'<span class="badge assumed">TO CONFIRM</span>':'<span class="badge live">YOU TOOK IT</span>'}<span class="pill ${s>0?"L":"S"}">${t.side}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>${t.bf?BFM:""}
       <b class="${pnl>=0?"up":"dn"}" style="margin-left:auto">${sgnM(pnl)} (${(pnl/S.acct*100>=0?"+":"")}${(pnl/S.acct*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;color:var(--mut);margin-top:6px">Entry ${fmt(t.entry)} · ${t.closed?"Exit "+fmt(t.exitPx):"Now "+fmt(px)} · Size ${money(t.size)}${t.lev?" at "+t.lev+"x":""}${t.stop?" · Stop "+fmt(t.stop):""}${t.tp1?" · TP1 "+fmt(t.tp1):""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">From ${esc((STRATS.find(x=>x.id===t.src)||{}).name || t.srcName || "Scanner")} · opened ${whenTxt(t.opened || (t.t? t.t*1000 : null))}${t.closed?" · closed "+whenTxt(t.closed):""}</div>
@@ -1287,14 +1293,14 @@ function leadCurve(s, days){
   const key = s.id+"|"+s.dep+"|"+(lab.meta? lab.meta.made : lab.made)+"|"+days; if(LEADC[key] !== undefined) return LEADC[key];
   const cfg = Object.assign({}, s.cfg, {start:1000, flows:[]}), rows = s.cfg.style && s.cfg.style!=="rule"? (styleRows(cfg)||{}).rows : rowsFor(cfg, lab);
   if(!rows || !rows.length){ LEADC[key] = null; return null; }
-  const end = Math.min(s.dep, Math.max(...rows.map(r=>r.t)) + 86400), r = labRunFor(rows, end - days*86400, end, cfg);
+  const end = Math.min(s.bf && s.bf < s.dep? s.bf : s.dep, Math.max(...rows.map(r=>r.t)) + 86400), r = labRunFor(rows, end - days*86400, end, cfg);
   let c = r.curve.filter(p=>p[0] >= end - days*86400); if(!c.length) c = [[end - days*86400, 1000]];
   c = [[end - days*86400, c[0][1]]].concat(c, [[end, r.bal]]); const k = (s.start||1000)/(r.bal||1);
   return LEADC[key] = {pts: c.map(p=>[p[0], p[1]*k]), pct: (r.bal/1000-1)*100, n: r.n, days}; }
 function joinChart(s, run){
-  const lead = leadCurve(s), start = s.start||1000, dep = s.dep, now = Math.min(Date.now()/1000, s.paused||9e12);
-  const paper = run? run.curve.filter(p=>p[0] >= dep).concat([[now, run.bal + run.openPnl]]) : [[now, start]];
-  const P = [[dep, start]].concat(paper), L = lead? lead.pts : [];
+  const lead = leadCurve(s), start = s.start||1000, dep = s.dep, from = s.bf && s.bf < s.dep? s.bf : dep, now = Math.min(Date.now()/1000, s.paused||9e12);
+  const paper = run? run.curve.filter(p=>p[0] >= from).concat([[now, run.bal + run.openPnl]]) : [[now, start]];
+  const P = [[from, start]].concat(paper), L = lead? lead.pts : [];
   const all = L.concat(P), xs = all.map(p=>p[0]), ys = all.map(p=>p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(Math.max(...xs), x0+1), y0 = Math.min(...ys), y1 = Math.max(...ys), span = Math.max(y1-y0, start*0.01);
   const X = x => 4+(x-x0)/(x1-x0)*292, Y = y => 50-(y-y0)/span*40, path = c => c.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("");
@@ -1304,7 +1310,7 @@ function joinChart(s, run){
     ${L.length? `<path d="${path(L)}" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="3 3" opacity=".8"/>` : ""}
     <line x1="${mx}" y1="4" x2="${mx}" y2="54" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 2"/>
     <path d="${path(P)}" fill="none" stroke="${up?"var(--g)":"var(--r)"}" stroke-width="2.2"/></svg>
-    <div style="font-size:11px;color:var(--dim);display:flex;justify-content:space-between;gap:8px"><span>${lead? `Dotted: backtest, last ${Math.round(lead.days/30)} months (${lead.pct>=0?"+":""}${lead.pct.toFixed(0)}%, ${lead.n} trades)` : ""}</span><span>Solid: paper from ${dd}</span></div>`; }
+    <div style="font-size:11px;color:var(--dim);display:flex;justify-content:space-between;gap:8px"><span>${lead? `Dotted: backtest, last ${Math.round(lead.days/30)} months (${lead.pct>=0?"+":""}${lead.pct.toFixed(0)}%, ${lead.n} trades)` : ""}</span><span>${from < dep? `Solid: paper from ${new Date(from*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}, backfilled until the line at ${dd}` : `Solid: paper from ${dd}`}</span></div>`; }
 function tfHours(tf){ return tf==="1D"? 24 : tf==="4H"? 4 : 1; }
 function dur(h){ return h < 48? Math.round(h)+" hours" : (h/24).toFixed(h<240?1:0)+" days"; }
 function evList(evs){ if(!evs || !evs.length) return "";
@@ -1312,6 +1318,7 @@ function evList(evs){ if(!evs || !evs.length) return "";
 const PLANS = {};
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-cpt]"); if(!b) return; const txt = PLANS[b.dataset.cpt]; if(!txt) return;
   (navigator.clipboard? navigator.clipboard.writeText(txt) : Promise.reject()).then(()=>toast("Copied. Paste it wherever you like."), ()=>{ prompt("Copy this:", txt); }); });
+const BFM = ` <span title="Taken before the bot started, from the same data it was picked on" style="font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 4px">backfilled</span>`;
 function paperTradeCard(t, cfg, base){
   const s = t.side>0? 1 : -1, I = t.info || {}, px = D.live[t.sym] ?? t.last, e = I.entry || t.entry, stage = I.stage||0;
   const riskPx = e && I.stop!=null ? Math.abs(e - (stage? (e - s*Math.abs(I.be-e)) : I.stop)) : null;
@@ -1327,7 +1334,7 @@ function paperTradeCard(t, cfg, base){
   else if(stage===1) wait = `Stop is at entry, so the worst case now is about break-even after fees. Half comes off at ${fmt(I.tp1)}.`;
   else wait = ex==="safer"? "Half banked. The rest closes when Supertrend flips on a daily close." : ex==="targets"? "Half banked. The rest closes at the second target or back at entry." : "Half banked. The rest follows a trailing stop.";
   const Rm = t.R, mood = t.wait? "" : Rm>=1? `Up ${Rm.toFixed(1)}x what was risked at the last close.` : Rm>=0? `Up ${(Rm*100).toFixed(0)}% of what was risked at the last close.` : `Down ${(-Rm*100).toFixed(0)}% of what was risked at the last close.`;
-  return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:6px"><span class="pill ${s>0?"L":"S"}">${s>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+  return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:6px"><span class="pill ${s>0?"L":"S"}">${s>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>${t.bf?BFM:""}
       <b class="${usd>=0?"up":"dn"}" style="margin-left:auto">${t.wait?"waiting":`${sgnM(usd)} (${pct>=0?"+":""}${pct.toFixed(2)}%)`}</b></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(e)} · now ${fmt(px)}${I.stop!=null?` · stop ${fmt(I.stop)}${toStop!=null?` (${toStop.toFixed(1)}% away)`:""}`:""}${toTp!=null&&toTp>0&&ex!=="st"&&(!cfg.style||cfg.style==="rule"||cfg.style==="scalp1h")?` · TP1 ${fmt(I.tp1)} (${toTp.toFixed(1)}% away)`:""} · in for ${dur(hrs)}</div>
     <div style="font-size:12px;margin-top:4px">${mood} ${wait}</div>${evList(I.events)}
@@ -1357,7 +1364,7 @@ function botCardHtml(s, openDet){
     const closedEv = run.closedT.slice().sort((a,b)=>b.x-a.x).slice(0,5);
     return `<div class="card" style="border:1px solid rgba(124,140,255,.5)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${BADGE.paper}<b>${esc(s.name)}</b><b class="${prof>=0?"up":"dn"}" style="margin-left:auto">${dd(sgnM(prof), ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))} (${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}%)</b></div>
       <div style="font-size:12px;margin-top:2px">Balance <b>${money(run.bal + run.openPnl)}</b> · started with ${money(run.start)}${run.netFlow?` · ${run.netFlow>0?"added":"taken out"} ${money(Math.abs(run.netFlow))}`:""} · profit ${(prof/(run.start+Math.max(0,run.netFlow))*100).toFixed(2)}% of money put in</div>
-      <div style="font-size:12px;color:var(--mut)">Since ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})} · ${dd(run.n+" closed", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))}${run.n?`, ${dd(Math.round(100*run.wins/run.n)+"% won", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D", {filt:"win"}))}`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
+      <div style="font-size:12px;color:var(--mut)">Since ${new Date(((s.bf&&s.bf<s.dep)?s.bf:s.dep)*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}${run.bfN?` (${run.bfN} backfilled before ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})})`:""} · ${dd(run.n+" closed", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"))}${run.n?`, ${dd(Math.round(100*run.wins/run.n)+"% won", ddRun(run, s.name+": paper trades", s.cfg.tf||"1D", {filt:"win"}))}`:""} · ${run.openT.length} open${rep?` · rating ${rep.score}/100`:""}</div>
       <div style="font-size:12px;margin-top:4px">${vs}</div>${(()=>{ const bi = botInsights(s, run, rep); BI_CACHE[s.id] = bi; return bi.flagHtml; })()}
       <details style="margin-top:6px" ${openDet?"open":""}><summary style="font-size:13px">Bot details</summary>${BI_CACHE[s.id].body}</details>
       ${run.openT.map(t=>paperTradeCard(t, Object.assign({__name:s.short||s.name}, s.cfg), run.start)).join("") || `<div style="font-size:12px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">No open trades. ${s.cfg.style==="scalp1h"?"Hourly signals come every hour.":(s.cfg.tf==="1D"||(s.cfg.style&&s.cfg.style!=="rule"))?"Daily signals come once a day, just after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`}
@@ -1452,7 +1459,7 @@ function modelApply(picks){
       else if(s){ entry.kept.push(s.name); }
       else { s = STRATS.find(x=>!x.model && sameCfg(x.cfg, r.cfg));
         if(!s){ s = {id:now.toString(36)+"m"+tf+rank, name:sensibleName(Object.assign({}, r.cfg)), cfg:Object.assign({}, r.cfg), made:now, start:1000, flows:[]}; STRATS.push(s); }
-        Object.assign(s, {dep: s.dep && !s.paused? s.dep : now, paused:null, retired:null, start:s.start||1000, flows:s.flows||[]}); entry.added.push(s.name); }
+        Object.assign(s, {dep: s.dep && !s.paused? s.dep : now, paused:null, retired:null, start:s.start||1000, flows:s.flows||[]}); if(!s.bf) s.bf = monthStart(s.dep); entry.added.push(s.name); }
       Object.assign(s, {model:tf, cat:catOf(r.cfg), rank:rank+1, score:r.score, short:shortName(r.cfg), bt:{last:r.lastPct, earlier:(r.a.bal/S.acct-1)*100, dd:r.dd, n:r.a.n+r.b.n}});
       MODEL.picks[tf].push(s.id); keep.add(s.id); }); });
   STRATS.forEach(s=>{ if(s.model && !keep.has(s.id) && !s.retired){ s.retired = now; entry.removed.push(s.name); } });   // keeps paper trading in Old bots
@@ -1470,6 +1477,7 @@ function modelRecs(picks){
 async function modelEnsure(){
   await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles"), liveLoad("1D"), liveLoad("4H"), liveLoad("styles")]);
   if(!localStorage.getItem("ps_cleanup_v62")) modelCleanup();
+  if(!localStorage.getItem("ps_bf_v71")){ STRATS.forEach(s=>{ if(s.model && s.dep && !s.bf) s.bf = Math.min(BF_START, s.dep); }); saveStrats(); localStorage.setItem("ps_bf_v71","1"); }
   const tnow = Math.floor(Date.now()/1000); let ch = false;   // old bots run for 24 full months after they drop out, then stop
   STRATS.forEach(s=>{ if(s.retired && !s.paused && tnow - s.retired > 731*86400){ s.paused = s.retired + 731*86400; ch = true; } }); if(ch) saveStrats();
   if(!MODEL.busy && modelLabMonth() && MODEL.month !== modelLabMonth()){ await modelBuild(); return true; }
@@ -1511,7 +1519,7 @@ function mdTile(s){
   const stats = s.bt? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${cell("Last year", (s.bt.last>=0?"+":"")+s.bt.last.toFixed(0)+"%", s.bt.last>=0?"up":"dn")}${cell("Earlier yrs", (s.bt.earlier>=0?"+":"")+s.bt.earlier.toFixed(0)+"%", s.bt.earlier>=0?"up":"dn")}${cell("Worst drop", s.bt.dd.toFixed(0)+"%", "dn")}
     ${st? cell("Win rate", st.win.toFixed(0)+"%") + cell("Avg win / loss", `+${(st.avgWin).toFixed(1)}% / ${(st.avgLoss).toFixed(1)}%`) + cell("Trades/month", st.perMonth.toFixed(1)) : ""}</div>` : "";
   const curve = live && b.run.curve.length>2? b.run.curve.concat([[Date.now()/1000, b.run.bal+b.run.openPnl]]) : null, joined = "";
-  const paper = live? `Paper since ${since}: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}` : `Paper started ${since}, waiting for its first signal.`;
+  const paper = live? `Paper: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}${b.run.bfN? `${BFM.replace("backfilled", b.run.bfN+" backfilled")} before ${since}` : ""}` : `Paper started ${since}, waiting for its first signal.`;
   return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
     <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div style="margin-top:2px"><span class="tag" style="font-size:11px">${esc((CATS.find(c=>c[0]===(s.cat||catOf(s.cfg)))||[0,""])[1])}</span></div><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
       <div class="tpnl"><b class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</b><span>paper</span></div></div>
@@ -1569,14 +1577,14 @@ async function renderToday(){
   el.innerHTML = h; }
 // ---------- Scoreboard: real paper results so far vs what the backtest made over the same time
 function scoreRow(s){
-  const b = botSummary(s); if(!b || !s.dep) return null; const run = b.run, start = s.start||1000;
-  const days = Math.max(0, ((s.paused||Date.now()/1000) - s.dep)/86400), pct = b.prof/start*100;
+  const b = botSummary(s); if(!b || !s.dep) return null; const start = s.start||1000, run = botRun(s, null, true) || b.run, fprof = run.profit + run.openPnl;
+  const days = Math.max(0, ((s.paused||Date.now()/1000) - s.dep)/86400), pct = fprof/start*100;
   const exp = s.bt? (Math.pow(Math.max(0.01, 1+s.bt.last/100), days/365)-1)*100 : null, ddP = -(run.dd||0)*100, n = run.n;
   let st = "early";
   if(n >= 5){ const btdd = s.bt? s.bt.dd : 20;
     if(ddP > btdd || (exp!=null && pct < exp - Math.max(3, btdd/2))) st = "behind";
     else if(exp!=null && pct >= exp) st = "ahead"; else st = "track"; }
-  return {s, b, run, pct, exp, ddP, n, days, st, win: n? 100*run.wins/n : null}; }
+  return {s, b, run, pct, exp, ddP, n, days, st, fprof, bfProf: b.prof - fprof, bfN: b.run.bfN||0, win: n? 100*run.wins/n : null}; }
 const SCN = {ahead:["Ahead","good"], track:["On track",""], behind:["Behind","bad"], early:["Too early",""]};
 function scoreTile(r, rank, old){
   const s = r.s, [lbl, cls] = SCN[r.st], tfL = s.model==="1D"? "Daily" : "4 hour";
@@ -1584,21 +1592,22 @@ function scoreTile(r, rank, old){
   const expUsd = r.exp!=null? (s.start||1000)*r.exp/100 : null;
   return `<div class="card tile" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
     <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${tfL}${old?" · old bot":` · rated ${s.score||0}/100`}${s.bt?` · last yr ${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}% in testing`:""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
-      <div class="tpnl"><b class="${r.b.prof>=0?"up":"dn"}">${sgnM(r.b.prof)}</b><span class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</span></div></div>
+      <div class="tpnl"><b class="${r.fprof>=0?"up":"dn"}">${sgnM(r.fprof)}</b><span class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${cell("Trades", `${r.n}${r.run.openT.length?` +${r.run.openT.length} open`:""}`)}${cell("Win rate", r.win==null? "–" : r.win.toFixed(0)+"%")}${cell("Worst drop", r.ddP.toFixed(1)+"%", r.ddP>0?"dn":"")}${cell("Backtest", expUsd==null? "–" : sgnM(expUsd), expUsd!=null&&expUsd>=0?"up":"dn")}</div>
     ${r.run.curve.length>2? miniCurve(r.run.curve.concat([[Date.now()/1000, r.run.bal+r.run.openPnl]])) : ""}
+    ${r.bfN? `<div style="font-size:11px;color:var(--dim);margin-top:4px">Plus ${sgnM(r.bfProf)} from ${r.bfN} backfilled trade${r.bfN===1?"":"s"} before ${new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}, not counted here.</div>` : ""}
     <div style="font-size:12px;color:var(--mut);margin-top:6px">${Math.round(r.days)} days of paper trading.${r.exp==null? "" : ` Over the same time the backtest made ${r.exp>=0?"+":""}${r.exp.toFixed(1)}% on average.`}${r.st==="behind"? ` <b class="dn">${r.ddP > (s.bt?s.bt.dd:20)? "Its drop is already deeper than anything in testing." : "It's well short of its backtest."}</b>` : ""}</div></div>`; }
 async function renderScore(){
   const el = $("#v-score"); if(!el.innerHTML.trim()) el.innerHTML = `<div class="card" style="font-size:13px;color:var(--mut)">Loading the bots' results…</div>`;
   await modelEnsure(); el.innerHTML = scoreHtml(); }
 function scoreList(tf){
-  const rows = modelBots(tf).map(scoreRow).filter(Boolean), closed = rows.reduce((a,r)=>a+r.n,0), byPaper = closed >= 10;
+  const rows = modelBots(tf).map(scoreRow).filter(Boolean), closed = rows.reduce((a,r)=>a+r.n,0), byPaper = closed >= 10, bfAll = rows.reduce((a,r)=>a+r.bfProf,0), bfN = rows.reduce((a,r)=>a+r.bfN,0);
   rows.sort(byPaper? (x,y)=>y.pct-x.pct || y.n-x.n : (x,y)=>(y.s.score||0)-(x.s.score||0) || (y.s.bt?y.s.bt.last:0)-(x.s.bt?x.s.bt.last:0));
   const old = STRATS.filter(s=>s.retired && s.model===tf).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct);
-  const tot = rows.reduce((a,r)=>a+r.b.prof,0), cnt = k => rows.filter(r=>r.st===k).length, name = tf==="1D"? "daily" : "4 hour";
-  let h = `<div class="sec bigsec">Top 10 ${name} bots</div><div class="card" style="padding:10px 14px"><div class="grid2"><div class="cell"><span>All 10 together</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)}</b><span>${closed} closed trades</span></div>
+  const tot = rows.reduce((a,r)=>a+r.fprof,0), cnt = k => rows.filter(r=>r.st===k).length, name = tf==="1D"? "daily" : "4 hour";
+  let h = `<div class="sec bigsec">Top 10 ${name} bots</div><div class="card" style="padding:10px 14px"><div class="grid2"><div class="cell"><span>All 10 together</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)}</b><span>${closed} closed trades since they started</span></div>
       <div class="cell"><span>Ahead · on track · behind</span><b><span class="up">${cnt("ahead")}</span> · ${cnt("track")} · <span class="dn">${cnt("behind")}</span></b><span>${cnt("early")} too early to call</span></div></div>
-    <div style="font-size:12px;color:${byPaper?"var(--mut)":"var(--y)"};margin-top:8px">${byPaper? "Ranked on paper profit so far." : `Ranked on backtest rating for now, because these bots have only ${closed} closed paper trade${closed===1?"":"s"}. Once they have 10 between them, I rank them on paper profit.`}</div></div>`;
+    <div style="font-size:12px;color:${byPaper?"var(--mut)":"var(--y)"};margin-top:8px">${byPaper? "Ranked on paper profit so far." : `Ranked on backtest rating for now, because these bots have only ${closed} closed paper trade${closed===1?"":"s"}. Once they have 10 between them, I rank them on paper profit.`}</div>${bfN? `<div style="font-size:11px;color:var(--dim);margin-top:4px">The ${bfN} backfilled trades from 1 Dec (${sgnM(bfAll)} together) show on each bot's page with a grey mark. They aren't counted here, because the bots were picked on that same data.</div>` : ""}</div>`;
   h += rows.length? rows.map((r,k)=>scoreTile(r, k+1, false)).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">${MODEL.busy? "Picking the top 10 bots…" : "The bots are still loading. Tap refresh at the top in a moment."}</div>`;
   if(old.length) h += `<div style="font-size:12px;color:var(--mut);margin:10px 2px 6px">Old ${name} bots (${old.length}), still paper trading</div>` + old.map((r,k)=>scoreTile(r, k+1, true)).join("");
   return h; }
@@ -1702,7 +1711,7 @@ async function renderBotsOld(){
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><b class="${prof>=0?"up":"dn"}" style="font-size:20px">${sgnM(prof)}</b><span style="font-size:12px;color:var(--mut)">${(prof/S.acct*100).toFixed(2)}% of account · ${run.n} closed · ${run.n?Math.round(100*run.wins/run.n):0}% won</span></div>
         <div style="font-size:12px;color:var(--mut)">${run.openT.length} open${run.openT.length?`, ${sgnM(run.openPnl)} right now`:""}</div>
         ${miniCurve(run.curve)}
-        ${run.openT.map((t,k)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px"><span class="pill ${t.side>0?"L":"S"}">${t.side>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>
+        ${run.openT.map((t,k)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px"><span class="pill ${t.side>0?"L":"S"}">${t.side>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>${t.bf?BFM:""}
           <span class="${t.R>=0?"up":"dn"}">${t.wait?"waiting for entry":sgnM(t.stake*t.R)}</span>${REAL.some(x=>x.src===s.id && x.sym===t.sym && x.t===t.t && (x.side==="LONG")===(t.side>0))? `<button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px;background:var(--o);color:#1a0d00;border:0" data-st="lfilter|${s.id}">In Live ✓</button>` : `<button class="btn" style="flex:none;margin-left:auto;padding:6px 10px;font-size:12px" data-st="btake|${s.id}|${t.sym}~${t.t}~${t.side}">I took this trade</button>`}</div>`).join("")}
         ${!run.n && !run.openT.length? `<div style="font-size:12px;color:var(--dim);margin-top:6px">No trades yet. ${s.cfg.tf==="1D"?"Daily signals come once a day after 11am Sydney time.":"4 hour signals come every 4 hours."}</div>`:""}</div>`; }
     if(realS.length) h += `<div style="font-size:12px;margin-top:8px">${BADGE.live} Your real trades from this strategy: ${realS.length}, closed profit <b class="${realPnlS>=0?"up":"dn"}">${sgnM(realPnlS)}</b></div>`;
@@ -2233,8 +2242,8 @@ const DDR = new Map(); let DDN = 0; const DDSTACK = [];
 function dd(label, spec){ if(!spec) return label; const id = "d"+(++DDN); DDR.set(id, spec); if(DDR.size > 4000) DDR.delete(DDR.keys().next().value);
   return `<span class="dd" data-dd="${id}" role="button" tabindex="0">${label}</span>`; }
 function ddNorm(run, tf){ const base = run.start || S.acct;
-  return run.closedT.map(t=>({t:t.t, x:t.x, usd:t.stake*t.R, sym:t.sym || rankSym(t.rank), side:t.side>0?"LONG":"SHORT", tf:t.tf||tf}))
-    .concat((run.openT||[]).map(t=>({t:t.t, x:null, usd:t.stake*(t.wait?0:t.R), sym:t.sym || rankSym(t.rank), side:t.side>0?"LONG":"SHORT", tf:t.tf||tf, open:true}))); }
+  return run.closedT.map(t=>({t:t.t, x:t.x, usd:t.stake*t.R, sym:t.sym || rankSym(t.rank), side:t.side>0?"LONG":"SHORT", tf:t.tf||tf, bf:t.bf}))
+    .concat((run.openT||[]).map(t=>({t:t.t, x:null, usd:t.stake*(t.wait?0:t.R), sym:t.sym || rankSym(t.rank), side:t.side>0?"LONG":"SHORT", tf:t.tf||tf, open:true, bf:t.bf}))); }
 function ddRun(run, title, tf, extra){ return run? Object.assign({kind:"trades", title, trades:ddNorm(run, tf), base:run.start||S.acct, curve:run.curve}, extra||{}) : null; }
 function ddReal(list, title, extra){ return Object.assign({kind:"trades", title, base:liveStart(), trades:list.map(t=>({t:Math.floor((t.opened||t.t*1000)/1000), x:t.closed? Math.floor(t.closed/1000) : null,
   usd: realPnl(t, t.closed? t.exitPx : pxNow(t)), sym:t.sym, side:t.side, tf:t.tf, open:!t.closed, real:t.id}))}, extra||{}); }
@@ -2245,7 +2254,7 @@ const ddDate = ts => new Date(ts*1000).toLocaleDateString("en-AU",{day:"numeric"
 function ddRows(tr, base){
   return tr.map(t=>`<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:13px">
       <span class="pill ${t.side==="LONG"?"L":"S"}">${t.side==="LONG"?"L":"S"}</span>${dd(`<b>${esc(t.sym)}</b>`, {kind:"coin", sym:t.sym, tf:t.tf, title:t.sym, trades:DDSTACK[DDSTACK.length-1].trades.filter(x=>x.sym===t.sym), base})}<span class="pill tf">${t.tf||""}</span>
-      <span style="font-size:11px;color:var(--dim)">${ddDate(t.t)}${t.open?" · open":t.x?" → "+ddDate(t.x):""}</span>
+      <span style="font-size:11px;color:var(--dim)">${ddDate(t.t)}${t.open?" · open":t.x?" → "+ddDate(t.x):""}${t.bf?BFM:""}</span>
       <span style="margin-left:auto;text-align:right"><b class="${t.usd>=0?"up":"dn"}">${sgnM(t.usd)}</b><span style="display:block;font-size:10px;color:var(--mut)">${(t.usd/base*100>=0?"+":"")}${(t.usd/base*100).toFixed(2)}%</span></span></div>`).join("");
 }
 function ddSummary(tr, base){ const cl = tr.filter(t=>!t.open), tot = tr.reduce((a,t)=>a+t.usd,0), w = cl.filter(t=>t.usd>0).length;
