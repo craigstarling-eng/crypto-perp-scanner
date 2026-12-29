@@ -1,39 +1,51 @@
 # Latest 4H scan
 
 ```
-score 37
-🔴 SHORT VVV · 4H · 3/5
-Signals: RSI, BB, VOL
-Entry: ~$37.06
-Stop: $39.02 (5.3% away)
-TP1: $33.14
-TP2: $31.18
-Leverage: up to 11x (liq ~$40.24)
-Size at 1% risk on $1,000: $189 position, $17 margin
-Against the 200 EMA trend. BTC 4H is below its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 33
-🟢 LONG STRK · 4H · 3/5
-Signals: RSI, EMA, VOL
-Entry: ~$0.0590
-Stop: $0.0550 (6.9% away)
-TP1: $0.0671
-TP2: $0.0712
-Leverage: up to 9x (liq ~$0.0528)
-Size at 1% risk on $1,000: $146 position, $16 margin
+score 42
+🔴 SHORT AAVE · 4H · 3/5
+Signals: RSI, MACD, EMA
+Entry: ~$91.30
+Stop: $94.93 (4.0% away)
+TP1: $84.04
+TP2: $80.41
+Leverage: up to 15x (liq ~$97.02)
+Size at 1% risk on $1,000: $252 position, $17 margin
 With the 200 EMA trend. BTC 4H is below its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 
+score 42
+🔴 SHORT SPX · 4H · 3/5
+Signals: RSI, EMA, VOL
+Entry: ~$0.2623
+Stop: $0.2737 (4.3% away)
+TP1: $0.2396
+TP2: $0.2282
+Leverage: up to 14x (liq ~$0.2797)
+Size at 1% risk on $1,000: $231 position, $16 margin
+With the 200 EMA trend. BTC 4H is below its 50 EMA.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
+score 37
+🔴 SHORT BTC · 4H · 3/5
+Signals: RSI, EMA, BB
+Entry: ~$47,829
+Stop: $48,982 (2.4% away)
+TP1: $45,524
+TP2: $44,371
+Leverage: up to 20x (liq ~$50,173)
+Size at 1% risk on $1,000: $415 position, $21 margin
+With the 200 EMA trend.
+Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
+
 score 33
-🟢 LONG GRASS · 4H · 3/5
-Signals: RSI, MACD, VOL
-Entry: ~$0.3436
-Stop: $0.3252 (5.4% away)
-TP1: $0.3805
-TP2: $0.3989
-Leverage: up to 11x (liq ~$0.3137)
-Size at 1% risk on $1,000: $186 position, $17 margin
+🟢 LONG ALGO · 4H · 3/5
+Signals: MACD, BB, VOL
+Entry: ~$0.1129
+Stop: $0.1073 (5.0% away)
+TP1: $0.1241
+TP2: $0.1297
+Leverage: up to 12x (liq ~$0.1040)
+Size at 1% risk on $1,000: $202 position, $17 margin
 With the 200 EMA trend. BTC 4H is below its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 ```
