@@ -216,7 +216,7 @@ async function loadNow(force){
   if(force || changed || sig !== lastSig){ lastSig = sig; render(); }
 }
 
-function size(p){ const risk = S.acct*S.risk/100; const notional = risk/p.stop_pct; return {notional, margin: notional/p.leverage, risk}; }
+function size(p){ const risk = S.acct*S.risk/100*(p.size_mult||1); const notional = risk/p.stop_pct; return {notional, margin: notional/p.leverage, risk}; }
 
 function card(p, i){
   const L = p.side==="LONG", sz = size(p), cls = L?"L":"S";
