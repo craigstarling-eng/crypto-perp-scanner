@@ -553,7 +553,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v62"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v63"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","daily","h4","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1509,7 +1509,7 @@ async function renderModel(){
     <div class="row"><button class="btn" data-md="export">Download backup</button><button class="btn" data-md="undo">Undo the clean-up</button></div></div>`;
   el.innerHTML = h; }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-md]"); if(!b) return; const k = b.dataset.md;
-  if(k==="rebuild"){ MODEL.month = null; renderModel(); return; }
+  if(k==="rebuild"){ if(!confirm("Re-test every mix and re-pick the top 10 now? Bots that stay keep their paper trades. Any that drop out stop and move to Retired with their results kept. New ones start from now.")) return; MODEL.month = null; renderModel(); return; }
   if(k==="export"){ modelExport(); return; }
   if(k==="undo"){ if(confirm("Put back your old strategies and Live trades, and remove the new top 10 bots?")) modelUndo(); return; } });
 
