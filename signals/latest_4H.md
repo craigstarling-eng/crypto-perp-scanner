@@ -2,50 +2,26 @@
 
 ```
 score 42
-🔴 SHORT AAVE · 4H · 3/5
-Signals: RSI, MACD, EMA
-Entry: ~$91.30
-Stop: $94.93 (4.0% away)
-TP1: $84.04
-TP2: $80.41
-Leverage: up to 15x (liq ~$97.02)
-Size at 1% risk on $1,000: $252 position, $17 margin
+🟢 LONG ZEC · 4H · 4/5
+Signals: MACD, EMA, BB, VOL
+Entry: ~$865.05
+Stop: $823.88 (4.8% away)
+TP1: $947.38
+TP2: $988.55
+Leverage: up to 13x (liq ~$801.97)
+Size at 1% risk on $1,000: $210 position, $16 margin
 With the 200 EMA trend. BTC 4H is below its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 
-score 42
-🔴 SHORT SPX · 4H · 3/5
-Signals: RSI, EMA, VOL
-Entry: ~$0.2623
-Stop: $0.2737 (4.3% away)
-TP1: $0.2396
-TP2: $0.2282
-Leverage: up to 14x (liq ~$0.2797)
-Size at 1% risk on $1,000: $231 position, $16 margin
-With the 200 EMA trend. BTC 4H is below its 50 EMA.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 37
-🔴 SHORT BTC · 4H · 3/5
-Signals: RSI, EMA, BB
-Entry: ~$47,829
-Stop: $48,982 (2.4% away)
-TP1: $45,524
-TP2: $44,371
-Leverage: up to 20x (liq ~$50,173)
-Size at 1% risk on $1,000: $415 position, $21 margin
-With the 200 EMA trend.
-Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
-
-score 33
-🟢 LONG ALGO · 4H · 3/5
-Signals: MACD, BB, VOL
-Entry: ~$0.1129
-Stop: $0.1073 (5.0% away)
-TP1: $0.1241
-TP2: $0.1297
-Leverage: up to 12x (liq ~$0.1040)
-Size at 1% risk on $1,000: $202 position, $17 margin
-With the 200 EMA trend. BTC 4H is below its 50 EMA.
+score 28
+🟢 LONG WIF · 4H · 3/5
+Signals: RSI, MACD, VOL
+Entry: ~$0.1178
+Stop: $0.1132 (3.9% away)
+TP1: $0.1270
+TP2: $0.1315
+Leverage: up to 16x (liq ~$0.1109)
+Size at 1% risk on $1,000: $257 position, $16 margin
+Against the 200 EMA trend. BTC 4H is below its 50 EMA.
 Plan: stop to entry once up what you risked, half off at TP1, rest at TP2.
 ```
