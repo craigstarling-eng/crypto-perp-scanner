@@ -1621,10 +1621,10 @@ function yearStats(s){
     const part = first > a + 7*86400? "from "+new Date(first*1000).toLocaleDateString("en-AU",{month:"short"}) : now < b - 86400? "to "+new Date(now*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}) : "";
     out.push({y, pct:(b1/b0-1)*100, part}); }
   return st.years = out; }
-const yy = y => "\u2019"+String(y).slice(2);
+const yy = y => "\u2019"+String(y).slice(2), ypc = v => { const r = Math.round(v); return (r>0?"+":r<0?"-":"")+Math.abs(r)+"%"; };
 function yearFoot(Y){ const p = Y.filter(r=>r.part); return p.length? `* part year: ${p.map(r=>yy(r.y)+" "+r.part).join(", ")}` : ""; }
 function yearRow(s){ const Y = yearStats(s); if(!Y) return ""; const cols = Y.length <= 4? Y.length : Math.ceil(Y.length/2), foot = yearFoot(Y);
-  return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:5px;margin-top:8px">${Y.map(r=>`<div class="cell" style="padding:6px 4px;text-align:center;min-width:0"><span style="white-space:nowrap">${yy(r.y)}${r.part?"*":""}</span><b class="${r.pct>=0?"up":"dn"}" style="font-size:14px;white-space:nowrap">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</b></div>`).join("")}</div>${foot? `<div style="font-size:10px;color:var(--mut);margin-top:3px">${foot}</div>` : ""}`; }
+  return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:5px;margin-top:8px">${Y.map(r=>`<div class="cell" style="padding:6px 4px;text-align:center;min-width:0"><span style="white-space:nowrap">${yy(r.y)}${r.part?"*":""}</span><b class="${Math.round(r.pct)>=0?"up":"dn"}" style="font-size:14px;white-space:nowrap">${ypc(r.pct)}</b></div>`).join("")}</div>${foot? `<div style="font-size:10px;color:var(--mut);margin-top:3px">${foot}</div>` : ""}`; }
 function mdTile(s){
   const b = botSummary(s), st = btStats(s), sc = s.score||0, c = sc>=80?"g":sc>=50?"a":"r", rb = `<span class="rb ${c}">${sc}<small>/100</small></span>`;
   const since = s.dep? new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}) : "", live = b && (b.run.n || b.run.openT.length);
@@ -1651,7 +1651,7 @@ function compareTable(bots){
     ${bots.map(s=>{ const st = btStats(s), b = botSummary(s), Y = yearStats(s)||[]; return `<tbody data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" style="cursor:pointer">
       <tr><td colspan="5" style="text-align:left;padding-top:10px;border-top:1px solid var(--line)"><b>#${s.rank} ${esc(s.short||shortName(s.cfg))}</b>${setTag(s)}</td></tr>
       <tr style="text-align:center"><td>${s.score}</td><td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td>${wlRatio(st)!=null? wlRatio(st).toFixed(1)+"x" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>
-      <tr><td colspan="5" style="font-size:11px;padding-bottom:4px">${Y.map(r=>`<span style="white-space:nowrap;margin-right:8px"><span style="color:var(--mut)">${yy(r.y)}${r.part?"*":""}</span> <b class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</b></span>`).join(" ")}</td></tr></tbody>`; }).join("")}</table>
+      <tr><td colspan="5" style="font-size:11px;padding-bottom:4px">${Y.map(r=>`<span style="white-space:nowrap;margin-right:8px"><span style="color:var(--mut)">${yy(r.y)}${r.part?"*":""}</span> <b class="${Math.round(r.pct)>=0?"up":"dn"}">${ypc(r.pct)}</b></span>`).join(" ")}</td></tr></tbody>`; }).join("")}</table>
     <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest at 1% a trade from $1,000, fees and slippage counted, each year on its own. ${yearFoot(Y0) || "* means part of a year."} Tap a bot to open it.</div></div>`; }
 function mdTfView(tf, set){
   const bn = set==="bn", bots = bn? bnBots(tf) : modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
