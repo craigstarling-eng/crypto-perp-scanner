@@ -278,6 +278,11 @@ async function loadNow(force){
 
 function size(p){ const risk = S.acct*S.risk/100*(p.size_mult||1); const notional = risk/p.stop_pct; return {notional, margin: notional/p.leverage, risk}; }
 
+function nowVsEntry(px, entry, side){   // "1.2% below entry", green when that's in the trade's favour
+  if(!(px > 0) || !(entry > 0)) return "";
+  const d = (px/entry-1)*100, good = side==="LONG"? d >= 0 : d <= 0, a = Math.abs(d);
+  return `<span class="${a < 0.05? "" : good? "up" : "dn"}">${a < 0.05? "at entry" : a.toFixed(a < 10? 1 : 0)+"% "+(d>0? "above" : "below")+" entry"}</span>`; }
+function liveNote(){ return D.liveAt? `${D.liveSrc}, ${D.liveAt.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})}` : "loading"; }
 function card(p, i){
   const L = p.side==="LONG", sz = size(p), cls = L?"L":"S";
   const pct = x => ((x/p.entry-1)*100).toFixed(1)+"%";
@@ -304,6 +309,9 @@ function card(p, i){
         : `<div class="cell tp"><span>TP1</span><b>${fmt(p.tp1)}<i>${pct(p.tp1)}</i></b></div>
       <div class="cell tp"><span>TP2</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>`}
     </div>
+    ${(()=>{ const px = D.live[p.sym]; return `<div class="nowpx" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--card2, rgba(255,255,255,.04));border:1px solid var(--line)">
+      <div><small style="color:var(--mut)">Price now</small> <b style="font-size:17px">${px? fmt(px) : "…"}</b></div>
+      <div style="text-align:right;font-size:13px;font-weight:600">${px? nowVsEntry(px, p.entry, p.side) : ""}<small style="display:block;font-weight:400;color:var(--mut);font-size:10px">${px? "Live from "+liveNote() : "Live price loading"}</small></div></div>`; })()}
     <div class="lev"><div><small>Max leverage</small><b> ${p.leverage}x</b></div><div style="text-align:right"><small>Liq ~${fmt(p.liq)}</small><br><small>${money(sz.notional)} position · ${money(sz.margin)} margin</small></div></div>
     ${fchips}<div class="tags">${agree}${trend}${bt}${p.magnet?'<span class="tag good">Liquidations pull toward target</span>':""}${p.structure?`<span class="tag good">Market structure agrees</span>`:""}${p.unlock?`<span class="tag bad">⚠ ${p.unlock.pct14}% supply unlocks in 14 days${p.unlock.big_day?", biggest "+p.unlock.big_day:""}</span>`:""}<span class="tag">${syd(p.time)}</span></div>
     <div class="more">
@@ -360,11 +368,12 @@ async function liveFetch(){ // live prices for open trades, every 5 minutes
   await fillEntries();
   if(!open.length && !STRATS.some(x=>x.dep || x.live)) return;
   try { open.forEach(t=>noteRef(t.symbol, t.last || t.entry)); REAL.forEach(t=>noteRef(t.sym, t.entry));
+    ((D.setups&&D.setups.latest)||[]).forEach(p=>noteRef(p.sym, p.entry)); ["1D","4H"].forEach(tf=>((D.state&&D.state[tf]&&D.state[tf].coins)||[]).forEach(c=>noteRef(c.sym, c.price)));
     if(!(await pxTickers())) throw new Error("no prices"); }
   catch(e){ try { const ids = [...new Set(open.map(t=>t.cg_id).filter(Boolean))];
       if(ids.length){ const j = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`)).json();
         for(const t of open) if(t.cg_id && j[t.cg_id]) D.live[t.symbol] = j[t.cg_id].usd; D.liveSrc = "CoinGecko"; } } catch(e2){} }
-  if(Object.keys(D.live).length) D.liveAt = new Date(); if(["hist","bots"].includes(curView())) render(); }
+  if(Object.keys(D.live).length) D.liveAt = new Date(); if(["hist","bots","today","mexc","bn"].includes(curView())) render(); }
 // Entry prices straight from MEXC: when a bot signal's entry candle has opened, read its opening price on the phone
 // instead of waiting for the next hourly scan. The scan still records the official numbers later.
 const ENTRYC = JSON.parse(localStorage.getItem("ps_entryc")||"{}"), ENTRYERR = {};
@@ -608,7 +617,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v79"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v80"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1390,7 +1399,7 @@ function paperTradeCard(t, cfg, base){
   const Rm = t.R, mood = t.wait? "" : Rm>=1? `Up ${Rm.toFixed(1)}x what was risked at the last close.` : Rm>=0? `Up ${(Rm*100).toFixed(0)}% of what was risked at the last close.` : `Down ${(-Rm*100).toFixed(0)}% of what was risked at the last close.`;
   return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:6px"><span class="pill ${s>0?"L":"S"}">${s>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>${t.bf?BFM:""}
       <b class="${usd>=0?"up":"dn"}" style="margin-left:auto">${t.wait?"waiting":`${sgnM(usd)} (${pct>=0?"+":""}${pct.toFixed(2)}%)`}</b></div>
-    <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(e)} · now ${fmt(px)}${I.stop!=null?` · stop ${fmt(I.stop)}${toStop!=null?` (${toStop.toFixed(1)}% away)`:""}`:""}${toTp!=null&&toTp>0&&ex!=="st"&&(!cfg.style||cfg.style==="rule"||cfg.style==="scalp1h")?` · TP1 ${fmt(I.tp1)} (${toTp.toFixed(1)}% away)`:""} · in for ${dur(hrs)}</div>
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(e)} · now ${fmt(px)}${!t.wait && px && e? ` (${nowVsEntry(px, e, s>0?"LONG":"SHORT")})` : ""}${I.stop!=null?` · stop ${fmt(I.stop)}${toStop!=null?` (${toStop.toFixed(1)}% away)`:""}`:""}${toTp!=null&&toTp>0&&ex!=="st"&&(!cfg.style||cfg.style==="rule"||cfg.style==="scalp1h")?` · TP1 ${fmt(I.tp1)} (${toTp.toFixed(1)}% away)`:""} · in for ${dur(hrs)}</div>
     <div style="font-size:12px;margin-top:4px">${mood} ${wait}</div>${evList(I.events)}
     ${(()=>{ if(t.wait || !e || I.stop==null) return ""; const sp = Math.abs(e - I.stop)/e, lev = Math.max(1, Math.min(20, Math.floor(1/(1.5*sp)))), riskUsd = S.acct*S.risk/100*(t.vm||1), size = riskUsd/sp;
       const txt = `${s>0?"LONG":"SHORT"} ${t.sym} perp on MEXC (${t.sym}_USDT)\nEntry: about ${fmt(e)}\nStop: ${fmt(I.stop)} (${(sp*100).toFixed(1)}% away)${I.tp1?`\nTP1: ${fmt(I.tp1)} (take half off)`:""}\nLeverage: up to ${lev}x\nSize: $${Math.round(size).toLocaleString()} position ($${Math.round(size/lev).toLocaleString()} margin) risks $${riskUsd.toFixed(2)}, ${(S.risk*(t.vm||1)).toFixed(2)}% of $${S.acct.toLocaleString()}\nFrom paper bot: ${cfg.__name||""}`;
@@ -1631,7 +1640,7 @@ function watchCard(tf){
   const st = D.state && D.state[tf]; if(!st || !st.coins) return "";
   const near = side => st.coins.filter(c=>(side>0? c.nL : c.nS)===2 && (side>0? c.nS : c.nL)===0).sort((a,b)=>a.rank-b.rank).slice(0,8);
   const L = near(1), S2 = near(-1); if(!L.length && !S2.length) return "";
-  const chip = (c,side) => `<span class="tag ${side>0?"good":"bad"}" style="margin:2px">${c.sym}</span>`;
+  const chip = (c,side) => { const px = D.live[c.sym] || c.price; return `<span class="tag ${side>0?"good":"bad"}" style="margin:2px">${c.sym}${px? ` <span style="font-weight:500;opacity:.85">${fmt(px)}</span>` : ""}</span>`; };
   return `<div class="card stat"><h3>Watching now</h3><div style="font-size:12px;color:var(--mut)">Coins with 2 of the 5 signals lined up on the last ${tf==="1D"?"daily":"4 hour"} close. One more and the bots check their filters. Biggest coins first.</div>
     ${L.length? `<div style="font-size:12px;margin-top:8px">Close to a long</div><div>${L.map(c=>chip(c,1)).join("")}</div>` : ""}${S2.length? `<div style="font-size:12px;margin-top:6px">Close to a short</div><div>${S2.map(c=>chip(c,-1)).join("")}</div>` : ""}</div>`; }
 function compareTable(bots){
