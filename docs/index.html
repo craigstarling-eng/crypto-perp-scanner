@@ -266,7 +266,7 @@ async function loadNow(force){
     get("data/setups.json", null), get("data/state_1D.json", D.state["1D"]), get("data/state_4H.json", D.state["4H"]), get("data/state_1H.json", D.state["1H"]),
     get("data/backtest.json", D.bt), get("data/filters.json", D.filt), get("data/combos.json", D.combo), get("data/paper.json", D.paper), get("data/health.json", D.health),
     get("data/live.json", D.liveBt), get("data/risk.json", D.risk), get("data/liquidity.json", D.liquidity), get("data/params.json", D.params), get("data/structure.json", D.structure),
-    liveLoad("1D"), liveLoad("4H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables")]);
+    liveLoad("1D"), liveLoad("4H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables"), get("data/security.json", D.sec).then(x=>{ D.sec = x; })]);
   Object.assign(D, {setups, bt, filt, combo, paper, health, liveBt, risk, liquidity, params, structure}); Object.assign(D.state, {"1D":s1d, "4H":s4h, "1H":s1h});
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
@@ -278,6 +278,27 @@ async function loadNow(force){
 
 function size(p){ const risk = S.acct*S.risk/100*(p.size_mult||1); const notional = risk/p.stop_pct; return {notional, margin: notional/p.leverage, risk}; }
 
+// Security watch (his asks 31 Dec): a signal or trade on a coin that had a strange-move alarm or a reported hack in the 72 hours before it gets a red warning. Warn only.
+function secFlag(sym, t){ const d = D.sec; if(!d || !sym) return ""; t = t || Date.now()/1000; const W = (d.warn_h||72)*3600;
+  for(const a of d.alarms||[]) if(a.sym===sym && a.t >= t-W && a.t <= t+3600) return `Possible exploit move: check before trading. ${sym} fell ${Math.abs(Math.min(a.r1,a.r3)).toFixed(0)}% on ${a.volx.toFixed(0)}x its usual volume ${ago(new Date(a.t*1000).toISOString())}.`;
+  for(const h of d.hacks||[]) if((h.coins||[]).includes(sym) && h.t >= t-W && h.t <= t+3600) return `Possible exploit: check before trading. DefiLlama lists a hack of ${h.name} ${ago(new Date(h.t*1000).toISOString())}.`;
+  return ""; }
+function secBadge(sym, t){ const w = secFlag(sym, t); return w? `<div class="tag bad" style="display:block;margin-top:8px;padding:8px 10px;font-size:12px;line-height:1.35;white-space:normal">⚠ ${esc(w)}</div>` : ""; }
+function secCard(){
+  const d = D.sec; if(!d) return "";
+  const now = Date.now()/1000, mine = new Set(d.mine||[]), al = (d.alarms||[]).filter(a=>now-a.t < 86400), hk = (d.hacks||[]).filter(h=>now-h.t < 14*86400).slice(0,6), sn = (d.sec_news||[]).slice(0,4);
+  const usd = v => v>=1e6? "$"+(v/1e6).toFixed(1)+"m" : v? "$"+Math.round(v).toLocaleString() : "amount not given";
+  const yours = sym => mine.has(sym)? `<span class="tag bad" style="font-size:10px;margin-left:4px">your trade</span>` : "";
+  let h = `<div class="sec bigsec">Security watch</div><div class="card" style="padding:10px 14px">`;
+  h += `<div style="font-size:12px;color:var(--mut)">Strange moves: any top 100 coin down ${Math.abs(d.rules.drop1h)}% or more in an hour on ${d.rules.vol1h}x its usual volume, or down ${Math.abs(d.rules.drop3h)}% over 3 hours on ${d.rules.vol3h}x, checked every hour. You get a push only if it hits a coin with an open signal or bot trade.</div>`;
+  h += al.length? al.map(a=>`<div style="display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:13px"><b>${esc(a.sym)}</b>${yours(a.sym)}<span class="dn" style="margin-left:auto">${Math.min(a.r1,a.r3).toFixed(0)}% · ${a.volx.toFixed(0)}x volume</span><span style="font-size:11px;color:var(--mut)">${ago(new Date(a.t*1000).toISOString())}</span></div>`).join("")
+    : `<div style="font-size:13px;margin-top:6px">No strange moves in the last 24 hours.</div>`;
+  h += `<div class="sec" style="margin-top:10px">Hacks reported, last 14 days <span style="font-weight:400;color:var(--mut)">(from DefiLlama)</span></div>`;
+  h += hk.length? hk.map(x=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px"><div style="display:flex;gap:6px;align-items:baseline"><b>${esc(x.name)}</b>${(x.coins||[]).map(c=>`<span class="tag" style="font-size:10px">${esc(c)}</span>${yours(c)}`).join("")}<span style="margin-left:auto">${usd(x.usd)}</span></div><div style="font-size:11px;color:var(--mut)">${esc((x.chains||[]).join(", "))}${x.how?" · "+esc(x.how):""} · ${new Date(x.t*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</div></div>`).join("")
+    + `<div style="font-size:11px;margin-top:4px"><a href="https://defillama.com/hacks" target="_blank" rel="noopener">DefiLlama hacks list</a></div>`
+    : `<div style="font-size:13px;margin-top:4px">None reported in the last 14 days.</div>`;
+  if(sn.length) h += `<div class="sec" style="margin-top:10px">Security headlines</div>` + sn.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:6px 0;border-top:1px solid var(--line);font-size:13px;color:inherit;text-decoration:none">${esc(n.title)}<span style="display:block;font-size:11px;color:var(--mut)">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</span></a>`).join("");
+  return h + `<div class="note" style="margin-top:8px">Free sources only, so hacks show once they're public. This can't catch an exploit before the market does, but it can stop you walking into a coin mid-hack.</div></div>`; }
 function nowVsEntry(px, entry, side){   // "1.2% below entry", green when that's in the trade's favour
   if(!(px > 0) || !(entry > 0)) return "";
   const d = (px/entry-1)*100, good = side==="LONG"? d >= 0 : d <= 0, a = Math.abs(d);
@@ -309,6 +330,7 @@ function card(p, i){
         : `<div class="cell tp"><span>TP1</span><b>${fmt(p.tp1)}<i>${pct(p.tp1)}</i></b></div>
       <div class="cell tp"><span>TP2</span><b>${fmt(p.tp2)}<i>${pct(p.tp2)}</i></b></div>`}
     </div>
+    ${secBadge(p.sym)}
     ${(()=>{ const px = D.live[p.sym]; return `<div class="nowpx" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--card2, rgba(255,255,255,.04));border:1px solid var(--line)">
       <div><small style="color:var(--mut)">Price now</small> <b style="font-size:17px">${px? fmt(px) : "…"}</b></div>
       <div style="text-align:right;font-size:13px;font-weight:600">${px? nowVsEntry(px, p.entry, p.side) : ""}<small style="display:block;font-weight:400;color:var(--mut);font-size:10px">${px? "Live from "+liveNote() : "Live price loading"}</small></div></div>`; })()}
@@ -617,7 +639,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v83"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v84"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1400,10 +1422,10 @@ function paperTradeCard(t, cfg, base){
   return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:6px"><span class="pill ${s>0?"L":"S"}">${s>0?"LONG":"SHORT"}</span><b>${esc(t.sym)}</b><span class="pill tf">${t.tf}</span>${t.bf?BFM:""}
       <b class="${usd>=0?"up":"dn"}" style="margin-left:auto">${t.wait?"waiting":`${sgnM(usd)} (${pct>=0?"+":""}${pct.toFixed(2)}%)`}</b></div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Entry ${fmt(e)} · now ${fmt(px)}${!t.wait && px && e? ` (${nowVsEntry(px, e, s>0?"LONG":"SHORT")})` : ""}${I.stop!=null?` · stop ${fmt(I.stop)}${toStop!=null?` (${toStop.toFixed(1)}% away)`:""}`:""}${toTp!=null&&toTp>0&&ex!=="st"&&(!cfg.style||cfg.style==="rule"||cfg.style==="scalp1h")?` · TP1 ${fmt(I.tp1)} (${toTp.toFixed(1)}% away)`:""} · in for ${dur(hrs)}</div>
-    <div style="font-size:12px;margin-top:4px">${mood} ${wait}</div>${evList(I.events)}
+    <div style="font-size:12px;margin-top:4px">${mood} ${wait}</div>${secBadge(t.sym, t.t)}${evList(I.events)}
     ${(()=>{ if(t.wait || !e || I.stop==null) return ""; const sp = Math.abs(e - I.stop)/e, lev = Math.max(1, Math.min(20, Math.floor(1/(1.5*sp)))), riskUsd = S.acct*S.risk/100*(t.vm||1), size = riskUsd/sp;
       const txt = `${s>0?"LONG":"SHORT"} ${t.sym} perp on MEXC (${t.sym}_USDT)\nEntry: about ${fmt(e)}\nStop: ${fmt(I.stop)} (${(sp*100).toFixed(1)}% away)${I.tp1?`\nTP1: ${fmt(I.tp1)} (take half off)`:""}\nLeverage: up to ${lev}x\nSize: $${Math.round(size).toLocaleString()} position ($${Math.round(size/lev).toLocaleString()} margin) risks $${riskUsd.toFixed(2)}, ${(S.risk*(t.vm||1)).toFixed(2)}% of $${S.acct.toLocaleString()}\nFrom paper bot: ${cfg.__name||""}`;
-      PLANS[t.sym+t.t+t.side] = txt;
+      const sw = secFlag(t.sym, t.t); PLANS[t.sym+t.t+t.side] = (sw? "⚠ "+sw+"\n\n" : "") + txt;
       return `<div class="grid2" style="margin-top:8px;font-size:12px"><div class="cell"><span>Leverage</span><b style="font-size:14px">up to ${lev}x</b></div><div class="cell"><span>Size at ${(S.risk*(t.vm||1)).toFixed(2)}% risk</span><b style="font-size:14px">$${Math.round(size).toLocaleString()}</b></div></div>
         <div class="row" style="margin-top:6px"><button class="btn" style="flex:none;padding:8px 12px;font-size:12px" data-cpt="${esc(t.sym+t.t+t.side)}">Copy trade for MEXC</button></div>`; })()}</div>`;
 }
@@ -1687,6 +1709,7 @@ async function renderToday(){
     if(ev.length) h += `<div class="sec bigsec">Big news days coming up</div><div class="card" style="padding:10px 14px">${ev.map(([n,d])=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>${n}</span><b>${fd(d)} <span style="font-weight:500;color:var(--mut)">(${when(d)})</span></b></div>`).join("")}<div style="font-size:11px;color:var(--mut);margin-top:4px">US dates. Prices can jump around these. Info only, the bots don't use them.</div></div>`;
     const nw = (NEWS.news||[]).slice(0,8);
     if(nw.length) h += `<div class="sec bigsec">Crypto news</div><div class="card" style="padding:6px 14px">${nw.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><div style="font-size:13px;line-height:1.35">${esc(n.title)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</div></a>`).join("")}<div style="font-size:11px;color:var(--mut);padding:6px 0">Headlines from CoinDesk, Cointelegraph and Decrypt, every 2 hours.</div></div>`; }
+  h += secCard();
   h += `<div class="sec bigsec">Alert rule signals</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">What your push alerts are built on: the live daily and 4 hour rules. Tap one for the chart and sizing.</div>`
     + (sig.length? sig.map(card).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">No signals on the latest scans.</div>`);
   h += `<div class="sec bigsec">Bot trades</div><details class="card" style="padding:4px 14px"><summary><span style="font-size:13px">${openN} open <b class="${openP>=0?"up":"dn"}">${sgnM(openP)}</b> · ${closed.length} closed in 24h <b class="${closedP>=0?"up":"dn"}">${sgnM(closedP)}</b><span style="display:block;font-size:11px;color:var(--mut)">${opened.length} new in the last 24 hours, across all ${bots.length} paper bots</span></span></summary>

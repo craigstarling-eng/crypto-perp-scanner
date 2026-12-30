@@ -507,6 +507,12 @@ def main():
             print(f"styles live error: {e}")
     write_setups(found, now, tfs, OUT / "history.csv", stats)
 
+    try:   # security watch (hacks, strange moves) before the pushes, so a new signal on a coin mid-exploit carries a warning
+        from scanner.security import run as security_run
+        security_run(coins, klines)
+    except Exception as e:
+        print("security error", e)
+
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).
     # 1D setups that fail a tested filter still show in the app but don't push.
     new_keys = {(r["tf"], r["symbol"], r["side"]) for r in fresh_rows}
