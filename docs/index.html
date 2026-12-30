@@ -617,7 +617,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v80"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v81"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1621,8 +1621,10 @@ function yearStats(s){
     const part = first > a + 7*86400? "from "+new Date(first*1000).toLocaleDateString("en-AU",{month:"short"}) : now < b - 86400? "to "+new Date(now*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}) : "";
     out.push({y, pct:(b1/b0-1)*100, part}); }
   return st.years = out; }
-function yearRow(s){ const Y = yearStats(s); if(!Y) return "";
-  return `<div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none">${Y.map(r=>`<div class="cell" style="flex:1 0 84px"><span>${r.y}${r.part?` <i style="margin:0">(${r.part})</i>`:""}</span><b class="${r.pct>=0?"up":"dn"}" style="font-size:15px">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</b></div>`).join("")}</div>`; }
+const yy = y => "\u2019"+String(y).slice(2);
+function yearFoot(Y){ const p = Y.filter(r=>r.part); return p.length? `* part year: ${p.map(r=>yy(r.y)+" "+r.part).join(", ")}` : ""; }
+function yearRow(s){ const Y = yearStats(s); if(!Y) return ""; const cols = Y.length <= 4? Y.length : Math.ceil(Y.length/2), foot = yearFoot(Y);
+  return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:5px;margin-top:8px">${Y.map(r=>`<div class="cell" style="padding:6px 4px;text-align:center;min-width:0"><span style="white-space:nowrap">${yy(r.y)}${r.part?"*":""}</span><b class="${r.pct>=0?"up":"dn"}" style="font-size:14px;white-space:nowrap">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</b></div>`).join("")}</div>${foot? `<div style="font-size:10px;color:var(--mut);margin-top:3px">${foot}</div>` : ""}`; }
 function mdTile(s){
   const b = botSummary(s), st = btStats(s), sc = s.score||0, c = sc>=80?"g":sc>=50?"a":"r", rb = `<span class="rb ${c}">${sc}<small>/100</small></span>`;
   const since = s.dep? new Date(s.dep*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"}) : "", live = b && (b.run.n || b.run.openT.length);
@@ -1644,9 +1646,13 @@ function watchCard(tf){
   return `<div class="card stat"><h3>Watching now</h3><div style="font-size:12px;color:var(--mut)">Coins with 2 of the 5 signals lined up on the last ${tf==="1D"?"daily":"4 hour"} close. One more and the bots check their filters. Biggest coins first.</div>
     ${L.length? `<div style="font-size:12px;margin-top:8px">Close to a long</div><div>${L.map(c=>chip(c,1)).join("")}</div>` : ""}${S2.length? `<div style="font-size:12px;margin-top:6px">Close to a short</div><div>${S2.map(c=>chip(c,-1)).join("")}</div>` : ""}</div>`; }
 function compareTable(bots){
-  return `<div class="card stat" style="overflow-x:auto"><h3>Compare all 10</h3><table style="font-size:12px;min-width:100%"><tr><th style="text-align:left">Bot</th><th>Rating</th>${(yearStats(bots[0])||[]).map(r=>`<th>${r.y}${r.part?"*":""}</th>`).join("")}<th>Drop</th><th>Win</th><th>Win÷loss</th><th>Paper</th></tr>
-    ${bots.map(s=>{ const st = btStats(s), b = botSummary(s); return `<tr data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" style="cursor:pointer"><td style="text-align:left">#${s.rank} ${esc(s.short||shortName(s.cfg))}${setTag(s)}</td><td>${s.score}</td>${(yearStats(s)||[]).map(r=>`<td class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</td>`).join("")}<td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td>${wlRatio(st)!=null? wlRatio(st).toFixed(1)+"x" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>`; }).join("")}</table>
-    <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest at 1% a trade from $1,000, fees and slippage counted, each year on its own. * means part of a year. Tap a row to open that bot.</div></div>`; }
+  const Y0 = yearStats(bots[0])||[];
+  return `<div class="card stat"><h3>Compare all 10</h3><table style="font-size:12px;width:100%;table-layout:fixed;border-collapse:collapse"><tr style="color:var(--mut);font-size:11px"><th>Rating</th><th>Drop</th><th>Win</th><th>Win÷loss</th><th>Paper</th></tr>
+    ${bots.map(s=>{ const st = btStats(s), b = botSummary(s), Y = yearStats(s)||[]; return `<tbody data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" style="cursor:pointer">
+      <tr><td colspan="5" style="text-align:left;padding-top:10px;border-top:1px solid var(--line)"><b>#${s.rank} ${esc(s.short||shortName(s.cfg))}</b>${setTag(s)}</td></tr>
+      <tr style="text-align:center"><td>${s.score}</td><td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td>${wlRatio(st)!=null? wlRatio(st).toFixed(1)+"x" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>
+      <tr><td colspan="5" style="font-size:11px;padding-bottom:4px">${Y.map(r=>`<span style="white-space:nowrap;margin-right:8px"><span style="color:var(--mut)">${yy(r.y)}${r.part?"*":""}</span> <b class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</b></span>`).join(" ")}</td></tr></tbody>`; }).join("")}</table>
+    <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest at 1% a trade from $1,000, fees and slippage counted, each year on its own. ${yearFoot(Y0) || "* means part of a year."} Tap a bot to open it.</div></div>`; }
 function mdTfView(tf, set){
   const bn = set==="bn", bots = bn? bnBots(tf) : modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
   let h = bn? `<div class="card stat"><h3>Top 10 ${tfN} bots, Binance picks</h3><div style="font-size:12px;color:var(--mut)">Picked from about ${tf==="1D"?"3,000":"800"} tested mixes on Binance perp data from 2020, judged on Dec 2021 onward, so the LUNA and FTX crashes count. Each month's top 100 coins by trading volume, dead coins included. They signal and paper trade on MEXC like the others, on pretend $1,000 at 1% a trade. This set stays fixed until the long test is rerun.</div>`
