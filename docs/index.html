@@ -617,7 +617,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v81"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v82"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1734,9 +1734,9 @@ function scoreHtml(){
     <div style="font-size:12px;color:var(--mut);margin-top:6px"><b class="dn">Behind</b> means its paper drop is deeper than anything in testing, or it's well short of what the backtest made in the same time. A bot needs 5 closed trades before I call it, and a few months before it means much.</div></div>`
     + setSeg("scoreset", UI.scoreSet) + scoreList("1D", UI.scoreSet) + scoreList("4H", UI.scoreSet); }
 async function renderModel(){
-  const el = $("#v-model"); await modelEnsure(); await Promise.all([labLoad("regime"), labLoad("lab_styles"), labLoad("breadth")]); MODEL.seen = true; saveModel();
+  const el = $("#v-model"); await modelEnsure(); await bnEnsure(); await Promise.all([labLoad("regime"), labLoad("lab_styles"), labLoad("breadth"), labLoad("market_picks")]); MODEL.seen = true; saveModel();
   const last = (MODEL.log||[])[0], live = LAB_LIVE["1D"];
-  let h = `<div class="card stat"><h3>Monthly rescan</h3><div style="font-size:12px;color:var(--mut)">On the 1st of each month the hourly scan rebuilds 4 years of daily and 2 years of 4 hour test data, a few coins at a time. When it's done, the app re-tests about 2,000 mixes and swaps in the new top 10 for each timeframe. Bots that drop out keep running in Old bots below for 24 months.</div>
+  let h = mktCallCard() + `<div class="card stat"><h3>Monthly rescan</h3><div style="font-size:12px;color:var(--mut)">On the 1st of each month the hourly scan rebuilds 4 years of daily and 2 years of 4 hour test data, a few coins at a time. When it's done, the app re-tests about 2,000 mixes and swaps in the new top 10 for each timeframe. Bots that drop out keep running in Old bots below for 24 months.</div>
     <div class="grid2" style="margin-top:10px"><div class="cell"><span>Current model</span><b>${MODEL.month||"–"}</b><span>test data from ${LABD.lab_1d? syd(LABD.lab_1d.meta.made) : "–"}</span></div><div class="cell"><span>Next rescan</span><b>1st of next month</b><span>runs on its own</span></div></div>`;
   if(MODEL.busy) h += `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div>`;
   if(last) h += `<div style="font-size:13px;margin-top:10px"><b>Last rescan:</b> ${last.kept.length} kept, ${last.added.length} added${(last.back||[]).length?`, ${last.back.length} back from Old bots`:""}, ${last.removed.length} moved to Old bots.</div>`
@@ -1988,6 +1988,27 @@ function mvCompute(){
     const by = {}; Object.keys(MVDESC).forEach(v=>{ const rr = rows.filter(r=>regimeAt(r.t)===v); by[v] = labRunFor(rr, 0, 9e9, c.cfg); });
     return Object.assign(c, {by}); }).filter(Boolean);
   MVCACHE = {key, res, days}; return MVCACHE; }
+// Market call (his ask 31 Dec): you pick Bull, Bear, Sideways or Not sure, and see the top 10 for that market.
+// Months since 2020 are tagged by Bitcoin's 3-month move (up 15%+ bull, down 15%+ bear, else sideways) and every mix is scored on matching months only.
+// Backtest info only: it adds no bots and changes no alerts.
+const MCN = {bull:"Bull", bear:"Bear", side:"Sideways", unsure:"Not sure"};
+UI.mcall = ["bull","bear","side","unsure"].includes(localStorage.getItem("ps_mcall"))? localStorage.getItem("ps_mcall") : null;
+UI.mctf = localStorage.getItem("ps_mctf")==="4H"? "4H" : "1D";
+document.addEventListener("click", e=>{ const a = e.target.closest("[data-mcall]"); if(a){ UI.mcall = a.dataset.mcall; localStorage.setItem("ps_mcall", UI.mcall); render(); return; }
+  const b = e.target.closest("[data-mctf]"); if(b){ UI.mctf = b.dataset.mctf; localStorage.setItem("ps_mctf", UI.mctf); render(); } });
+function mktCallCard(){
+  const d = LABD.market_picks; if(!d || !d.picks) return "";
+  const call = UI.mcall || "unsure", tf = UI.mctf, list = (d.picks[call]||{})[tf]||[], now = d.now||{};
+  const pm = v => `${v>=0?"+":""}${v.toFixed(1)}%`, seg = (attr, opts, cur) => `<div class="seg" style="margin-top:8px">${opts.map(([k,l])=>`<button class="${cur===k?"on paper":""}" data-${attr}="${k}">${l}</button>`).join("")}</div>`;
+  const row = p => { const own = call==="unsure"? null : p.pl[call], cells = ["bull","bear","side"].map(L=>{ const x = p.pl[L]; return `<div class="cell" style="padding:6px 4px;text-align:center;min-width:0;${L===call?"outline:1px solid var(--a)":""}"><span>${MCN[L]}</span><b class="${x.perMo>=0?"up":"dn"}" style="font-size:14px">${pm(x.perMo)}</b><span style="font-size:10px">drop ${x.dd}%</span></div>`; }).join("");
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)"><b style="font-size:13px">#${p.rank} ${esc(p.name)}</b>
+      ${own? `<div style="font-size:12px;color:var(--mut);margin-top:2px">In ${MCN[call].toLowerCase()} months: ${own.n} trades, ${own.ret>=0?"+":""}${own.ret}% in total over ${own.months} months</div>` : ""}
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px">${cells}</div></div>`; };
+  return `<div class="card stat"><h3>Your market call</h3><div style="font-size:12px;color:var(--mut)">Pick what you think the market will do and see the 10 bots that did best in that kind of market. Since 2020 there were ${d.months.bull} bull, ${d.months.bear} bear and ${d.months.side} sideways months, going by Bitcoin's 3-month move (up 15% or more is bull, down 15% or more is bear). Right now reads <b>${MCN[now.label]||"–"}</b>: Bitcoin ${now.btc3m>=0?"+":""}${now.btc3m}% over 3 months.</div>
+    ${seg("mcall", [["bull","Bull"],["bear","Bear"],["side","Sideways"],["unsure","Not sure"]], call)}${seg("mctf", [["1D","Daily"],["4H","4 Hour"]], tf)}
+    <div style="font-size:12px;color:var(--mut);margin-top:8px">${call==="unsure"? "Not sure shows your Binance picks, rated across every kind of market." : `Top 10 ${tf==="1D"?"daily":"4 hour"} bots for ${MCN[call].toLowerCase()} months.`} Each shows its average growth a month at 1% a trade in all three markets, so you can see what a wrong call costs.</div>
+    ${list.length? list.map(row).join("") : `<div class="note" style="margin-top:8px">No picks for this one yet.</div>`}
+    <div class="note" style="margin-top:8px">Backtest on Binance perp data, info only. Nobody can call the market reliably, and a bear bot run in a bull market can lose fast, so check the other two columns before you rely on a call.</div></div>`; }
 function marketViewCard(){
   const g = LABD.regime, M = mvCompute(); if(!g || !M) return "";
   const now = g.now || {}, v = UI.mv || (UI.mv = localStorage.getItem("ps_mv") || "unsure");

@@ -26,6 +26,9 @@ with sync_playwright() as p:
         t = pg.query_selector('#v-bn [data-bot]')
         if t:
             t.click(); pg.wait_for_timeout(2500); pg.screenshot(path=f"shots/{look}_3botpage.png")
+        pg.click('nav button[data-v="model"]'); pg.wait_for_timeout(2500)
+        sw = pg.evaluate("document.documentElement.scrollWidth"); errs += [f"model wider than screen: {sw}"] if sw > 412 else []
+        pg.screenshot(path=f"shots/{look}_4model.png")
         ctx.close()
     b.close()
 srv.terminate()
