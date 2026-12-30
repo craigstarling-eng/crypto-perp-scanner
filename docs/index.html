@@ -617,7 +617,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v82"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v83"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -2000,7 +2000,7 @@ function mktCallCard(){
   const d = LABD.market_picks; if(!d || !d.picks) return "";
   const call = UI.mcall || "unsure", tf = UI.mctf, list = (d.picks[call]||{})[tf]||[], now = d.now||{};
   const pm = v => `${v>=0?"+":""}${v.toFixed(1)}%`, seg = (attr, opts, cur) => `<div class="seg" style="margin-top:8px">${opts.map(([k,l])=>`<button class="${cur===k?"on paper":""}" data-${attr}="${k}">${l}</button>`).join("")}</div>`;
-  const row = p => { const own = call==="unsure"? null : p.pl[call], cells = ["bull","bear","side"].map(L=>{ const x = p.pl[L]; return `<div class="cell" style="padding:6px 4px;text-align:center;min-width:0;${L===call?"outline:1px solid var(--a)":""}"><span>${MCN[L]}</span><b class="${x.perMo>=0?"up":"dn"}" style="font-size:14px">${pm(x.perMo)}</b><span style="font-size:10px">drop ${x.dd}%</span></div>`; }).join("");
+  const row = p => { const own = call==="unsure"? null : p.pl[call], cells = ["bull","bear","side"].map(L=>{ const x = p.pl[L]; return `<div class="cell" style="padding:6px 4px;text-align:center;min-width:0;${L===call?"outline:1px solid var(--a)":""}"><span>${MCN[L]}</span><b class="${x.perMo>=0?"up":"dn"}" style="font-size:14px;white-space:nowrap">${pm(x.perMo)}<small style="font-size:10px;font-weight:500"> a month</small></b><span style="font-size:10px">drop ${x.dd}%</span></div>`; }).join("");
     return `<div style="padding:10px 0;border-top:1px solid var(--line)"><b style="font-size:13px">#${p.rank} ${esc(p.name)}</b>
       ${own? `<div style="font-size:12px;color:var(--mut);margin-top:2px">In ${MCN[call].toLowerCase()} months: ${own.n} trades, ${own.ret>=0?"+":""}${own.ret}% in total over ${own.months} months</div>` : ""}
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px">${cells}</div></div>`; };
