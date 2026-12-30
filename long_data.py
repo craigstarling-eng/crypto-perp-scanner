@@ -59,7 +59,19 @@ def csv_rows(key):
     print("fail", key); return None
 
 
-def fetch_many(keys, workers=48):
+def progress(desc):
+    """Live count for whoever is watching: a commit status on this run's commit (readable while the job runs)."""
+    print(desc, flush=True)
+    tok, repo, sha = os.environ.get("GH_TOKEN"), os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_SHA")
+    if tok and repo and sha:
+        try:
+            S.post(f"https://api.github.com/repos/{repo}/statuses/{sha}", headers={"Authorization": "Bearer " + tok},
+                   json={"state": "pending", "context": "long-data", "description": desc[:139]}, timeout=15)
+        except Exception:
+            pass
+
+
+def fetch_many(keys, workers=24):
     with cf.ThreadPoolExecutor(workers) as ex:
         return list(ex.map(csv_rows, keys))
 
@@ -153,6 +165,11 @@ def load_coin(c):
     return d
 
 
+def _build_chunk(arg):
+    ch, cut, ctx = arg
+    return lab_data.build(ch, cut, ctx)
+
+
 SKIP = re.compile(r"^(USDC|BUSD|TUSD|FDUSD|USDP|DAI|USDE|PAXG|XAUT|XAU|XAG|BTCDOM|DEFI|BLUEBIRD|FOOTBALL|BTCST|USD1|RLUSD|PYUSD)USDT$")
 
 
@@ -176,10 +193,12 @@ def main():
             return sym, pd.Series(k["qv"].values, index=pd.to_datetime(k["time"], unit="s", utc=True))
         except Exception as e:
             print("vol fail", sym, e); return sym, None
-    with cf.ThreadPoolExecutor(4) as ex:
-        for sym, v in ex.map(daily, syms):
+    with cf.ThreadPoolExecutor(6) as ex:
+        for q, (sym, v) in enumerate(ex.map(daily, syms)):
             if v is not None and len(v):
                 vol[sym] = v
+            if q % 50 == 0:
+                progress(f"Part 1 of 3: volume history {q} of {len(syms)} perps")
     print("volume history for", len(vol), "perps", round(time.time() - t0), "s", flush=True)
     V = pd.DataFrame(vol).sort_index().fillna(0)
     months = pd.date_range(pd.Timestamp("2020-01-01", tz="UTC"), pd.Timestamp.now(tz="UTC").normalize(), freq="MS")
@@ -192,16 +211,21 @@ def main():
     per_year = {y: len({s_ for m, d in top.items() if m.startswith(str(y)) for s_ in d}) for y in range(2020, 2027)}
     print(len(uni), "perps were ever top 100; per year", per_year, flush=True)
     have = []
-    for k, sym in enumerate(uni):
+    def one(sym):
         c = {"contract": sym, "symbol": sym, "bn": sym, "rank": 1}
         try:
-            d = load_coin(c)
+            return c, load_coin(c)
         except Exception as e:
-            print("coin fail", sym, e); d = None
-        if d is None or len(d["1D"]) < 250:
-            continue
-        CACHE[sym] = d; have.append(c)
-        print(k + 1, sym, "1D from", d["1D"].dt.iloc[0].date(), "OI from", d["oi_from"], "OI days", len(d["oi"]), round(time.time() - t0), "s", flush=True)
+            print("coin fail", sym, e); return c, None
+    with cf.ThreadPoolExecutor(6) as ex:
+        for k, (c, d) in enumerate(ex.map(one, uni)):
+            if k % 10 == 0:
+                progress(f"Part 2 of 3: full data {k} of {len(uni)} coins")
+            if d is None or len(d["1D"]) < 250:
+                continue
+            CACHE[c["contract"]] = d; have.append(c)
+            print(k + 1, c["contract"], "1D from", d["1D"].dt.iloc[0].date(), "OI from", d["oi_from"], "OI days", len(d["oi"]), round(time.time() - t0), "s", flush=True)
+    progress(f"Part 3 of 3: finding signals on {len(have)} coins")
     if "BTCUSDT" not in CACHE:
         CACHE["BTCUSDT"] = load_coin({"contract": "BTCUSDT", "bn": "BTCUSDT"})
     CACHE["BTC_USDT"] = CACHE["BTCUSDT"]
@@ -219,7 +243,16 @@ def main():
     lab_data.funding_history = lambda contract, max_pages=10: CACHE[contract]["fu"]
     lab_data.time.sleep = lambda s: None
     cut = int((pd.Timestamp.utcnow() - pd.Timedelta(days=365)).timestamp())
-    res = lab_data.build(have, cut)
+    import multiprocessing as mp
+    ctx = lab_data.context()
+    chunks = [have[q::24] for q in range(24) if have[q::24]]
+    res = {tf: lab_data.empty_cols() for tf in ("1D", "4H")}
+    with mp.get_context("fork").Pool(4) as pool:   # CACHE and the patched data functions carry over by fork
+        for q, part in enumerate(pool.imap_unordered(_build_chunk, [(ch, cut, ctx) for ch in chunks])):
+            for tf in res:
+                for k_, v in part[tf].items():
+                    res[tf][k_] += v
+            progress(f"Part 3 of 3: signals found for {q + 1} of {len(chunks)} batches of coins")
     OUT.mkdir(parents=True, exist_ok=True)
     for tf, cols in res.items():
         keep = []
