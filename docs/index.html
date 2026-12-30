@@ -204,6 +204,8 @@ html[data-look="ember"] .sheet .in{background:#1e1611}
 <main>
   <section id="v-today"></section>
   <section id="v-daily" hidden></section>
+  <section id="v-mexc" hidden></section>
+  <section id="v-bn" hidden></section>
   <section id="v-h4" hidden></section>
   <section id="v-model" hidden></section>
   <section id="v-setups" hidden></section>
@@ -217,8 +219,8 @@ html[data-look="ember"] .sheet .in{background:#1e1611}
 </main>
 <nav id="nav">
   <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Today</button>
-  <button data-v="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Daily</button>
-  <button data-v="h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>4 Hour</button>
+  <button data-v="mexc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>MEXC bots</button>
+  <button data-v="bn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M8 21h8"/></svg>Binance bots</button>
   <button data-v="score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg>Scoreboard</button>
   <button data-v="model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Model</button>
 </nav>
@@ -606,15 +608,15 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v78"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
-const TITLES = {today:"Today", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
-const VIEWS = ["today","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
+const APP_VER = "v79"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
+const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
 function labSeg(){ return `<div class="seg"><button class="${UI.labView==="test"?"on paper":""}" data-labview="test">Test your own</button><button class="${UI.labView==="results"?"on paper":""}" data-labview="results">Backtest results</button></div>`; }
 function showView(v){
   VIEWS.forEach(x=>$("#v-"+x).hidden = true);
   if(v==="lab"){ if(UI.labView==="results"){ $("#v-stats").hidden = false; renderStats(); } else { $("#v-lab").hidden = false; renderLab(); } }
-  else { if(!$("#v-"+v)) v = "today"; $("#v-"+v).hidden = false; ({today:renderToday, daily:()=>renderTF("1D"), h4:()=>renderTF("4H"), score:renderScore, model:renderModel, setups:renderSetups, board:renderBoard, hist:renderHist, bots:renderBotsOld})[v](); }
+  else { if(!$("#v-"+v)) v = "today"; $("#v-"+v).hidden = false; ({today:renderToday, mexc:()=>renderSet("mexc"), bn:()=>renderSet("bn"), daily:()=>renderTF("1D"), h4:()=>renderTF("4H"), score:renderScore, model:renderModel, setups:renderSetups, board:renderBoard, hist:renderHist, bots:renderBotsOld})[v](); }
   $("#title").textContent = TITLES[v] || "Perp Scanner";
 }
 function goLab(){ $("#sheet").classList.remove("show"); document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.v==="model")); localStorage.setItem("ps_view","lab"); showView("lab"); window.scrollTo(0,0); }
@@ -630,7 +632,7 @@ async function keepState(el, fn){
 }
 function render(){
   const v = curView(), el = $("#v-"+v);
-  const fn = {today:renderToday, daily:()=>renderTF("1D"), h4:()=>renderTF("4H"), score:renderScore, model:renderModel, stats:renderStats}[v];
+  const fn = {today:renderToday, mexc:()=>renderSet("mexc"), bn:()=>renderSet("bn"), daily:()=>renderTF("1D"), h4:()=>renderTF("4H"), score:renderScore, model:renderModel, stats:renderStats}[v];
   if(fn) keepState(el, async()=>{ await fn(); });   // the Lab only redraws when you change a setting
 }
 
@@ -1547,6 +1549,32 @@ function modelUndo(){
 function modelExport(){
   const blob = new Blob([localStorage.getItem("ps_backup_v62")||"{}"], {type:"application/json"}), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "perp-scanner-backup.json"; document.body.appendChild(a); a.click(); a.remove(); }
+// Binance picks (his ask 30 Dec): top 10s chosen on Binance perp data from 2020, judged on Dec 2021 onward. A fixed set until the test is rerun.
+// Each is a paper bot like the MEXC ones (backfilled from 1 Dec, counted from the day it started); one picked in both sets is the same bot, tagged Both.
+const BNS = {};
+UI.botTf = ["1D","4H"].includes(localStorage.getItem("ps_bottf"))? localStorage.getItem("ps_bottf") : "1D";
+UI.scoreSet = localStorage.getItem("ps_scoreset")==="bn"? "bn" : "mexc";
+async function bnEnsure(){
+  if(!LABD.bnpicks){ try { LABD.bnpicks = await getJSON("data/binance_picks.json"); } catch(e){ return false; } }
+  const d = LABD.bnpicks; if(!d || !d.picks) return false;
+  const apply = !MODEL.bn || MODEL.bn.made !== d.made, now = Math.floor(Date.now()/1000), picks = {"1D":[], "4H":[]}, keep = new Set(); let ch = false;
+  ["1D","4H"].forEach(tf=>(d.picks[tf]||[]).forEach((p,i)=>{
+    let s = STRATS.find(x=>sameCfg(x.cfg, p.cfg) && x.model===tf && !x.retired) || STRATS.find(x=>sameCfg(x.cfg, p.cfg));
+    if(!s){ if(!apply) return; s = {id:now.toString(36)+"b"+tf+i, name:sensibleName(Object.assign({}, p.cfg)), cfg:Object.assign({}, p.cfg), made:now, start:1000, flows:[], dep:now, bf:BF_START, short:shortName(p.cfg), cat:catOf(p.cfg)}; STRATS.push(s); ch = true; }
+    else if(!s.dep && apply){ Object.assign(s, {dep:now, bf:BF_START, paused:null}); ch = true; }
+    if(s.bnTf !== tf){ s.bnTf = tf; ch = true; } BNS[s.id] = p; picks[tf].push(s.id); keep.add(s.id); }));
+  if(apply){ STRATS.forEach(s=>{ if(s.bnTf && !keep.has(s.id)){ s.bnTf = null; ch = true; } }); MODEL.bn = {made:d.made, picks}; saveModel(); }
+  if(ch) saveStrats(); return apply; }
+function bnBots(tf){ return ((MODEL.bn && MODEL.bn.picks[tf])||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean).map(bv); }
+function bv(s){ const p = BNS[s.id]; if(!p) return s; return Object.assign(Object.create(s), {score:p.score, rank:p.rank, bt:p.bt, _bn:true}); }
+function inSets(s){ const inM = !!(s.model && !s.retired && (MODEL.picks[s.model]||[]).includes(s.id)), inB = !!(s.bnTf && MODEL.bn && (MODEL.bn.picks[s.bnTf]||[]).includes(s.id)); return {inM, inB}; }
+function setTag(s){ const {inM, inB} = inSets(s), k = inM && inB? "Both" : inB? "Binance" : "MEXC", col = k==="Both"? "var(--p)" : k==="Binance"? "var(--y)" : "var(--a)";
+  return `<span class="tag" style="font-size:10px;color:${col};border:1px solid ${col};background:transparent;margin-left:4px">${k}</span>`; }
+function setSeg(attr, cur){ return `<div class="seg" style="margin-bottom:10px"><button class="${cur==="mexc"?"on paper":""}" data-${attr}="mexc">MEXC picks</button><button class="${cur==="bn"?"on paper":""}" data-${attr}="bn">Binance picks</button></div>`; }
+function tfSeg(){ return `<div class="seg" style="margin-bottom:10px"><button class="${UI.botTf==="1D"?"on paper":""}" data-bottf="1D">Daily</button><button class="${UI.botTf==="4H"?"on paper":""}" data-bottf="4H">4 Hour</button></div>`; }
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-bottf]"); if(b){ UI.botTf = b.dataset.bottf; localStorage.setItem("ps_bottf", UI.botTf); render(); return; }
+  const c = e.target.closest("[data-scoreset]"); if(c){ UI.scoreSet = c.dataset.scoreset; localStorage.setItem("ps_scoreset", UI.scoreSet); render(); } });
+async function renderSet(set){ const el = $("#v-"+set); el.innerHTML = tfSeg() + mdTfView(UI.botTf, set); await modelEnsure(); await bnEnsure(); el.innerHTML = tfSeg() + mdTfView(UI.botTf, set); }
 function modelBots(tf){ return (MODEL.picks[tf]||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean); }
 function botSummary(s){ const run = botRun(s); if(!run) return null; return {run, prof: run.profit + run.openPnl}; }
 function shortName(c){
@@ -1556,6 +1584,7 @@ function shortName(c){
   return [head, c.perDay? "Top "+c.perDay+"/day" : "", c.vsz? "Sized" : "", c.exit!=="safer"? (EXN[c.exit]||c.exit)+" exit" : ""].filter(Boolean).join(" · "); }
 const BTC = {};
 function btStats(s){
+  if(s._bn && BNS[s.id] && BNS[s.id].stats) return BNS[s.id].stats;
   const lab = s.cfg.style==="rule"? LABD["lab_"+s.cfg.tf.toLowerCase()] : LABD.lab_styles; if(!lab) return null;
   const key = s.id+"|"+(lab.meta? lab.meta.made : lab.made); if(BTC[key]) return BTC[key];
   const cfg = Object.assign({}, s.cfg, {risk:1}), rows = s.cfg.style==="rule"? rowsFor(cfg, lab) : (styleRows(cfg)||{}).rows; if(!rows) return null;
@@ -1574,8 +1603,8 @@ function wlRatio(st){ return st && st.avgLoss < 0? st.avgWin / -st.avgLoss : nul
 function wlLine(st){ const r = wlRatio(st); if(r==null) return "";
   return `<div class="cell" style="grid-column:1/-1"><span>Reward vs risk</span><b class="${r>=1.5?"up":r>=1?"":"dn"}" style="font-size:14px">Wins are ${r.toFixed(1)}x bigger than losses</b></div>`; }
 function yearStats(s){
-  const st = btStats(s), lab = s.cfg.style==="rule"? LABD["lab_"+s.cfg.tf.toLowerCase()] : LABD.lab_styles; if(!st || !st.curve.length || !lab) return null;
-  if(st.years) return st.years;
+  const st = btStats(s); if(st && st.years) return st.years;
+  const lab = s.cfg.style==="rule"? LABD["lab_"+s.cfg.tf.toLowerCase()] : LABD.lab_styles; if(!st || !st.curve.length || !lab) return null;
   const c = st.curve, first = lab.cols? Math.min(...lab.cols.t.slice(0,200)) : c[0][0], now = Date.now()/1000, out = [];
   const balAt = ts => { let v = 1000; for(const p of c){ if(p[0] < ts) v = p[1]; else break; } return v; };
   const y0 = new Date(first*1000).getUTCFullYear(), y1 = new Date(now*1000).getUTCFullYear();
@@ -1593,8 +1622,8 @@ function mdTile(s){
     ${st? cell("Win rate", st.win.toFixed(0)+"%") + cell("Avg win / loss", `+${(st.avgWin).toFixed(1)}% / ${(st.avgLoss).toFixed(1)}%`) + cell("Trades/month", st.perMonth.toFixed(1)) + wlLine(st) : ""}</div>` : "";
   const curve = live && b.run.curve.length>2? b.run.curve.concat([[Date.now()/1000, b.run.bal+b.run.openPnl]]) : null, joined = "";
   const paper = live? `Paper: ${b.run.openT.length} open · ${b.run.n} closed${b.run.n?`, ${Math.round(100*b.run.wins/b.run.n)}% won`:""}${b.run.bfN? `${BFM.replace("backfilled", b.run.bfN+" backfilled")} before ${since}` : ""}` : `Paper started ${since}, waiting for its first signal.`;
-  return `<div class="card tile tf-${s.model==="4H"||(s.cfg&&s.cfg.tf==="4H")?"h":"d"}" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
-    <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div style="margin-top:2px"><span class="tag" style="font-size:11px">${esc((CATS.find(c=>c[0]===(s.cat||catOf(s.cfg)))||[0,""])[1])}</span></div><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
+  return `<div class="card tile tf-${s.model==="4H"||(s.cfg&&s.cfg.tf==="4H")?"h":"d"}" data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px">
+    <div class="trow">${rb}<div class="tmain"><b class="tname">#${s.rank} ${esc(s.short||shortName(s.cfg))}</b><div style="margin-top:2px"><span class="tag" style="font-size:11px">${esc((CATS.find(c=>c[0]===(s.cat||catOf(s.cfg)))||[0,""])[1])}</span>${setTag(s)}</div><div class="tmode" style="font-size:11px">${esc(stratDesc(s.cfg))}</div></div>
       <div class="tpnl"><b class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</b><span>paper</span></div></div>
     ${stats}${joined}${curve? miniCurve(curve) : ""}
     <div class="tfoot"><span style="font-size:12px;color:var(--mut);flex:1">${paper}</span><span style="font-size:13px;color:var(--a);font-weight:700">Open ›</span></div></div>`; }
@@ -1607,17 +1636,19 @@ function watchCard(tf){
     ${L.length? `<div style="font-size:12px;margin-top:8px">Close to a long</div><div>${L.map(c=>chip(c,1)).join("")}</div>` : ""}${S2.length? `<div style="font-size:12px;margin-top:6px">Close to a short</div><div>${S2.map(c=>chip(c,-1)).join("")}</div>` : ""}</div>`; }
 function compareTable(bots){
   return `<div class="card stat" style="overflow-x:auto"><h3>Compare all 10</h3><table style="font-size:12px;min-width:100%"><tr><th style="text-align:left">Bot</th><th>Rating</th>${(yearStats(bots[0])||[]).map(r=>`<th>${r.y}${r.part?"*":""}</th>`).join("")}<th>Drop</th><th>Win</th><th>Win÷loss</th><th>Paper</th></tr>
-    ${bots.map(s=>{ const st = btStats(s), b = botSummary(s); return `<tr data-bot="${s.id}" style="cursor:pointer"><td style="text-align:left">#${s.rank} ${esc(s.short||shortName(s.cfg))}</td><td>${s.score}</td>${(yearStats(s)||[]).map(r=>`<td class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</td>`).join("")}<td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td>${wlRatio(st)!=null? wlRatio(st).toFixed(1)+"x" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>`; }).join("")}</table>
+    ${bots.map(s=>{ const st = btStats(s), b = botSummary(s); return `<tr data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" style="cursor:pointer"><td style="text-align:left">#${s.rank} ${esc(s.short||shortName(s.cfg))}${setTag(s)}</td><td>${s.score}</td>${(yearStats(s)||[]).map(r=>`<td class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(0)}%</td>`).join("")}<td class="dn">${s.bt.dd.toFixed(0)}%</td><td>${st? st.win.toFixed(0)+"%" : "–"}</td><td>${wlRatio(st)!=null? wlRatio(st).toFixed(1)+"x" : "–"}</td><td class="${(b?b.prof:0)>=0?"up":"dn"}">${sgnM(b?b.prof:0)}</td></tr>`; }).join("")}</table>
     <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest at 1% a trade from $1,000, fees and slippage counted, each year on its own. * means part of a year. Tap a row to open that bot.</div></div>`; }
-function mdTfView(tf){
-  const bots = modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
-  let h = `<div class="card stat"><h3>Top 10 ${tfN} bots</h3><div style="font-size:12px;color:var(--mut)">Re-picked on the 1st of each month from about 2,000 tested mixes. Each runs as a paper bot on pretend $1,000 at 1% a trade, with 0.2% fees and slippage. Tap one for its trades and a plan you can copy to MEXC.</div>`;
+function mdTfView(tf, set){
+  const bn = set==="bn", bots = bn? bnBots(tf) : modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
+  let h = bn? `<div class="card stat"><h3>Top 10 ${tfN} bots, Binance picks</h3><div style="font-size:12px;color:var(--mut)">Picked from about ${tf==="1D"?"3,000":"800"} tested mixes on Binance perp data from 2020, judged on Dec 2021 onward, so the LUNA and FTX crashes count. Each month's top 100 coins by trading volume, dead coins included. They signal and paper trade on MEXC like the others, on pretend $1,000 at 1% a trade. This set stays fixed until the long test is rerun.</div>`
+    : `<div class="card stat"><h3>Top 10 ${tfN} bots, MEXC picks</h3><div style="font-size:12px;color:var(--mut)">Re-picked on the 1st of each month from about 2,000 tested mixes on MEXC data. Each runs as a paper bot on pretend $1,000 at 1% a trade, with 0.2% fees and slippage. Tap one for its trades and a plan you can copy to MEXC.</div>`;
+  if(bn && !bots.length) return h + `<div class="note" style="margin-top:8px">The Binance picks aren't ready yet. Tap refresh in a moment.</div></div>`;
   if(MODEL.busy) return h + `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div></div>`;
   if(!bots.length) return h + `<div class="note" style="margin-top:8px">No bots yet. Tap refresh in a moment.</div></div>`;
   const tot = bots.map(botSummary).filter(Boolean), sum = tot.reduce((a,b)=>a+b.prof,0), open = tot.reduce((a,b)=>a+b.run.openT.length,0), closed = tot.reduce((a,b)=>a+b.run.n,0);
   h += `<div class="grid2" style="margin-top:10px"><div class="cell"><span>All 10 on paper</span><b class="${sum>=0?"up":"dn"}">${sgnM(sum)}</b><span>on pretend $${(bots.length*1000).toLocaleString()}</span></div><div class="cell"><span>Trades</span><b>${open} open</b><span>${closed} closed</span></div></div>
     <div class="chips wrap" style="margin-top:10px">${[["score","Rating"],["paper","Paper profit"],["compare","Compare"]].map(([k,l])=>`<button class="chip ${sort===k?"on":""}" data-mds="${k}">${l}</button>`).join("")}</div></div>`;
-  h += watchCard(tf);
+  if(!bn) h += watchCard(tf);
   if(sort==="compare") h += compareTable(bots);
   else { const key = {score:s=>-s.score, paper:s=>{ const b = botSummary(s); return -(b?b.prof:0); }}[sort];
     h += bots.slice().sort((a,b)=>key(a)-key(b)).map(mdTile).join(""); }
@@ -1625,13 +1656,13 @@ function mdTfView(tf){
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-mds]"); if(!b) return; UI.mdSort = b.dataset.mds; localStorage.setItem("ps_mdsort", UI.mdSort); render(); });
 async function renderTF(tf){ const el = $(tf==="1D"? "#v-daily" : "#v-h4"); el.innerHTML = mdTfView(tf); const changed = await modelEnsure(); if(changed || MODEL.busy) el.innerHTML = mdTfView(tf); else el.innerHTML = mdTfView(tf); }
 async function renderToday(){
-  const el = $("#v-today"); await modelEnsure(); await labLoad("regime"); let NEWS = null; try { NEWS = await getJSON("data/news.json"); } catch(e){}
-  const bots = modelBots("1D").concat(modelBots("4H")), day = Date.now()/1000 - 86400, opened = [], closed = []; let openN = 0, openP = 0;
+  const el = $("#v-today"); await modelEnsure(); await bnEnsure(); await labLoad("regime"); let NEWS = null; try { NEWS = await getJSON("data/news.json"); } catch(e){}
+  const mx = modelBots("1D").concat(modelBots("4H")), bots = mx.concat(bnBots("1D").concat(bnBots("4H")).filter(s=>!mx.some(m=>m.id===s.id))), day = Date.now()/1000 - 86400, opened = [], closed = []; let openN = 0, openP = 0;
   bots.forEach(s=>{ const b = botSummary(s); if(!b) return; openN += b.run.openT.length; openP += b.run.openPnl;
     b.run.openT.forEach(t=>{ if(t.t >= day) opened.push({s, t}); }); b.run.closedT.forEach(t=>{ if(t.x >= day) closed.push({s, t}); }); });
   const closedP = closed.reduce((a,o)=>a+o.t.stake*o.t.R,0), g = LABD.regime, now = g && g.now;
   const row = (o, isClosed) => { const t = o.t, p = t.stake*t.R, L = t.side>0;
-    return `<div data-bot="${o.s.id}" role="button" tabindex="0" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px"><b>${esc(t.sym||"?")}</b><span class="${L?"up":"dn"}" style="font-size:11px;font-weight:700">${L?"LONG":"SHORT"}</span><span style="font-size:11px;color:var(--dim)">${o.s.model==="4H"?"4H":"1D"}${t.bf?BFM:""}</span><b class="${p>=0?"up":"dn"}" style="margin-left:auto">${sgnM(p)}</b></div>`; };
+    return `<div data-bot="${o.s.id}" data-set="${o.s._bn?"bn":"mexc"}" role="button" tabindex="0" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px"><b>${esc(t.sym||"?")}</b><span class="${L?"up":"dn"}" style="font-size:11px;font-weight:700">${L?"LONG":"SHORT"}</span><span style="font-size:11px;color:var(--dim)">${(o.s.model||o.s.bnTf||o.s.cfg.tf)==="4H"?"4H":"1D"}${t.bf?BFM:""}</span>${setTag(o.s)}<b class="${p>=0?"up":"dn"}" style="margin-left:auto">${sgnM(p)}</b></div>`; };
   let h = "";
   if(now) h += `<div class="card" style="margin-top:10px;padding:12px 14px"><span style="font-size:12px;color:var(--mut)">Market right now</span><b style="display:block;font-size:17px">${MV[now.label]||now.label}</b><span style="font-size:12px;color:var(--mut)">BTC ${now.r30>=0?"+":""}${now.r30}% over 30 days, ${now.r60>=0?"+":""}${now.r60}% over 60 days. The Lab's Market view shows which bots did best in markets like this.</span></div>`;
   UI.tf = "All"; UI.side = "All"; const sig = filtered();
@@ -1643,7 +1674,7 @@ async function renderToday(){
     if(nw.length) h += `<div class="sec bigsec">Crypto news</div><div class="card" style="padding:6px 14px">${nw.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><div style="font-size:13px;line-height:1.35">${esc(n.title)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</div></a>`).join("")}<div style="font-size:11px;color:var(--mut);padding:6px 0">Headlines from CoinDesk, Cointelegraph and Decrypt, every 2 hours.</div></div>`; }
   h += `<div class="sec bigsec">Alert rule signals</div><div style="font-size:12px;color:var(--mut);margin:0 2px 8px">What your push alerts are built on: the live daily and 4 hour rules. Tap one for the chart and sizing.</div>`
     + (sig.length? sig.map(card).join("") : `<div class="card" style="font-size:13px;color:var(--mut)">No signals on the latest scans.</div>`);
-  h += `<div class="sec bigsec">Bot trades</div><details class="card" style="padding:4px 14px"><summary><span style="font-size:13px">${openN} open <b class="${openP>=0?"up":"dn"}">${sgnM(openP)}</b> · ${closed.length} closed in 24h <b class="${closedP>=0?"up":"dn"}">${sgnM(closedP)}</b><span style="display:block;font-size:11px;color:var(--mut)">${opened.length} new in the last 24 hours, across all 20 paper bots</span></span></summary>
+  h += `<div class="sec bigsec">Bot trades</div><details class="card" style="padding:4px 14px"><summary><span style="font-size:13px">${openN} open <b class="${openP>=0?"up":"dn"}">${sgnM(openP)}</b> · ${closed.length} closed in 24h <b class="${closedP>=0?"up":"dn"}">${sgnM(closedP)}</b><span style="display:block;font-size:11px;color:var(--mut)">${opened.length} new in the last 24 hours, across all ${bots.length} paper bots</span></span></summary>
     ${opened.length? `<div class="sec" style="margin-top:4px">New, last 24 hours</div>` + opened.sort((a,b)=>b.t.t-a.t.t).map(o=>row(o,false)).join("") : `<div style="font-size:12px;color:var(--mut);padding:6px 0">No new trades in the last 24 hours. Daily bots trade just after 11am Sydney, 4 hour bots every 4 hours.</div>`}
     ${closed.length? `<div class="sec">Closed, last 24 hours</div>` + closed.sort((a,b)=>b.t.x-a.t.x).map(o=>row(o,true)).join("") : ""}</details>`;
   el.innerHTML = h; }
@@ -1659,11 +1690,11 @@ function scoreRow(s){
   return {s, b, run, pct, exp, ddP, n, days, st, fprof, bfProf: b.prof - fprof, bfN: b.run.bfN||0, win: n? 100*run.wins/n : null}; }
 const SCN = {ahead:["Ahead","good"], track:["On track",""], behind:["Behind","bad"], early:["Too early",""]};
 function scoreTile(r, rank, old){
-  const s = r.s, [lbl, cls] = SCN[r.st], tfL = s.model==="1D"? "Daily" : "4 hour";
+  const s = r.s, [lbl, cls] = SCN[r.st], tf = s.model || s.bnTf || s.cfg.tf, tfL = tf==="1D"? "Daily" : "4 hour";
   const cell = (k,v,c) => `<div class="cell"><span>${k}</span><b class="${c||""}" style="font-size:14px">${v}</b></div>`;
   const expUsd = r.exp!=null? (s.start||1000)*r.exp/100 : null;
-  return `<div class="card tile tf-${s.model==="4H"?"h":"d"}" data-bot="${s.id}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
-    <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b><div class="tmode" style="font-size:11px">${tfL}${old?" · old bot":` · rated ${s.score||0}/100`}${s.bt?` · last yr ${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}% in testing`:""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
+  return `<div class="card tile tf-${tf==="4H"?"h":"d"}" data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
+    <div class="trow"><span class="rb ${r.st==="ahead"?"g":r.st==="behind"?"r":"a"}" style="min-width:38px">${rank}</span><div class="tmain"><b class="tname">${esc(s.short||shortName(s.cfg))}</b>${setTag(s)}<div class="tmode" style="font-size:11px">${tfL}${old?" · old bot":` · rated ${s.score||0}/100`}${s.bt?` · last yr ${s.bt.last>=0?"+":""}${s.bt.last.toFixed(0)}% in testing`:""} · <span class="tag ${cls}" style="font-size:11px">${lbl}</span></div></div>
       <div class="tpnl"><b class="${r.fprof>=0?"up":"dn"}">${sgnM(r.fprof)}</b><span class="${r.pct>=0?"up":"dn"}">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${cell("Trades", `${r.n}${r.run.openT.length?` +${r.run.openT.length} open`:""}`)}${cell("Win rate", r.win==null? "–" : r.win.toFixed(0)+"%")}${cell("Worst drop", r.ddP.toFixed(1)+"%", r.ddP>0?"dn":"")}${cell("Backtest", expUsd==null? "–" : sgnM(expUsd), expUsd!=null&&expUsd>=0?"up":"dn")}</div>
     ${r.run.curve.length>2? miniCurve(r.run.curve.concat([[Date.now()/1000, r.run.bal+r.run.openPnl]])) : ""}
@@ -1671,11 +1702,11 @@ function scoreTile(r, rank, old){
     <div style="font-size:12px;color:var(--mut);margin-top:6px">${Math.round(r.days)} days of paper trading.${r.exp==null? "" : ` Over the same time the backtest made ${r.exp>=0?"+":""}${r.exp.toFixed(1)}% on average.`}${r.st==="behind"? ` <b class="dn">${r.ddP > (s.bt?s.bt.dd:20)? "Its drop is already deeper than anything in testing." : "It's well short of its backtest."}</b>` : ""}</div></div>`; }
 async function renderScore(){
   const el = $("#v-score"); if(!el.innerHTML.trim()) el.innerHTML = `<div class="card" style="font-size:13px;color:var(--mut)">Loading the bots' results…</div>`;
-  await modelEnsure(); el.innerHTML = scoreHtml(); }
-function scoreList(tf){
-  const rows = modelBots(tf).map(scoreRow).filter(Boolean), closed = rows.reduce((a,r)=>a+r.n,0), byPaper = closed >= 10, bfAll = rows.reduce((a,r)=>a+r.bfProf,0), bfN = rows.reduce((a,r)=>a+r.bfN,0);
+  await modelEnsure(); await bnEnsure(); el.innerHTML = scoreHtml(); }
+function scoreList(tf, set){
+  const bn = set==="bn", rows = (bn? bnBots(tf) : modelBots(tf)).map(scoreRow).filter(Boolean), closed = rows.reduce((a,r)=>a+r.n,0), byPaper = closed >= 10, bfAll = rows.reduce((a,r)=>a+r.bfProf,0), bfN = rows.reduce((a,r)=>a+r.bfN,0);
   rows.sort(byPaper? (x,y)=>y.pct-x.pct || y.n-x.n : (x,y)=>(y.s.score||0)-(x.s.score||0) || (y.s.bt?y.s.bt.last:0)-(x.s.bt?x.s.bt.last:0));
-  const old = STRATS.filter(s=>s.retired && s.model===tf).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct);
+  const old = bn? [] : STRATS.filter(s=>s.retired && s.model===tf).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct);
   const tot = rows.reduce((a,r)=>a+r.fprof,0), cnt = k => rows.filter(r=>r.st===k).length, name = tf==="1D"? "daily" : "4 hour";
   let h = `<div class="sec bigsec">Top 10 ${name} bots</div><div class="card" style="padding:10px 14px"><div class="grid2"><div class="cell"><span>All 10 together</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)}</b><span>${closed} closed trades since they started</span></div>
       <div class="cell"><span>Ahead · on track · behind</span><b><span class="up">${cnt("ahead")}</span> · ${cnt("track")} · <span class="dn">${cnt("behind")}</span></b><span>${cnt("early")} too early to call</span></div></div>
@@ -1686,7 +1717,7 @@ function scoreList(tf){
 function scoreHtml(){
   return `<div class="card stat"><h3>How the bots are really doing</h3><div style="font-size:12px;color:var(--mut)">Each bot started with a pretend $1,000 at 1% a trade. Backtest is what the same bot made on average in testing over the same number of days. Tap a bot for its trades.</div>
     <div style="font-size:12px;color:var(--mut);margin-top:6px"><b class="dn">Behind</b> means its paper drop is deeper than anything in testing, or it's well short of what the backtest made in the same time. A bot needs 5 closed trades before I call it, and a few months before it means much.</div></div>`
-    + scoreList("1D") + scoreList("4H"); }
+    + setSeg("scoreset", UI.scoreSet) + scoreList("1D", UI.scoreSet) + scoreList("4H", UI.scoreSet); }
 async function renderModel(){
   const el = $("#v-model"); await modelEnsure(); await Promise.all([labLoad("regime"), labLoad("lab_styles"), labLoad("breadth")]); MODEL.seen = true; saveModel();
   const last = (MODEL.log||[])[0], live = LAB_LIVE["1D"];
@@ -1734,14 +1765,16 @@ let BOTPAGE = null, BACK_TO_BOT = null;
 function openBotPage(id, keepScroll, fromStack){
   BOTPAGE = id; if(!fromStack) DDSTACK.length = 0; const inn = $("#sheetIn"), y = keepScroll? inn.scrollTop : 0; let body = "";
   if(id==="real"){ body = `<div style="margin-top:4px">${realView()}</div><div class="row"><button class="btn" data-go="hist">Open the Live tab</button></div>`; }
-  else { const s = STRATS.find(x=>x.id===id); if(!s){ $("#sheet").classList.remove("show"); return; }
+  else { const s0 = STRATS.find(x=>x.id===id); if(!s0){ $("#sheet").classList.remove("show"); return; } const s = BOTSET==="bn"? bv(s0) : s0;
     const rep = stratReport(s), run = s.dep? botRun(s) : null, ri = riskInfo(s);
     if(run) run.openT.forEach(t=>{ t._sid = s.id; });
     const closed = run? run.closedT.slice().sort((a,b)=>b.x-a.x) : [];
-    body = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:18px">${esc(s.short||s.name)}</b>${s.dep?`<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>`:""}${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
-        ${rep? `<span style="margin-left:auto">${dd(`<b>${rep.score}/100</b>`, {kind:"rating", title:s.name+": rating", rep, risk:s.cfg.risk, tf:s.cfg.tf||"1D"})}</span>` : ""}</div>
+    body = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:18px">${esc(s.short||s.name)}</b>${setTag(s)}${s.dep?`<span class="badge ${s.paused?"muted":"paper"}">${s.paused?"PAPER PAUSED":"PAPER"}</span>`:""}${s.live?BADGE.live:""}${ri&&ri.risky?`<span class="badge risky">⚠ RISKY</span>`:""}
+        ${rep? `<span style="margin-left:auto">${BNS[s.id]?'<span style="font-size:10px;color:var(--mut);margin-right:4px">MEXC test</span>':""}${dd(`<b>${rep.score}/100</b>`, {kind:"rating", title:s.name+": rating", rep, risk:s.cfg.risk, tf:s.cfg.tf||"1D"})}</span>` : ""}</div>
       <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(stratDesc(s.cfg))}</div>
-      ${(()=>{ const st = s.model? btStats(s) : null; if(!st) return ""; return `<div style="font-size:12px;color:var(--mut);margin-top:8px">Backtest balance from $1,000 at 1% a trade (${st.n} trades, ${st.win.toFixed(0)}% won, about ${st.perMonth.toFixed(1)} a month, ${st.longs} longs and ${st.n-st.longs} shorts${wlRatio(st)!=null? `, wins ${wlRatio(st).toFixed(1)}x bigger than losses` : ""})</div>${miniCurve(st.curve)}${yearRow(s)}`; })()}
+      ${(()=>{ const p = BNS[s.id]; if(!p) return ""; const b = Object.assign(Object.create(s), {_bn:true}), yr = yearRow(b);
+        return `<div style="font-size:12px;color:var(--mut);margin-top:8px">Binance test, 2020 to now (top 100 by volume each month, dead coins included): rated <b>${p.score}/100</b> on Dec 2021 onward, worst drop <b class="dn">${p.bt.dd.toFixed(0)}%</b>, ${p.stats.n} trades, ${p.stats.win.toFixed(0)}% won. 2020 and 2021 had no open interest data, so the OI filter couldn't block anything then.</div>${yr}`; })()}
+      ${(()=>{ const st = s.model? btStats(s0) : null; if(!st) return ""; return `<div style="font-size:12px;color:var(--mut);margin-top:8px">Backtest balance from $1,000 at 1% a trade (${st.n} trades, ${st.win.toFixed(0)}% won, about ${st.perMonth.toFixed(1)} a month, ${st.longs} longs and ${st.n-st.longs} shorts${wlRatio(st)!=null? `, wins ${wlRatio(st).toFixed(1)}x bigger than losses` : ""})</div>${miniCurve(st.curve)}${yearRow(s0)}`; })()}
       ${rep? `<div style="font-size:12px;color:var(--mut);margin-top:6px">Backtest at ${s.cfg.risk}% a trade: last year ${dd(`<b class="${rep.own.b.bal>=S.acct?"up":"dn"}">${sgnM(rep.own.b.bal-S.acct)}</b>`, ddRun(rep.own.b, s.name+": backtest last year", s.cfg.tf||"1D"))} on ${money(S.acct)}, worst drop ${dd(rep.ddOwn.toFixed(0)+"%", ddDrop(rep.own.b.dd < rep.own.a.dd? rep.own.b : rep.own.a, s.name+": worst drop in testing", s.cfg.tf||"1D"))}.</div>` : ""}
       ${run? botCardHtml(s, true) : s.dep? `<div class="note">Loading its trades…</div>` : `<div class="note" style="margin-top:8px">No paper bot running for this one.</div>`}
       ${closed.length? `<div class="sec" style="margin-top:12px">Closed trades (${closed.length})</div>` + (()=>{ const sp = ddRun(run, s.name+": paper trades", s.cfg.tf||"1D"); DDSTACK.length = 0; DDSTACK.push(sp);
@@ -1757,7 +1790,8 @@ function openBotPage(id, keepScroll, fromStack){
   inn.querySelectorAll("details.tx[open]").forEach(d=>loadTx(d.dataset.tid));
 }
 function refreshBotPage(){ if(BOTPAGE && $("#sheet").classList.contains("show") && document.getElementById("botPageMark")) openBotPage(BOTPAGE, true, true); }
-document.addEventListener("click", e=>{ const t = e.target.closest("[data-bot]"); if(!t || e.target.closest("[data-dd],[data-st],button")) return; openBotPage(t.dataset.bot); });
+let BOTSET = "mexc";
+document.addEventListener("click", e=>{ const t = e.target.closest("[data-bot]"); if(!t || e.target.closest("[data-dd],[data-st],button")) return; BOTSET = t.dataset.set || "mexc"; openBotPage(t.dataset.bot); });
 document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches && e.target.matches("[data-bot]")) openBotPage(e.target.dataset.bot); });
 
 async function renderBots(){ return render(); }
@@ -2426,7 +2460,8 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", {upd
     if(hadSW && !reloaded && Date.now()-last > 60000){ reloaded = true; sessionStorage.setItem("ps_sw_reload", Date.now()); location.reload(); } }); }
 // Reopen on the tab (and scroll spot) you were on, after a refresh or reload.
 let scrT; window.addEventListener("scroll", ()=>{ clearTimeout(scrT); scrT = setTimeout(()=>{ sessionStorage.setItem("ps_y_"+curView(), Math.round(window.scrollY)); }, 250); }, {passive:true});
-(function restoreView(){ let v = ["#model","#daily","#h4","#today","#score"].includes(location.hash)? location.hash.slice(1) : localStorage.getItem("ps_view"); if(["setups","board","hist","bots"].includes(v)) v = "today"; if(v==="lab" || v==="stats"){ try { goLab(); } catch(e){ showView("today"); } return; } if(!v || v==="today"){ showView("today"); return; } const b = document.querySelector(`nav button[data-v='${v}']`); if(!b) return;
+(function restoreView(){ let v = ["#model","#daily","#h4","#today","#score","#mexc","#bn"].includes(location.hash)? location.hash.slice(1) : localStorage.getItem("ps_view");
+  if(v==="daily" || v==="h4"){ UI.botTf = v==="h4"? "4H" : "1D"; localStorage.setItem("ps_bottf", UI.botTf); v = "mexc"; } if(["setups","board","hist","bots"].includes(v)) v = "today"; if(v==="lab" || v==="stats"){ try { goLab(); } catch(e){ showView("today"); } return; } if(!v || v==="today"){ showView("today"); return; } const b = document.querySelector(`nav button[data-v='${v}']`); if(!b) return;
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x===b)); try { showView(v); } catch(e){} })();
 load().then(()=>{ const y = +sessionStorage.getItem("ps_y_"+curView()) || 0; if(y) setTimeout(()=>window.scrollTo(0, y), 300); return liveFetch(); }); setInterval(()=>load().then(liveFetch), 5*60*1000);
 </script>
