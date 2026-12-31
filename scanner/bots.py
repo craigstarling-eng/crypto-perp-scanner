@@ -17,7 +17,7 @@ from . import config as C
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "signals" / "live_signals.json"
 APP = ROOT / "docs" / "data"
-STEP = {"1D": 86400, "4H": 14400}
+STEP = {"1D": 86400, "4H": 14400, "8H": 28800, "12H": 43200}   # 8H/12H for the Binance tab paper bots only (no alerts)
 EXITS = ["st", "safer", "targets", "trail"]
 TECH = ["Supertrend", "OBV", "Ichimoku cloud", "Range breakout on volume"]
 MAX_BARS = 60
@@ -196,7 +196,7 @@ def write(log):
     APP.mkdir(parents=True, exist_ok=True)
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o)))
-    for tf in ("1D", "4H"):
+    for tf in STEP:
         rs = sorted((r for r in log.values() if r["tf"] == tf), key=lambda r: r["t"])
         cols = {k: [r.get(k) for r in rs] for k in ("t", "sym", "rank", "side", "cnt", "tv", "oi", "fu", "fg", "A", "btc", "vr", "ap", "pr", "entry", "last", "stop")}
         cols["fee"] = [r.get("fee", 0.0) for r in rs]

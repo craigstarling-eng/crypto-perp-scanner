@@ -25,8 +25,8 @@ RISK_PCT = float(os.getenv("RISK_PCT", "1.0"))           # % of account risked p
 FEE_ROUND_TRIP = 0.002    # 0.2% of position per trade: 0.1% fees + 0.05% slippage getting in and 0.05% getting out (29 Dec)
 
 # MEXC interval names and candle length in seconds
-TF_INTERVAL = {"1D": "Day1", "4H": "Hour4", "1H": "Min60", "1W": "Week1"}
-TF_SECONDS = {"1D": 86400, "4H": 14400, "1H": 3600, "1W": 604800}
+TF_INTERVAL = {"1D": "Day1", "4H": "Hour4", "1H": "Min60", "1W": "Week1", "8H": "Hour8"}   # MEXC has no 12 hour: built from 4 hour
+TF_SECONDS = {"1D": 86400, "4H": 14400, "1H": 3600, "1W": 604800, "8H": 28800, "12H": 43200}
 
 # Stablecoins, gold tokens, wrapped and staked copies. Also pulled live from CoinGecko categories.
 EXCLUDE_SYMBOLS = {

@@ -447,6 +447,47 @@ def main():
         except Exception as e:
             print("stables warn", e)
 
+    # 8 hour and 12 hour signals for the Binance tab's paper bots (his "Add them", 31 Dec). Logged only, never alerted.
+    # Checked at the run after each candle closes (and the next hour, in case one is missed), last 3 closed candles.
+    for tf, hrs in (("8H", 8), ("12H", 12)):
+        if now.hour % hrs not in (0, 1) and not os.getenv("BOT_TFS_NOW"):
+            continue
+        added = 0
+        for c in coins:
+            try:
+                raw = klines(c["contract"], tf, bars=400)
+                if raw is None or len(raw) < 230:
+                    continue
+                df = compute(raw, profile=C.TF_PROFILE.get(tf, "standard"))
+                extra[("bot", c["contract"], tf)] = df
+                for back in (0, 1, 2):
+                    sub = df.iloc[:len(df) - back] if back else df
+                    last = sub.iloc[-1]
+                    for side, col in (("LONG", "fresh_long"), ("SHORT", "fresh_short")):
+                        if not bool(last[col]):
+                            continue
+                        key = f"{tf}|{c['symbol']}|{side}|{int(last['time']) + bots.STEP[tf]}"
+                        if key in botlog:
+                            continue
+                        ck = {}
+                        if back == 0:   # live filters only make sense for the candle that just closed
+                            fl = filter_check(c["symbol"], c["contract"], side, fg_now)
+                            ck = dict(fl.get("checks", {}))
+                            ck["_prem"] = perp_premium(c["contract"], tf, last["time"], last["close"])
+                        for name in bots.TECH:
+                            ls, ss = CANDIDATES[name](sub)
+                            ck[name] = bool((ls if side == "LONG" else ss).fillna(False).iloc[-1])
+                        su, sd = structure(sub.tail(220).reset_index(drop=True))
+                        A = bool((su if side == "LONG" else sd).iloc[-1])
+                        cnt = int(last["n_long"] if side == "LONG" else last["n_short"])
+                        bots.record(botlog, tf, c["symbol"], c["contract"], rank_of[c["symbol"]], side, sub, ck, A,
+                                    None if (back or btc_200 is None) else btc_200 == (side == "LONG"), cnt)
+                        added += 1
+            except Exception as e:
+                print("bot log", tf, "warn", c["symbol"], e)
+            time.sleep(0.05)
+        print("bot log:", tf, "added", added)
+
     # Bot log self-heal: pick up fresh signals from the two candles before the latest one, in case a run was missed
     # or two runs overlapped. Filters that need live data (OI, funding, Fear & Greed) count as unknown for these.
     for tf in [t for t in tfs if t in bots.STEP]:

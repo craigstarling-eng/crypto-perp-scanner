@@ -102,7 +102,22 @@ def universe(top_n: int = C.TOP_N, max_age_h: float = 0, save: bool = True):
 
 def klines(contract: str, tf: str, bars: int = 500, closed_only: bool = True, kind: str = "") -> pd.DataFrame:
     """Candles oldest first. Pages back in chunks so the backtest can pull long history.
-    kind="index_price" gives the spot index the perp tracks (no volume)."""
+    kind="index_price" gives the spot index the perp tracks (no volume).
+    12H isn't a MEXC interval, so it's built from 4 hour candles (00:00 and 12:00 UTC, like Binance)."""
+    if tf == "12H":
+        b = klines(contract, "4H", bars=bars * 3 + 3, closed_only=False, kind=kind)
+        if not len(b):
+            return b
+        b = b.assign(g=(b["time"] // 43200) * 43200)
+        df = b.groupby("g").agg(open=("open", "first"), high=("high", "max"), low=("low", "min"), close=("close", "last"),
+                                 volume=("volume", "sum"), n=("time", "size")).reset_index().rename(columns={"g": "time"})
+        if len(df) and df["n"].iloc[0] < 3:
+            df = df.iloc[1:]                      # first group may start part-way
+        if closed_only:
+            df = df[df["time"] + 43200 <= time.time()]
+        df = df.drop(columns="n")
+        df["dt"] = pd.to_datetime(df["time"], unit="s", utc=True)
+        return df.reset_index(drop=True)
     step = C.TF_SECONDS[tf]
     end = int(time.time())
     frames = []

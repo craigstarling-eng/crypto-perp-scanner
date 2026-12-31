@@ -266,7 +266,7 @@ async function loadNow(force){
     get("data/setups.json", null), get("data/state_1D.json", D.state["1D"]), get("data/state_4H.json", D.state["4H"]), get("data/state_1H.json", D.state["1H"]),
     get("data/backtest.json", D.bt), get("data/filters.json", D.filt), get("data/combos.json", D.combo), get("data/paper.json", D.paper), get("data/health.json", D.health),
     get("data/live.json", D.liveBt), get("data/risk.json", D.risk), get("data/liquidity.json", D.liquidity), get("data/params.json", D.params), get("data/structure.json", D.structure),
-    liveLoad("1D"), liveLoad("4H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables"), get("data/security.json", D.sec).then(x=>{ D.sec = x; })]);
+    liveLoad("1D"), liveLoad("4H"), liveLoad("8H"), liveLoad("12H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables"), get("data/security.json", D.sec).then(x=>{ D.sec = x; })]);
   Object.assign(D, {setups, bt, filt, combo, paper, health, liveBt, risk, liquidity, params, structure}); Object.assign(D.state, {"1D":s1d, "4H":s4h, "1H":s1h});
   if (D.setups){ const age = (Date.now()-new Date(D.setups.updated))/6e4;
     $("#upd").textContent = "Updated "+syd(D.setups.updated)+" · "+ago(D.setups.updated);
@@ -403,7 +403,7 @@ const entryKey = (tf, sym, t) => tf+"|"+sym+"|"+t;
 const IVL = {"1D":["Day1",86400], "4H":["Hour4",14400], "1H":["Min60",3600]};
 async function fillEntries(){
   const want = [], now = Date.now()/1000;
-  for(const tf of ["1D","4H"]){ const d = LABD["live_"+tf.toLowerCase()]; if(!d) continue; const c = d.cols; for(let i=0;i<c.t.length;i++) noteRef(c.sym[i], c.last[i]);
+  for(const tf of ["1D","4H","8H","12H"]){ const d = LABD["live_"+tf.toLowerCase()]; if(!d) continue; const c = d.cols; for(let i=0;i<c.t.length;i++) noteRef(c.sym[i], c.last[i]);
     for(let i=0;i<c.t.length;i++) if(c.wait[i] && !c.entry[i] && c.t[i] <= now && now - c.t[i] < IVL[tf][1]*3) want.push([tf, c.sym[i], c.t[i]]); }
   const st = LABD.live_styles; if(st && st.styles) for(const rows of Object.values(st.styles)) for(const r of rows) if(r.wait && r.t <= now && now - r.t < 86400*3) want.push(["1D", r.sym, r.t]);
   let got = false;
@@ -639,7 +639,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v85"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v86"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -969,7 +969,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&
 const sgnM = x => Math.round(Math.abs(x))===0? "$0" : (x>=0?"+":"-")+money(Math.abs(x));
 function sensibleName(c){
   if(c.style!=="rule") return [STYN[c.style]||c.style, c.dir==="long"?"Longs":c.dir==="short"?"Shorts":"", c.coins&&c.coins<100?"Top "+c.coins:"", c.maxOpen&&c.maxOpen!==5?"Max "+c.maxOpen:"", c.risk+"%"].filter(Boolean).join(" ");
-  const p = [c.tf==="1D"?"Daily":"4 Hour", EXN[c.exit]||c.exit];
+  const p = [tfU(c.tf).replace("hour","Hour"), EXN[c.exit]||c.exit];
   if(c.need>3) p.push(c.need+" of 5"); if(c.tech) p.push("Trend "+c.tech+"+"); if(c.tmask) p.push(["ST","OBV","Ichi","Range"].filter((x,q)=>c.tmask&(1<<q)).join("+"));
   if(c.oi&&c.fu&&c.fg) p.push("OI+Funding+F&G"); else { if(c.oi) p.push("OI"); if(c.fu) p.push("Funding"); if(c.fg) p.push("F&G"); } if(c.A) p.push("A-setups"); if(c.vol) p.push("Vol "+c.vol+"x"); if(c.prem) p.push("Premium "+c.prem+"%"); if(c.wkd) p.push("No weekends"); if(c.vsz) p.push("Vol sized");
   if(c.perDay) p.push("Best "+c.perDay);
@@ -987,7 +987,7 @@ function sillyName(){ const r = a => a[Math.floor(Math.random()*a.length)];
     r(["Wombat","Drop Bear","Galah","Quokka","Bin Chicken","Possum","Dingo","Kookaburra","Platypus","Emu","Cockatoo","Echidna"]),
     r(["Pump","Moonshot","Sniper","Hodler","Express","Special","Rocket","Tradie","Punter"])].join(" "); }
 function descSillyName(c){ const r = a => a[Math.floor(Math.random()*a.length)];
-  const tf = c.style!=="rule"? (STYN[c.style]||"") : c.tf==="1D"? "Daily" : "4hr";
+  const tf = c.style!=="rule"? (STYN[c.style]||"") : c.tf==="1D"? "Daily" : (c.tf||"4H").toLowerCase().replace("h","hr");
   const what = c.style!=="rule"? "" : [c.dir==="long"?"Longs":c.dir==="short"?"Shorts":"", c.coins<100?"Top "+c.coins:"", c.perDay?"Best "+c.perDay:"",
     {safer:"Safe Exit",st:"Trend Rider",targets:"Target",trail:"Trailing"}[c.exit]||""].filter(Boolean).slice(0,2).join(" ");
   const tail = CHEEKY()? r(CHEEKY_TAIL) : r(["Pretzel Beater","Possum Wrangler","Wombat Whisperer","Galah Botherer","Snag Flipper","Drop Bear Dodger","Bin Chicken Chaser","Thong Slapper","Meat Pie Muncher","Ute Pusher","Dingo Tamer","Emu Herder"]);
@@ -1200,7 +1200,7 @@ function autoLive(){
         r = {id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pkey:k, auto:true, confirmed:false, sym:t.sym, tf:t.tf, side:sd>0?"LONG":"SHORT", entry:e,
           size: risk? Math.round(liveBalance()*s.cfg.risk/100/(risk/e)) : 0, lev:null, stop,
           tp1: isSty? (s.cfg.style==="scalp1h"? (t.info&&t.info.tp1)||null : null) : risk? e+sd*(s.cfg.exit==="trail"?1.5:2)*risk : null, tp2: !isSty&&risk&&s.cfg.exit==="targets"? e+sd*3*risk : null,
-          order: s.cfg.style==="pull50"? "Limit order 50% back down the breakout move" : "Market order at the next "+(t.tf==="1D"?"daily":t.tf==="1H"?"hourly":"4 hour")+" open",
+          order: s.cfg.style==="pull50"? "Limit order 50% back down the breakout move" : "Market order at the next "+tfLw(t.tf)+" open",
           exit: isSty? (s.cfg.style==="scalp1h"?"targets":"channel") : s.cfg.exit, t:t.t, src:s.id, srcName:s.name, opened:t.t*1000, closed:null, exitPx:null};
         REAL.push(r); changed = true; }
       if(isAssumed(r) && !r.closed){
@@ -1257,7 +1257,7 @@ function realView(){
   const aOpenPnl = aOpen.reduce((a,t)=>a+realPnl(t, pxNow(t)),0), aDonePnl = aDone.reduce((a,t)=>a+realPnl(t,t.exitPx),0);
   const closedPnl = done.reduce((a,t)=>a+realPnl(t,t.exitPx),0), openPnl = open.reduce((a,t)=>a+realPnl(t, pxNow(t)),0);
   const wins = done.filter(t=>realPnl(t,t.exitPx)>0).length;
-  const liveD = {}; ["1D","4H"].forEach(tf=>{ const d = LABD["live_"+tf.toLowerCase()]; if(d) liveD[tf] = d; });
+  const liveD = {}; ["1D","4H","8H","12H"].forEach(tf=>{ const d = LABD["live_"+tf.toLowerCase()]; if(d) liveD[tf] = d; });
   const exitSaid = t => { const d = liveD[t.tf]; if(!d || !t.t) return null; const c = d.cols;
     for(let i=0;i<c.t.length;i++) if(c.t[i]===t.t && c.sym[i]===t.sym && (c.side[i]>0)===(t.side==="LONG")) return c["R_"+(t.exit==="supertrend"?"st":t.exit||"safer")]?.[i]!=null;
     return null; };
@@ -1396,7 +1396,9 @@ function joinChart(s, run){
     <line x1="${mx}" y1="4" x2="${mx}" y2="54" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 2"/>
     <path d="${path(P)}" fill="none" stroke="${up?"var(--g)":"var(--r)"}" stroke-width="2.2"/></svg>
     <div style="font-size:11px;color:var(--dim);display:flex;justify-content:space-between;gap:8px"><span>${lead? `Dotted: backtest, last ${Math.round(lead.days/30)} months (${lead.pct>=0?"+":""}${lead.pct.toFixed(0)}%, ${lead.n} trades)` : ""}</span><span>${from < dep? `Solid: paper from ${new Date(from*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}, backfilled until the line at ${dd}` : `Solid: paper from ${dd}`}</span></div>`; }
-function tfHours(tf){ return tf==="1D"? 24 : tf==="4H"? 4 : 1; }
+function tfHours(tf){ return tf==="1D"? 24 : tf==="4H"? 4 : tf==="8H"? 8 : tf==="12H"? 12 : 1; }
+const TFN = {"1D":["Daily","daily"], "4H":["4 hour","4 hour"], "8H":["8 hour","8 hour"], "12H":["12 hour","12 hour"], "1H":["Hourly","hourly"]};
+function tfU(tf){ return (TFN[tf]||TFN["4H"])[0]; } function tfLw(tf){ return (TFN[tf]||TFN["4H"])[1]; }
 function dur(h){ return h < 48? Math.round(h)+" hours" : (h/24).toFixed(h<240?1:0)+" days"; }
 function evList(evs){ if(!evs || !evs.length) return "";
   return `<details style="margin-top:4px"><summary style="font-size:12px;color:var(--mut)">What's happened (${evs.length})</summary><div style="font-size:12px;color:var(--mut)">${evs.slice().sort((a,b)=>b[0]-a[0]).map(([t,txt])=>`<div style="padding:3px 0;border-top:1px solid var(--line)"><span style="color:var(--dim)">${new Date(t*1000).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</span> · ${esc(txt)}</div>`).join("")}</div></details>`; }
@@ -1414,7 +1416,7 @@ function paperTradeCard(t, cfg, base){
   if(t.wait) wait = t.entryErr? "Couldn't get the entry price just now. It fills in on the next hourly scan, or try refresh." : "Getting the entry price…";
   else if(cfg.style && cfg.style!=="rule" && cfg.style!=="scalp1h") wait = `Closes on a daily close through the opposite ${cfg.style==="break55"?"20":"10"}-day low/high, or at the stop. Gives up after 60 days.`;
   else if(cfg.style==="scalp1h") wait = `Hourly trade: stop moves to entry once up the risk, half comes off at ${fmt(I.tp1)}, rest at the second target.`;
-  else if(ex==="st") wait = `Closes when Supertrend flips on a ${t.tf==="1D"?"daily":"4 hour"} close. Supertrend is still with the trade.`;
+  else if(ex==="st") wait = `Closes when Supertrend flips on a ${tfLw(t.tf)} close. Supertrend is still with the trade.`;
   else if(stage===0) wait = ex==="trail"? `Takes half and starts trailing at ${fmt(I.tp1)}.` : `Stop moves to entry if price reaches ${fmt(I.be)}. Half comes off at ${fmt(I.tp1)}.`;
   else if(stage===1) wait = `Stop is at entry, so the worst case now is about break-even after fees. Half comes off at ${fmt(I.tp1)}.`;
   else wait = ex==="safer"? "Half banked. The rest closes when Supertrend flips on a daily close." : ex==="targets"? "Half banked. The rest closes at the second target or back at entry." : "Half banked. The rest follows a trailing stop.";
@@ -1560,7 +1562,7 @@ function modelRecs(picks){
     else if(liveHas[k] && cnt <= 2) out.push({add:false, k, text:`Drop ${nm[k]}: only ${cnt} of the top 10 daily bots use it.`}); });
   return out; }
 async function modelEnsure(){
-  await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles"), liveLoad("1D"), liveLoad("4H"), liveLoad("styles")]);
+  await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles"), liveLoad("1D"), liveLoad("4H"), liveLoad("8H"), liveLoad("12H"), liveLoad("styles")]);
   if(!localStorage.getItem("ps_cleanup_v62")) modelCleanup();
   if(!localStorage.getItem("ps_bf_v71")){ STRATS.forEach(s=>{ if(s.model && s.dep && !s.bf) s.bf = Math.min(BF_START, s.dep); }); saveStrats(); localStorage.setItem("ps_bf_v71","1"); }
   const tnow = Math.floor(Date.now()/1000); let ch = false;   // old bots run for 24 full months after they drop out, then stop
@@ -1583,29 +1585,32 @@ function modelExport(){
 // Binance picks (his ask 30 Dec): top 10s chosen on Binance perp data from 2020, judged on Dec 2021 onward. A fixed set until the test is rerun.
 // Each is a paper bot like the MEXC ones (backfilled from 1 Dec, counted from the day it started); one picked in both sets is the same bot, tagged Both.
 const BNS = {};
-UI.botTf = ["1D","4H"].includes(localStorage.getItem("ps_bottf"))? localStorage.getItem("ps_bottf") : "1D";
+UI.botTf = ["1D","4H","8H","12H"].includes(localStorage.getItem("ps_bottf"))? localStorage.getItem("ps_bottf") : "1D";
 UI.scoreSet = localStorage.getItem("ps_scoreset")==="bn"? "bn" : "mexc";
 async function bnEnsure(){
   if(!LABD.bnpicks){ try { LABD.bnpicks = await getJSON("data/binance_picks.json"); } catch(e){ return false; } }
   const d = LABD.bnpicks; if(!d || !d.picks) return false;
-  const apply = !MODEL.bn || MODEL.bn.made !== d.made, now = Math.floor(Date.now()/1000), picks = {"1D":[], "4H":[]}, keep = new Set(); let ch = false;
-  ["1D","4H"].forEach(tf=>(d.picks[tf]||[]).forEach((p,i)=>{
+  const apply = !MODEL.bn || MODEL.bn.made !== d.made, now = Math.floor(Date.now()/1000), picks = {"1D":[], "4H":[], "8H":[], "12H":[]}, keep = new Set(); let ch = false;
+  BN_TFS.forEach(tf=>(d.picks[tf]||[]).forEach((p,i)=>{
     let s = STRATS.find(x=>sameCfg(x.cfg, p.cfg) && x.model===tf && !x.retired) || STRATS.find(x=>sameCfg(x.cfg, p.cfg));
     if(!s){ if(!apply) return; s = {id:now.toString(36)+"b"+tf+i, name:sensibleName(Object.assign({}, p.cfg)), cfg:Object.assign({}, p.cfg), made:now, start:1000, flows:[], dep:now, bf:BF_START, short:shortName(p.cfg), cat:catOf(p.cfg)}; STRATS.push(s); ch = true; }
     else if(!s.dep && apply){ Object.assign(s, {dep:now, bf:BF_START, paused:null}); ch = true; }
     if(s.bnTf !== tf){ s.bnTf = tf; ch = true; } BNS[s.id] = p; picks[tf].push(s.id); keep.add(s.id); }));
   if(apply){ STRATS.forEach(s=>{ if(s.bnTf && !keep.has(s.id)){ s.bnTf = null; ch = true; } }); MODEL.bn = {made:d.made, picks}; saveModel(); }
   if(ch) saveStrats(); return apply; }
+const BN_TFS = ["1D","4H","8H","12H"];   // 31 Dec: 8 and 12 hour added to the Binance set (his "Add them")
 function bnBots(tf){ return ((MODEL.bn && MODEL.bn.picks[tf])||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean).map(bv); }
 function bv(s){ const p = BNS[s.id]; if(!p) return s; return Object.assign(Object.create(s), {score:p.score, rank:p.rank, bt:p.bt, _bn:true}); }
 function inSets(s){ const inM = !!(s.model && !s.retired && (MODEL.picks[s.model]||[]).includes(s.id)), inB = !!(s.bnTf && MODEL.bn && (MODEL.bn.picks[s.bnTf]||[]).includes(s.id)); return {inM, inB}; }
 function setTag(s){ const {inM, inB} = inSets(s), k = inM && inB? "Both" : inB? "Binance" : "MEXC", col = k==="Both"? "var(--p)" : k==="Binance"? "var(--y)" : "var(--a)";
   return `<span class="tag" style="font-size:10px;color:${col};border:1px solid ${col};background:transparent;margin-left:4px">${k}</span>`; }
 function setSeg(attr, cur){ return `<div class="seg" style="margin-bottom:10px"><button class="${cur==="mexc"?"on paper":""}" data-${attr}="mexc">MEXC picks</button><button class="${cur==="bn"?"on paper":""}" data-${attr}="bn">Binance picks</button></div>`; }
-function tfSeg(){ return `<div class="seg" style="margin-bottom:10px"><button class="${UI.botTf==="1D"?"on paper":""}" data-bottf="1D">Daily</button><button class="${UI.botTf==="4H"?"on paper":""}" data-bottf="4H">4 Hour</button></div>`; }
+function tfSeg(set){ const tfs = set==="bn"? [["1D","Daily"],["4H","4 Hour"],["8H","8 Hour"],["12H","12 Hour"]] : [["1D","Daily"],["4H","4 Hour"]], cur = tfs.some(x=>x[0]===UI.botTf)? UI.botTf : "1D";
+  return `<div class="seg" style="margin-bottom:10px">${tfs.map(([v,l])=>`<button class="${cur===v?"on paper":""}" data-bottf="${v}">${l}</button>`).join("")}</div>`; }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-bottf]"); if(b){ UI.botTf = b.dataset.bottf; localStorage.setItem("ps_bottf", UI.botTf); render(); return; }
   const c = e.target.closest("[data-scoreset]"); if(c){ UI.scoreSet = c.dataset.scoreset; localStorage.setItem("ps_scoreset", UI.scoreSet); render(); } });
-async function renderSet(set){ const el = $("#v-"+set); el.innerHTML = tfSeg() + mdTfView(UI.botTf, set); await modelEnsure(); await bnEnsure(); el.innerHTML = tfSeg() + mdTfView(UI.botTf, set); }
+async function renderSet(set){ const el = $("#v-"+set), tf = () => set==="bn" || ["1D","4H"].includes(UI.botTf)? UI.botTf : "1D";
+  el.innerHTML = tfSeg(set) + mdTfView(tf(), set); await modelEnsure(); await bnEnsure(); el.innerHTML = tfSeg(set) + mdTfView(tf(), set); }
 function modelBots(tf){ return (MODEL.picks[tf]||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean); }
 function botSummary(s){ const run = botRun(s); if(!run) return null; return {run, prof: run.profit + run.openPnl}; }
 function shortName(c){
@@ -1676,8 +1681,8 @@ function compareTable(bots){
       <tr><td colspan="5" style="font-size:11px;padding-bottom:4px">${Y.map(r=>`<span style="white-space:nowrap;margin-right:8px"><span style="color:var(--mut)">${yy(r.y)}${r.part?"*":""}</span> <b class="${Math.round(r.pct)>=0?"up":"dn"}">${ypc(r.pct)}</b></span>`).join(" ")}</td></tr></tbody>`; }).join("")}</table>
     <div style="font-size:11px;color:var(--mut);margin-top:6px">Backtest at 1% a trade from $1,000, fees and slippage counted, each year on its own. ${yearFoot(Y0) || "* means part of a year."} Tap a bot to open it.</div></div>`; }
 function mdTfView(tf, set){
-  const bn = set==="bn", bots = bn? bnBots(tf) : modelBots(tf), tfN = tf==="1D"? "daily" : "4 hour", sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
-  let h = bn? `<div class="card stat"><h3>Top 10 ${tfN} bots, Binance picks</h3><div style="font-size:12px;color:var(--mut)">Picked from about ${tf==="1D"?"3,000":"800"} tested mixes on Binance perp data from 2020, judged on Dec 2021 onward, so the LUNA and FTX crashes count. Each month's top 100 coins by trading volume, dead coins included. They signal and paper trade on MEXC like the others, on pretend $1,000 at 1% a trade. This set stays fixed until the long test is rerun.</div>`
+  const bn = set==="bn", bots = bn? bnBots(tf) : modelBots(tf), tfN = tfLw(tf), sort = ["score","paper","compare"].includes(UI.mdSort)? UI.mdSort : (UI.mdSort = ["score","paper","compare"].includes(localStorage.getItem("ps_mdsort"))? localStorage.getItem("ps_mdsort") : "score");
+  let h = bn? `<div class="card stat"><h3>Top 10 ${tfN} bots, Binance picks</h3><div style="font-size:12px;color:var(--mut)">Picked from about ${tf==="4H"?"800":"3,000"} tested mixes on Binance perp data from 2020, judged on Dec 2021 onward, so the LUNA and FTX crashes count. Each month's top 100 coins by trading volume, dead coins included. They signal and paper trade on MEXC like the others, on pretend $1,000 at 1% a trade. This set stays fixed until the long test is rerun.${tf==="8H"||tf==="12H"? " The 8 and 12 hour bots started on 31 Dec. MEXC has no 12 hour chart, so those candles are built from three 4 hour ones." : ""}</div>`
     : `<div class="card stat"><h3>Top 10 ${tfN} bots, MEXC picks</h3><div style="font-size:12px;color:var(--mut)">Re-picked on the 1st of each month from about 2,000 tested mixes on MEXC data. Each runs as a paper bot on pretend $1,000 at 1% a trade, with 0.2% fees and slippage. Tap one for its trades and a plan you can copy to MEXC.</div>`;
   if(bn && !bots.length) return h + `<div class="note" style="margin-top:8px">The Binance picks aren't ready yet. Tap refresh in a moment.</div></div>`;
   if(MODEL.busy) return h + `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div></div>`;
@@ -1694,7 +1699,7 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-mds]")
 async function renderTF(tf){ const el = $(tf==="1D"? "#v-daily" : "#v-h4"); el.innerHTML = mdTfView(tf); const changed = await modelEnsure(); if(changed || MODEL.busy) el.innerHTML = mdTfView(tf); else el.innerHTML = mdTfView(tf); }
 async function renderToday(){
   const el = $("#v-today"); await modelEnsure(); await bnEnsure(); await labLoad("regime"); let NEWS = null; try { NEWS = await getJSON("data/news.json"); } catch(e){}
-  const mx = modelBots("1D").concat(modelBots("4H")), bots = mx.concat(bnBots("1D").concat(bnBots("4H")).filter(s=>!mx.some(m=>m.id===s.id))), day = Date.now()/1000 - 86400, opened = [], closed = []; let openN = 0, openP = 0;
+  const mx = modelBots("1D").concat(modelBots("4H")), bots = mx.concat(BN_TFS.flatMap(t=>bnBots(t)).filter(s=>!mx.some(m=>m.id===s.id))), day = Date.now()/1000 - 86400, opened = [], closed = []; let openN = 0, openP = 0;
   bots.forEach(s=>{ const b = botSummary(s); if(!b) return; openN += b.run.openT.length; openP += b.run.openPnl;
     b.run.openT.forEach(t=>{ if(t.t >= day) opened.push({s, t}); }); b.run.closedT.forEach(t=>{ if(t.x >= day) closed.push({s, t}); }); });
   const closedP = closed.reduce((a,o)=>a+o.t.stake*o.t.R,0), g = LABD.regime, now = g && g.now;
@@ -1728,7 +1733,7 @@ function scoreRow(s){
   return {s, b, run, pct, exp, ddP, n, days, st, fprof, bfProf: b.prof - fprof, bfN: b.run.bfN||0, win: n? 100*run.wins/n : null}; }
 const SCN = {ahead:["Ahead","good"], track:["On track",""], behind:["Behind","bad"], early:["Too early",""]};
 function scoreTile(r, rank, old){
-  const s = r.s, [lbl, cls] = SCN[r.st], tf = s.model || s.bnTf || s.cfg.tf, tfL = tf==="1D"? "Daily" : "4 hour";
+  const s = r.s, [lbl, cls] = SCN[r.st], tf = s.model || s.bnTf || s.cfg.tf, tfL = tfU(tf);
   const cell = (k,v,c) => `<div class="cell"><span>${k}</span><b class="${c||""}" style="font-size:14px">${v}</b></div>`;
   const expUsd = r.exp!=null? (s.start||1000)*r.exp/100 : null;
   return `<div class="card tile tf-${tf==="4H"?"h":"d"}" data-bot="${s.id}" data-set="${s._bn?"bn":"mexc"}" role="button" tabindex="0" style="cursor:pointer;padding:12px 14px;${old?"opacity:.6":""}">
@@ -1745,7 +1750,7 @@ function scoreList(tf, set){
   const bn = set==="bn", rows = (bn? bnBots(tf) : modelBots(tf)).map(scoreRow).filter(Boolean), closed = rows.reduce((a,r)=>a+r.n,0), byPaper = closed >= 10, bfAll = rows.reduce((a,r)=>a+r.bfProf,0), bfN = rows.reduce((a,r)=>a+r.bfN,0);
   rows.sort(byPaper? (x,y)=>y.pct-x.pct || y.n-x.n : (x,y)=>(y.s.score||0)-(x.s.score||0) || (y.s.bt?y.s.bt.last:0)-(x.s.bt?x.s.bt.last:0));
   const old = bn? [] : STRATS.filter(s=>s.retired && s.model===tf).map(scoreRow).filter(Boolean).sort((x,y)=>y.pct-x.pct);
-  const tot = rows.reduce((a,r)=>a+r.fprof,0), cnt = k => rows.filter(r=>r.st===k).length, name = tf==="1D"? "daily" : "4 hour";
+  const tot = rows.reduce((a,r)=>a+r.fprof,0), cnt = k => rows.filter(r=>r.st===k).length, name = tfLw(tf);
   let h = `<div class="sec bigsec">Top 10 ${name} bots</div><div class="card" style="padding:10px 14px"><div class="grid2"><div class="cell"><span>All 10 together</span><b class="${tot>=0?"up":"dn"}">${sgnM(tot)}</b><span>${closed} closed trades since they started</span></div>
       <div class="cell"><span>Ahead · on track · behind</span><b><span class="up">${cnt("ahead")}</span> · ${cnt("track")} · <span class="dn">${cnt("behind")}</span></b><span>${cnt("early")} too early to call</span></div></div>
     <div style="font-size:12px;color:${byPaper?"var(--mut)":"var(--y)"};margin-top:8px">${byPaper? "Ranked on paper profit so far." : `Ranked on backtest rating for now, because these bots have only ${closed} closed paper trade${closed===1?"":"s"}. Once they have 10 between them, I rank them on paper profit.`}</div>${bfN? `<div style="font-size:11px;color:var(--dim);margin-top:4px">The ${bfN} backfilled trades from 1 Dec (${sgnM(bfAll)} together) show on each bot's page with a grey mark. They aren't counted here, because the bots were picked on that same data.</div>` : ""}</div>`;
@@ -1755,7 +1760,7 @@ function scoreList(tf, set){
 function scoreHtml(){
   return `<div class="card stat"><h3>How the bots are really doing</h3><div style="font-size:12px;color:var(--mut)">Each bot started with a pretend $1,000 at 1% a trade. Backtest is what the same bot made on average in testing over the same number of days. Tap a bot for its trades.</div>
     <div style="font-size:12px;color:var(--mut);margin-top:6px"><b class="dn">Behind</b> means its paper drop is deeper than anything in testing, or it's well short of what the backtest made in the same time. A bot needs 5 closed trades before I call it, and a few months before it means much.</div></div>`
-    + setSeg("scoreset", UI.scoreSet) + scoreList("1D", UI.scoreSet) + scoreList("4H", UI.scoreSet); }
+    + setSeg("scoreset", UI.scoreSet) + (UI.scoreSet==="bn"? BN_TFS : ["1D","4H"]).map(t=>scoreList(t, UI.scoreSet)).join(""); }
 async function renderModel(){
   const el = $("#v-model"); await modelEnsure(); await bnEnsure(); await Promise.all([labLoad("regime"), labLoad("lab_styles"), labLoad("breadth"), labLoad("market_picks")]); MODEL.seen = true; saveModel();
   const last = (MODEL.log||[])[0], live = LAB_LIVE["1D"];
@@ -1837,7 +1842,7 @@ async function renderBotsOld(){
   const el = $("#v-bots");
   const need = new Set(); STRATS.forEach(s=>{ if(s.cfg.style==="rule") need.add("lab_"+s.cfg.tf.toLowerCase()); else need.add("lab_styles"); });
   ["lab_1d","lab_4h","lab_styles"].forEach(k=>need.add(k));
-  await Promise.all([...need].map(labLoad).concat([liveLoad("1D"), liveLoad("4H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables"), labLoad("top_bots")]));
+  await Promise.all([...need].map(labLoad).concat([liveLoad("1D"), liveLoad("4H"), liveLoad("8H"), liveLoad("12H"), liveLoad("styles"), labLoad("breadth"), labLoad("stables"), labLoad("top_bots")]));
   let h = botJumpBar() + `<div id="bs-run"></div>` + runningNow() + rankedCard() + `<div id="bs-picks"></div>` + picksCard() + `<div id="bs-top"></div>` + topBotsCard()
     + `<div id="bs-mine"></div><div class="sec bigsec">Your strategies</div>
     <div style="font-size:12px;color:var(--mut);margin:0 2px 8px">Deploy one as a paper bot and it follows the hourly scan from that moment, never older signals, so its results are a fair test. Paper only, nothing is traded. Saved on this phone.</div>`;
@@ -1885,7 +1890,7 @@ async function renderBotsOld(){
 }
 function stratDesc(c){ const dir = {both:"Both ways", long:"Longs only", short:"Shorts only"};
   if(c.style!=="rule") return [STYN[c.style]||c.style, dir[c.dir], "top "+c.coins, c.risk+"% a trade"].join(", ");
-  return [c.tf==="1D"?"Daily":"4 hour", (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"", c.tmask? TECHN.filter((x,q)=>c.tmask&(1<<q)).join(" + ")+" must agree":"",
+  return [tfU(c.tf), (EXN[c.exit]||c.exit)+" exit", dir[c.dir], "top "+c.coins, c.need>3?c.need+" of 5":"", c.tech?"trend "+c.tech+"+":"", c.tmask? TECHN.filter((x,q)=>c.tmask&(1<<q)).join(" + ")+" must agree":"",
     c.oi?"OI/funding/F&G":"", c.A?"A-setups only":"", c.vol?c.vol+"x volume":"", c.prem?"skips perp premium over "+c.prem+"%":"", c.wkd?"no weekend entries":"", c.vsz?"sized by volatility":"", c.minScore?"score "+c.minScore+"+":"", c.perDay?"best "+c.perDay+" a day":"", c.mkt?"market trend":"", c.stab?"stablecoins "+c.stab+"d":"", c.risk+"% a trade"].filter(Boolean).join(", "); }
 function rankSym(r){ const st = D.state && (D.state["1D"]||D.state["4H"]); const c = st && st.coins.find(x=>x.rank===r); return c? c.sym : (r? "#"+r : "?"); }
 function tradeStats(run, cfg){
@@ -1937,7 +1942,7 @@ function openFull(s){
   const ca = col(o.a,A), cb = col(o.b,B), names = ["Profit","Return","Trades","Won","Average trade","Worst drop","Per month"];
   const months = {}; o.b.closedT.forEach(t=>{ const k = new Date(t.x*1000).toISOString().slice(0,7); months[k] = (months[k]||0) + t.stake*t.R; });
   const mk = Object.keys(months).sort();
-  const settings = cfg.style!=="rule"? [["Style",STYN[cfg.style]||cfg.style]] : [["Timeframe",cfg.tf==="1D"?"Daily":"4 hour"],["Signals needed",cfg.need+" of 5"],["Trend filters agreeing",cfg.tech?cfg.tech+"+ of 4":"Off"],
+  const settings = cfg.style!=="rule"? [["Style",STYN[cfg.style]||cfg.style]] : [["Timeframe",tfU(cfg.tf)],["Signals needed",cfg.need+" of 5"],["Trend filters agreeing",cfg.tech?cfg.tech+"+ of 4":"Off"],
     ["Open interest rising",cfg.oi?"On":"Off"],["Funding not crowded",cfg.fu?"On":"Off"],["Fear & Greed",cfg.fg?"On":"Off"],["A-setups only",cfg.A?"On":"Off"],["Volume",cfg.vol?cfg.vol+"x average+":"Any"],["Perp premium",cfg.prem?"Skip over "+cfg.prem+"%":"Off"],["Weekends",cfg.wkd?"Skipped":"Traded"],["Size by volatility",cfg.vsz?"On":"Off"],
     ["Minimum score",cfg.minScore||"Any"],["Best per day",cfg.perDay?"Top "+cfg.perDay:"All"],["Market trend",cfg.mkt?(cfg.mkt===50?"With trend":"Strong trend only"):"Off"],["Stablecoin flow",cfg.stab?cfg.stab+"-day":"Off"],
     ["Exit",{safer:"Safer: stop to entry at 1x, half at 2x, rest on Supertrend flip",st:"Supertrend flip",targets:"Half at TP1, rest at TP2",trail:"Half early, trail the rest"}[cfg.exit]||cfg.exit],["Fees",cfg.fee+"% in and out"]];

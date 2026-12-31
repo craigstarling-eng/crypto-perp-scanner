@@ -1,6 +1,7 @@
 """One-off backfill for the paper bots (his ask 29 Dec): log every fresh 3-of-5 signal on the top 100 since the start
 of December, with what each filter said at the time, so the bots can show the trades they would have taken.
 The app tags trades from before each bot's start as backfilled. Run it again any time: signals already logged are skipped."""
+import os
 import sys
 import time
 
@@ -16,7 +17,8 @@ from scanner.signals import compute
 from structure_test import structure
 
 START = int(pd.Timestamp("2026-12-01", tz="UTC").timestamp())
-BARS = {"1D": 400, "4H": 900}
+BARS = {"1D": 400, "4H": 900, "8H": 600, "12H": 500}
+TFS = [x for x in os.environ.get("BF_TFS", "1D,4H").split(",") if x]   # 31 Dec: 8H,12H for the Binance tab bots
 
 
 def main():
@@ -33,8 +35,8 @@ def main():
     fg, btc_up = context()
     log = bots.load()
     before = len(log)
-    frames, extras, added = {}, {}, {"1D": 0, "4H": 0}
-    for tf in ("1D", "4H"):
+    frames, extras, added = {}, {}, {t: 0 for t in TFS}
+    for tf in TFS:
         step = bots.STEP[tf]
         for c in coins:
             try:
@@ -103,7 +105,7 @@ def main():
         return frames[(contract, tf)]
     bots.update(log, get_frame, supertrend)
     bots.write(log)
-    for tf in ("1D", "4H"):
+    for tf in TFS:
         rs = [r for r in log.values() if r["tf"] == tf and r.get("bf")]
         print(tf, "backfilled", len(rs), "still open", sum(1 for r in rs if len(r["done"]) < len(bots.EXITS)))
 
