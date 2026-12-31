@@ -120,9 +120,20 @@ def main():
     for k_i, (sym, ms) in enumerate(sorted(by.items())):
         if L.SKIP.match(sym):
             continue
+        try:
+            one_coin(sym, ms, rows, trades)
+        except Exception as e:
+            print("coin fail", sym, e, flush=True)
+        if k_i % 25 == 0:
+            L.progress(f"squeeze test {TF}: {k_i}/{len(by)} coins, {sum(x['kind']=='squeeze' for x in rows)} squeezes, {int(time.time()-t0)}s")
+    finish(rows, trades)
+
+
+def one_coin(sym, ms, rows, trades):
+    if True:
         k = daily(sym)
         if len(k) < 260 * BPD:
-            continue
+            return
         f = features(k, funding_daily(sym))
         f["month"] = pd.to_datetime(f.time, unit="s", utc=True).dt.strftime("%Y-%m")
         f["in"] = f.month.isin(ms) & f.valid
@@ -133,7 +144,11 @@ def main():
         for t in sq.time:
             for b in (0, 7):
                 days[pd.Timestamp(t - b * 86400, unit="s").strftime("%Y-%m-%d")] = None
-        avail = {re.search(r"(\d{4}-\d{2}-\d{2})\.zip$", x).group(1): x for x in L.listing(f"data/futures/um/daily/metrics/{sym}/")} if len(sq) else {}
+        avail = {}
+        for x in (L.listing(f"data/futures/um/daily/metrics/{sym}/") if len(sq) else []):
+            m_ = re.search(r"(\d{4}-\d{2}-\d{2})\.zip$", x)
+            if m_:
+                avail[m_.group(1)] = x
         keys = [avail[d] for d in days if d in avail]
         oi = {}
         for key, m in zip(keys, L.fetch_many(keys)):
@@ -173,8 +188,9 @@ def main():
             if ev["fund3"] is not None and (ev["fund3"] > 0.0002 or ev["fund3"] < 0):
                 trades.append({"t": int(r.time), "kind": "sq_fund", "r": trade(k, i + 1, -1 if ev["fund3"] > 0 else 1, r.atr)})
             trades.append({"t": int(r.time), "kind": "sq_drift", "r": trade(k, i + 1, 1 if r.drift7 > 0 else -1, r.atr)})
-        if k_i % 25 == 0:
-            L.progress(f"squeeze test {TF}: {k_i}/{len(by)} coins, {sum(x['kind']=='squeeze' for x in rows)} squeezes, {int(time.time()-t0)}s")
+
+
+def finish(rows, trades):
     df = pd.DataFrame(rows)
     sqd, bs = df[df.kind == "squeeze"], df[df.kind == "base"]
     res = {"made": int(time.time()), "baseline": rate(bs), "squeeze": rate(sqd),
