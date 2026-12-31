@@ -70,11 +70,15 @@ def match_coins(h, coins):
         cg = (c.get("cg_id") or "").lower()
         if n and (cg.replace("-", "") == n or cg.startswith(re.sub(r"[^a-z0-9-]", "", h["name"].lower().replace(" ", "-")) + "-") or c["symbol"].lower() == n):
             hit.add(c["symbol"])
+    # A chain's own coin only counts when the chain itself was hit, or a single-chain hack of $50m+ on it.
+    # Small protocol hacks on Solana or Ethereum don't move SOL or ETH, and flagging them would mean daily false alarms.
     syms = {c["symbol"] for c in coins}
-    for ch in h["chains"]:
-        s = CHAINS.get(ch.lower())
-        if s and s in syms:
-            hit.add(s)
+    big_one_chain = len(h["chains"]) == 1 and h.get("usd", 0) >= 50e6
+    if h.get("kind", "").lower() in ("chain", "blockchain", "bridge") or big_one_chain:
+        for ch in h["chains"]:
+            s = CHAINS.get(ch.lower())
+            if s and s in syms:
+                hit.add(s)
     return sorted(hit)
 
 
