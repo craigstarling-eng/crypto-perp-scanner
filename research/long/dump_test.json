@@ -9,7 +9,7 @@
  },
  "stop": 0.1,
  "fee": 0.002,
- "made": 1798675856,
+ "made": 1798676476,
  "short|1 day|late": {
   "n": 1685,
   "win": 40,
@@ -299,7 +299,7 @@
    }
   }
  },
- "delisted": 1131,
+ "delisted": 1,
  "hack_matched": 10,
  "biggest": [
   {
@@ -319,7 +319,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": 0.11344463311097634,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": 0.1067739235900546
   },
   {
@@ -339,7 +339,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -399,7 +399,7 @@
    "bounce|3 days|late": -0.010200000000000008,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010200000000000008,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -439,7 +439,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": 0.024488558899740883,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": 0.014871257723739272
   },
   {
@@ -459,7 +459,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -479,7 +479,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -519,7 +519,7 @@
    "bounce|3 days|late": -0.010199999999999987,
    "bounce|3 days|fast": 0.04967172392977512,
    "bounce|7 days|late": -0.010199999999999987,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -539,7 +539,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -559,7 +559,7 @@
    "bounce|3 days|late": -0.010199999999999987,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010199999999999987,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   },
   {
@@ -579,7 +579,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": -0.010199999999999987,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999987
   },
   {
@@ -599,7 +599,7 @@
    "bounce|3 days|late": -0.010199999999999997,
    "bounce|3 days|fast": -0.010199999999999997,
    "bounce|7 days|late": -0.010199999999999997,
-   "delisted": true,
+   "delisted": false,
    "bounce|7 days|fast": -0.010199999999999997
   }
  ]
