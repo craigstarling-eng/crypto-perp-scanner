@@ -24,8 +24,9 @@ import long_data as L
 OUT = Path(__file__).parent / "research" / "long"
 FEE = 0.002
 TF = os.environ.get("SQ_TF", "1D")                     # 1D, 8H or 12H (his ask: 8H/12H too, Binance only)
-STEP = {"1D": 86400, "12H": 43200, "8H": 28800}[TF]
+STEP = {"1D": 86400, "12H": 43200, "8H": 28800, "1H": 3600}[TF]
 BPD = 86400 // STEP                                     # candles per day; windows below stay in days
+HOLD_D = int(os.environ.get("SQ_DAYS", "1" if TF == "1H" else "7"))   # breakout window and trade hold, in days (1H: 1 day)
 
 
 def daily(sym):
@@ -58,7 +59,7 @@ def features(k, fu):
     f["hi20"], f["lo20"] = h.rolling(20).max(), l.rolling(20).min()
     fd = fu.reindex(k.time.values).values if len(fu) else np.full(len(k), np.nan)
     f["fund3"] = pd.Series(fd).ffill(limit=BPD).rolling(3 * BPD, min_periods=2).mean().values
-    n = len(k); C = c.values; H7 = 7 * BPD
+    n = len(k); C = c.values; H7 = HOLD_D * BPD
     brk, bdir, big = np.zeros(n, bool), np.zeros(n), np.zeros(n, bool)
     for i in range(n - H7):
         hi, lo = f.hi20.iat[i], f.lo20.iat[i]
@@ -73,7 +74,7 @@ def features(k, fu):
 
 
 def trade(k, i_entry, side, atr, hold=None):
-    hold = hold or 7 * BPD
+    hold = hold or HOLD_D * BPD
     o, h, l, c = k.open.values, k.high.values, k.low.values, k.close.values
     if i_entry >= len(k) or not atr or atr != atr:
         return None
@@ -157,7 +158,7 @@ def one_coin(sym, ms, rows, trades):
                 if len(v):
                     oi[re.search(r"(\d{4}-\d{2}-\d{2})\.zip$", key).group(1)] = float(v.iloc[-1])
         last_ev = -1e18
-        base = f[f["in"]].sample(frac=0.25, random_state=1) if f["in"].sum() > 0 else f.iloc[:0]
+        base = f[f["in"]].sample(frac=0.25 if BPD <= 3 else 0.75 / BPD, random_state=1) if f["in"].sum() > 0 else f.iloc[:0]
         for _, r in base.iterrows():
             rows.append({"t": int(r.time), "kind": "base", "brk": bool(r.brk), "big": bool(r.big), "bdir": r.bdir,
                          "tight": False, "quiet": bool(r.quiet), "oi": None, "fund3": r.fund3, "drift7": r.drift7})
@@ -219,7 +220,7 @@ def finish(rows, trades):
     for y, g in sqd.groupby(pd.to_datetime(sqd.t, unit="s").dt.year):
         sy[str(y)] = rate(g)
     res["squeeze_years"] = sy
-    res["tf"] = TF
+    res["tf"] = TF; res["hold_days"] = HOLD_D
     (OUT / ("squeeze_test.json" if TF == "1D" else f"squeeze_test_{TF.lower()}.json")).write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res, indent=1, default=float))
     L.progress(f"squeeze test done: {len(sqd)} squeezes")

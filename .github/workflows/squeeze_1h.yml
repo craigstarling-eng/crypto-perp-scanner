@@ -1,0 +1,30 @@
+name: Squeeze test 1H
+on: workflow_dispatch
+permissions:
+  contents: write
+  statuses: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        tf: ["1H"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -u squeeze_test.py
+        env:
+          SQ_TF: ${{ matrix.tf }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Save
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/long
+          git diff --cached --quiet || (git commit -m "Squeeze test ${{ matrix.tf }} (Binance perps from 2020)" && for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done)
