@@ -84,7 +84,8 @@ def trade(df, i0, side, hold):
         j -= 1
         x = c[j]
     ret = side * (x / e - 1) - FEE
-    return ret * (RISK / STOP), (t[j] + 3600 < end_t)
+    ran_out = j >= len(df) - 1 and t[-1] + 3600 < end_t      # candles stop before the hold is up (not a stop-out)
+    return ret * (RISK / STOP), ran_out
 
 
 def summary(rs):
@@ -140,7 +141,7 @@ def main():
                         r, dl = trade(df, a["i"] + 1 + lag, side, hh)
                         ev[f"{nm}|{hn}|{ln}"] = r
                         if nm == "bounce" and hn == "7 days" and ln == "late":
-                            ev["delisted"] = bool(dl and a["t"] + 168 * 3600 < time.time() - 2 * 86400)
+                            ev["delisted"] = bool(dl and a["t"] + 168 * 3600 < time.time() - 2 * 86400 and not L.listing(f"data/futures/um/daily/klines/{sym}/1h/{sym}-1h-{time.strftime('%Y-%m-%d', time.gmtime(a['t'] + 9 * 86400))}"))
             events.append(ev)
         if k % 25 == 0:
             L.progress(f"dump test: {k}/{len(by)} coins, {len(events)} dumps, {int(time.time()-t0)}s")
