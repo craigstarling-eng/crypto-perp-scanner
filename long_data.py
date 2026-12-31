@@ -26,8 +26,9 @@ LIST = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 OUT = Path(__file__).parent / "research" / "long"
 S = requests.Session()
 S.mount("https://", requests.adapters.HTTPAdapter(pool_connections=64, pool_maxsize=64, max_retries=3))
-IV = {"1D": "1d", "4H": "4h"}
-STEP = {"1D": 86400, "4H": 14400}
+SIG_TFS = [x for x in os.environ.get("LONG_TFS", "1D,4H").split(",") if x]   # timeframes to find signals on
+IV = {"1D": "1d", **{t: t.lower() for t in SIG_TFS}}   # daily always loaded (coin age check)
+STEP = {"1D": 86400, "4H": 14400, "8H": 28800, "12H": 43200}
 
 
 def listing(prefix):
@@ -246,7 +247,8 @@ def main():
     import multiprocessing as mp
     ctx = lab_data.context()
     chunks = [have[q::24] for q in range(24) if have[q::24]]
-    res = {tf: lab_data.empty_cols() for tf in ("1D", "4H")}
+    lab_data.TFS = tuple(SIG_TFS)
+    res = {tf: lab_data.empty_cols() for tf in SIG_TFS}
     with mp.get_context("fork").Pool(4) as pool:   # CACHE and the patched data functions carry over by fork
         for q, part in enumerate(pool.imap_unordered(_build_chunk, [(ch, cut, ctx) for ch in chunks])):
             for tf in res:

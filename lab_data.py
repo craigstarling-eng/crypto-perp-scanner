@@ -17,7 +17,8 @@ from scanner.signals import compute
 from structure_test import structure
 
 APP = Path(__file__).parent / "docs" / "data"
-STEP = {"1D": 86400, "4H": 14400}
+STEP = {"1D": 86400, "4H": 14400, "8H": 28800, "12H": 43200}
+TFS = ("1D", "4H")   # timeframes build() makes; the long-history test can add 8H/12H
 EXITS = ["st", "safer", "targets", "trail"]
 TECH = ["Supertrend", "OBV", "Ichimoku cloud", "Range breakout on volume"]
 
@@ -116,12 +117,12 @@ def build(coins, cut, ctx=None, deadline=None):
     fg, btc_up = ctx or context()
     extras = {}
     res = {}
-    for tf in ("1D", "4H"):
+    for tf in TFS:
         cols = res[tf] = empty_cols()
         for c in coins:
             k = c["rank"] - 1
             try:
-                raw = klines(c["contract"], tf, bars=HISTORY[tf])
+                raw = klines(c["contract"], tf, bars=HISTORY.get(tf, HISTORY["1D"]))
             except Exception as e:
                 print("warn", tf, c["symbol"], e); continue
             if len(raw) < 250:
@@ -135,7 +136,7 @@ def build(coins, cut, ctx=None, deadline=None):
             vr = (df.volume / df.volume.shift(1).rolling(20).mean()).values
             ap = (df.atr / df.close).values   # ATR as a share of price, for size-by-volatility
             try:   # perp premium vs the spot index at the signal close, for the crowding filter
-                ix = klines(c["contract"], tf, bars=HISTORY[tf], kind="index_price")
+                ix = klines(c["contract"], tf, bars=HISTORY.get(tf, HISTORY["1D"]), kind="index_price")
                 ixc = dict(zip(ix.time.astype(int), ix.close.astype(float)))
             except Exception as e:
                 print("index warn", c["symbol"], e); ixc = {}
