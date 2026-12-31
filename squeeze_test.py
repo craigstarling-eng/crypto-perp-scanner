@@ -93,7 +93,7 @@ def trade(k, i_entry, side, atr, hold=None):
 
 
 def summ(rs):
-    rs = [r for r in rs if r is not None]
+    rs = [float(r) for r in rs if r is not None and np.isfinite(r)]
     if not rs:
         return {"n": 0}
     eq, pk, dd = 1000.0, 1000.0, 0.0
@@ -191,6 +191,8 @@ def one_coin(sym, ms, rows, trades):
 
 
 def finish(rows, trades):
+    # keep the raw events first, so the summary can be redone without pulling the data again
+    Path("/tmp", f"squeeze_raw_{TF.lower()}.json").write_text(json.dumps({"rows": rows, "trades": trades}, default=float, separators=(",", ":")))
     df = pd.DataFrame(rows)
     sqd, bs = df[df.kind == "squeeze"], df[df.kind == "base"]
     res = {"made": int(time.time()), "baseline": rate(bs), "squeeze": rate(sqd),
