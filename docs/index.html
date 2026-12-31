@@ -297,7 +297,7 @@ function secCard(){
   h += hk.length? hk.map(x=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px"><div style="display:flex;gap:6px;align-items:baseline"><b>${esc(x.name)}</b>${(x.coins||[]).map(c=>`<span class="tag" style="font-size:10px">${esc(c)}</span>${yours(c)}`).join("")}<span style="margin-left:auto">${usd(x.usd)}</span></div><div style="font-size:11px;color:var(--mut)">${esc((x.chains||[]).join(", "))}${x.how?" · "+esc(x.how):""} · ${new Date(x.t*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</div></div>`).join("")
     + `<div style="font-size:11px;margin-top:4px"><a href="https://defillama.com/hacks" target="_blank" rel="noopener">DefiLlama hacks list</a></div>`
     : `<div style="font-size:13px;margin-top:4px">None reported in the last 14 days.</div>`;
-  if(sn.length) h += `<div class="sec" style="margin-top:10px">Security headlines</div>` + sn.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:6px 0;border-top:1px solid var(--line);font-size:13px;color:inherit;text-decoration:none">${esc(n.title)}<span style="display:block;font-size:11px;color:var(--mut)">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</span></a>`).join("");
+  if(sn.length) h += `<div class="sec" style="margin-top:10px">Security headlines</div>` + sn.map(n=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px">${esc(n.title)}<span style="display:block;font-size:11px;color:var(--mut)">From ${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</span></div>`).join("");
   return h + `<div class="note" style="margin-top:8px">Free sources only, so hacks show once they're public. This can't catch an exploit before the market does, but it can stop you walking into a coin mid-hack.</div></div>`; }
 function nowVsEntry(px, entry, side){   // "1.2% below entry", green when that's in the trade's favour
   if(!(px > 0) || !(entry > 0)) return "";
@@ -639,7 +639,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v84"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v85"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
