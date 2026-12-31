@@ -17,15 +17,20 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import os
+
 import long_data as L
 
 OUT = Path(__file__).parent / "research" / "long"
 FEE = 0.002
+TF = os.environ.get("SQ_TF", "1D")                     # 1D, 8H or 12H (his ask: 8H/12H too, Binance only)
+STEP = {"1D": 86400, "12H": 43200, "8H": 28800}[TF]
+BPD = 86400 // STEP                                     # candles per day; windows below stay in days
 
 
 def daily(sym):
-    k = L.kl_from(L.series_keys("klines", sym, "1d"))
-    k = k[k["time"] + 86400 <= time.time()]
+    k = L.kl_from(L.series_keys("klines", sym, TF.lower()))
+    k = k[k["time"] + STEP <= time.time()]
     if len(k):
         k = k[k["time"] >= k["time"].iloc[0] + 7 * 86400]
     return k.reset_index(drop=True)
@@ -36,7 +41,7 @@ def funding_daily(sym):
     if not fr:
         return pd.Series(dtype=float)
     f = pd.concat([x.iloc[:, [0, 2]].set_axis(["t", "r"], axis=1) for x in fr]).astype(float)
-    t = (f["t"] // 1000 // 86400 * 86400).astype(np.int64)
+    t = (f["t"] // 1000 // STEP * STEP).astype(np.int64)
     return f.groupby(t)["r"].mean()
 
 
@@ -45,29 +50,30 @@ def features(k, fu):
     sma, sd = c.rolling(20).mean(), c.rolling(20).std()
     bbw = 4 * sd / sma
     f = pd.DataFrame({"time": k.time})
-    f["tight"] = bbw <= bbw.shift(1).rolling(180, min_periods=180).min()
-    f["quiet"] = v.rolling(10).mean() < 0.7 * v.rolling(60).mean()
-    f["drift7"] = c / c.shift(7) - 1
+    f["tight"] = bbw <= bbw.shift(1).rolling(180 * BPD, min_periods=180 * BPD).min()
+    f["quiet"] = v.rolling(10 * BPD).mean() < 0.7 * v.rolling(60 * BPD).mean()
+    f["drift7"] = c / c.shift(7 * BPD) - 1
     tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
     f["atr"] = tr.rolling(14).mean()
     f["hi20"], f["lo20"] = h.rolling(20).max(), l.rolling(20).min()
     fd = fu.reindex(k.time.values).values if len(fu) else np.full(len(k), np.nan)
-    f["fund3"] = pd.Series(fd).rolling(3, min_periods=2).mean().values
-    n = len(k); C = c.values
+    f["fund3"] = pd.Series(fd).ffill(limit=BPD).rolling(3 * BPD, min_periods=2).mean().values
+    n = len(k); C = c.values; H7 = 7 * BPD
     brk, bdir, big = np.zeros(n, bool), np.zeros(n), np.zeros(n, bool)
-    for i in range(n - 7):
+    for i in range(n - H7):
         hi, lo = f.hi20.iat[i], f.lo20.iat[i]
-        for j in range(i + 1, i + 8):
+        for j in range(i + 1, i + H7 + 1):
             if C[j] > hi or C[j] < lo:
                 brk[i], bdir[i] = True, 1 if C[j] > hi else -1
                 break
-        big[i] = np.max(np.abs(C[i + 1:i + 8] / C[i] - 1)) >= 0.15
+        big[i] = np.max(np.abs(C[i + 1:i + H7 + 1] / C[i] - 1)) >= 0.15
     f["brk"], f["bdir"], f["big"] = brk, bdir, big
-    f["valid"] = np.arange(n) < n - 7
+    f["valid"] = np.arange(n) < n - H7
     return f
 
 
-def trade(k, i_entry, side, atr, hold=7):
+def trade(k, i_entry, side, atr, hold=None):
+    hold = hold or 7 * BPD
     o, h, l, c = k.open.values, k.high.values, k.low.values, k.close.values
     if i_entry >= len(k) or not atr or atr != atr:
         return None
@@ -115,7 +121,7 @@ def main():
         if L.SKIP.match(sym):
             continue
         k = daily(sym)
-        if len(k) < 260:
+        if len(k) < 260 * BPD:
             continue
         f = features(k, funding_daily(sym))
         f["month"] = pd.to_datetime(f.time, unit="s", utc=True).dt.strftime("%Y-%m")
@@ -168,7 +174,7 @@ def main():
                 trades.append({"t": int(r.time), "kind": "sq_fund", "r": trade(k, i + 1, -1 if ev["fund3"] > 0 else 1, r.atr)})
             trades.append({"t": int(r.time), "kind": "sq_drift", "r": trade(k, i + 1, 1 if r.drift7 > 0 else -1, r.atr)})
         if k_i % 25 == 0:
-            L.progress(f"squeeze test: {k_i}/{len(by)} coins, {sum(x['kind']=='squeeze' for x in rows)} squeezes, {int(time.time()-t0)}s")
+            L.progress(f"squeeze test {TF}: {k_i}/{len(by)} coins, {sum(x['kind']=='squeeze' for x in rows)} squeezes, {int(time.time()-t0)}s")
     df = pd.DataFrame(rows)
     sqd, bs = df[df.kind == "squeeze"], df[df.kind == "base"]
     res = {"made": int(time.time()), "baseline": rate(bs), "squeeze": rate(sqd),
@@ -195,7 +201,8 @@ def main():
     for y, g in sqd.groupby(pd.to_datetime(sqd.t, unit="s").dt.year):
         sy[str(y)] = rate(g)
     res["squeeze_years"] = sy
-    (OUT / "squeeze_test.json").write_text(json.dumps(res, indent=1, default=float))
+    res["tf"] = TF
+    (OUT / ("squeeze_test.json" if TF == "1D" else f"squeeze_test_{TF.lower()}.json")).write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res, indent=1, default=float))
     L.progress(f"squeeze test done: {len(sqd)} squeezes")
 
