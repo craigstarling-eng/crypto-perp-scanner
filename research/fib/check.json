@@ -1,0 +1,30 @@
+{
+ "1D": {
+  "rows_before": 7028,
+  "rows_after": 7028,
+  "safer_checked": 7028,
+  "safer_match_within_0.05R": 1.0,
+  "safer_mean_abs_diff_R": 0.0
+ },
+ "4H": {
+  "rows_before": 45318,
+  "rows_after": 45315,
+  "safer_checked": 45315,
+  "safer_match_within_0.05R": 1.0,
+  "safer_mean_abs_diff_R": 2.2067747986315566e-08
+ },
+ "8H": {
+  "rows_before": 30144,
+  "rows_after": 30144,
+  "safer_checked": 30144,
+  "safer_match_within_0.05R": 1.0,
+  "safer_mean_abs_diff_R": 0.0
+ },
+ "12H": {
+  "rows_before": 18214,
+  "rows_after": 18214,
+  "safer_checked": 18214,
+  "safer_match_within_0.05R": 1.0,
+  "safer_mean_abs_diff_R": 0.0
+ }
+}
