@@ -643,7 +643,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v87"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v88"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1527,7 +1527,11 @@ function modelLabMonth(){ const m = LABD.lab_meta; if(m && m.made && m.made["1D"
 const LABS = () => Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles")]);
 function labsSoon(){}   // Lab files now load only on screens that use them (MEXC bots, Scoreboard, Model, Lab, a bot's page)
 async function modelBuild(){
-  if(MODEL.busy) return; MODEL.busy = true; await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles")]);
+  if(MODEL.busy) return; MODEL.busy = true;
+  try { await modelBuildNow(); } catch(e){ console.error("re-pick failed", e); } finally { MODEL.busy = false; }
+  if(["today","mexc","bn","score","model"].includes(curView())) render(); }   // v88: redraw whatever screen is open once the monthly re-pick is done
+async function modelBuildNow(){
+  await Promise.all([labLoad("lab_1d"), labLoad("lab_4h"), labLoad("lab_styles")]);
   const jobs = modelJobs(), res = {"1D":[], "4H":[]}; let i = 0;
   await new Promise(done=>{ const step = () => { const t0 = Date.now();
     while(i < jobs.length && Date.now()-t0 < 40){ const c = jobs[i++]; let rows, cut;
@@ -1542,7 +1546,7 @@ async function modelBuild(){
       const c = r.cfg, fam = [c.style, c.dir, c.exit, c.tmask||0, c.oi, c.coins].join("|"); fams[fam] = (fams[fam]||0);
       if(seen.has(k) || names.has(nm) || fams[fam] >= 2) continue; seen.add(k); names.add(nm); fams[fam]++; out.push(r); if(out.length===10) break; }
     picks[tf] = out; });
-  modelApply(picks); MODEL.busy = false; }
+  modelApply(picks); }
 function modelApply(picks){
   const now = Math.floor(Date.now()/1000), month = modelLabMonth() || new Date().toISOString().slice(0,7), entry = {month, at:now, added:[], kept:[], removed:[], back:[]};
   const keep = new Set();
@@ -1617,7 +1621,9 @@ function tfSeg(set){ const tfs = set==="bn"? [["1D","Daily"],["4H","4 Hour"],["8
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-bottf]"); if(b){ UI.botTf = b.dataset.bottf; localStorage.setItem("ps_bottf", UI.botTf); render(); return; }
   const c = e.target.closest("[data-scoreset]"); if(c){ UI.scoreSet = c.dataset.scoreset; localStorage.setItem("ps_scoreset", UI.scoreSet); render(); } });
 async function renderSet(set){ const el = $("#v-"+set), tf = () => set==="bn" || ["1D","4H"].includes(UI.botTf)? UI.botTf : "1D";
-  el.innerHTML = tfSeg(set) + mdTfView(tf(), set); await modelEnsure(); await bnEnsure(); if(set==="mexc") await LABS(); el.innerHTML = tfSeg(set) + mdTfView(tf(), set); }
+  const draw = () => { try { el.innerHTML = tfSeg(set) + mdTfView(tf(), set); } catch(e){ console.error("draw", set, e); el.innerHTML = tfSeg(set) + `<div class="card note">Couldn't draw this list (${esc(String(e && e.message || e))}). Tap refresh.</div>`; } };
+  draw(); try { if(set==="bn") modelEnsure().catch(e=>console.error("model", e)); else await modelEnsure(); await bnEnsure(); if(set==="mexc") await LABS(); } catch(e){ console.error("load", set, e); }
+  if(curView()===set) draw(); }   // v88: the Binance tab no longer waits on the MEXC monthly re-pick
 function modelBots(tf){ return (MODEL.picks[tf]||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean); }
 function botSummary(s){ const run = botRun(s); if(!run) return null; return {run, prof: run.profit + run.openPnl}; }
 function shortName(c){
@@ -1692,7 +1698,7 @@ function mdTfView(tf, set){
   let h = bn? `<div class="card stat"><h3>Top 10 ${tfN} bots, Binance picks</h3><div style="font-size:12px;color:var(--mut)">Picked from about ${tf==="4H"?"800":"3,000"} tested mixes on Binance perp data from 2020, judged on Dec 2021 onward, so the LUNA and FTX crashes count. Each month's top 100 coins by trading volume, dead coins included. They signal and paper trade on MEXC like the others, on pretend $1,000 at 1% a trade. This set stays fixed until the long test is rerun.${tf==="8H"||tf==="12H"? " The 8 and 12 hour bots started on 31 Dec. MEXC has no 12 hour chart, so those candles are built from three 4 hour ones." : ""}</div>`
     : `<div class="card stat"><h3>Top 10 ${tfN} bots, MEXC picks</h3><div style="font-size:12px;color:var(--mut)">Re-picked on the 1st of each month from about 2,000 tested mixes on MEXC data. Each runs as a paper bot on pretend $1,000 at 1% a trade, with 0.2% fees and slippage. Tap one for its trades and a plan you can copy to MEXC.</div>`;
   if(bn && !bots.length) return h + `<div class="note" style="margin-top:8px">The Binance picks aren't ready yet. Tap refresh in a moment.</div></div>`;
-  if(MODEL.busy) return h + `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div></div>`;
+  if(MODEL.busy && !bn) return h + `<div id="mdProg" style="font-size:13px;margin-top:8px">Picking the top 10…</div></div>`;   // v88: the Binance set is fixed, so it shows while the MEXC re-pick runs
   if(!bots.length) return h + `<div class="note" style="margin-top:8px">No bots yet. Tap refresh in a moment.</div></div>`;
   const tot = bots.map(botSummary).filter(Boolean), sum = tot.reduce((a,b)=>a+b.prof,0), open = tot.reduce((a,b)=>a+b.run.openT.length,0), closed = tot.reduce((a,b)=>a+b.run.n,0);
   h += `<div class="grid2" style="margin-top:10px"><div class="cell"><span>All 10 on paper</span><b class="${sum>=0?"up":"dn"}">${sgnM(sum)}</b><span>on pretend $${(bots.length*1000).toLocaleString()}</span></div><div class="cell"><span>Trades</span><b>${open} open</b><span>${closed} closed</span></div></div>
@@ -1700,7 +1706,7 @@ function mdTfView(tf, set){
   if(!bn) h += watchCard(tf);
   if(sort==="compare") h += compareTable(bots);
   else { const key = {score:s=>-s.score, paper:s=>{ const b = botSummary(s); return -(b?b.prof:0); }}[sort];
-    h += bots.slice().sort((a,b)=>key(a)-key(b)).map(mdTile).join(""); }
+    h += bots.slice().sort((a,b)=>key(a)-key(b)).map(s=>{ try { return mdTile(s); } catch(e){ console.error("tile", s.id, e); return ""; } }).join(""); }
   return h + `<div class="note" style="margin-top:8px">Some of these were picked partly by luck, because testing hundreds of mixes always turns up a few that only look good by chance. The paper results from here on are the real test.</div>`; }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-mds]"); if(!b) return; UI.mdSort = b.dataset.mds; localStorage.setItem("ps_mdsort", UI.mdSort); render(); });
 async function renderTF(tf){ const el = $(tf==="1D"? "#v-daily" : "#v-h4"); el.innerHTML = mdTfView(tf); const changed = await modelEnsure(); if(changed || MODEL.busy) el.innerHTML = mdTfView(tf); else el.innerHTML = mdTfView(tf); }
