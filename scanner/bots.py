@@ -78,6 +78,19 @@ def sim_live(df, st_dir, i, side, style):
     return "open", got + frac * R(c[n - 1]), None, info()
 
 
+SG_TFS = ("4H", "8H")   # 2 Jan: "RSI must agree" paper lists (his "Add the RSI list") need which of the 5 signals agreed
+SG_FILL_PER_RUN = 60    # old signals get it filled in a few coins per hourly run, so the scan stays inside its time limit
+
+
+def sig_mask(df, i, side):
+    """Which of the 5 signals agreed on candle i: RSI 1, MACD 2, EMA 4, BB 8, VOL 16. None if the frame has no signal columns."""
+    from .signals import NAMES
+    p = "L_" if (side == "LONG" or side == 1) else "S_"
+    if p + NAMES[0] not in df.columns:
+        return None
+    return int(sum((1 << q) for q, n in enumerate(NAMES) if bool(df[p + n].iloc[i])))
+
+
 def load():
     try:
         return json.loads(LOG.read_text())
@@ -105,7 +118,8 @@ def record(log, tf, sym, contract, rank, side, df, checks, A, btc_ok, cnt):
                 "fg": flag(checks.get("F&G")), "A": int(bool(A)), "btc": flag(btc_ok),
                 "vr": round(vr, 2) if vr is not None else None, "done": {}, "out": {},
                 "ap": round(float(last["atr"] / last["close"]), 4) if last["close"] else None, "pr": checks.get("_prem"),
-                "stop": float(last["close"] - (1 if side == "LONG" else -1) * C.ATR_STOP_MULT * last["atr"])}
+                "stop": float(last["close"] - (1 if side == "LONG" else -1) * C.ATR_STOP_MULT * last["atr"]),
+                "sg": sig_mask(df, len(df) - 1, side)}
 
 
 _LIVE = {}
@@ -152,7 +166,20 @@ def update(log, get_frame, supertrend):
     now = time.time()
     for key in [k for k, v in log.items() if now - v["t"] > KEEP_DAYS * 86400]:
         log.pop(key)
+    fetched = set()
     for key, r in log.items():
+        if r.get("sg") is None and r["tf"] in SG_TFS and now - r["t"] < 90 * 86400:
+            fk = (r["contract"], r["tf"])
+            if fk in fetched or len(fetched) < SG_FILL_PER_RUN:
+                fetched.add(fk)
+                try:
+                    f = get_frame(r["contract"], r["tf"])
+                    if f is not None and len(f):
+                        ix = np.flatnonzero(f.time.values == r["t"] - STEP[r["tf"]])
+                        if len(ix):
+                            r["sg"] = sig_mask(f, int(ix[0]), r["side"])
+                except Exception as e:
+                    print("sg fill warn", key, e)
         if len(r["done"]) == len(EXITS):
             continue
         df = get_frame(r["contract"], r["tf"])
@@ -202,6 +229,7 @@ def write(log):
         cols["fee"] = [r.get("fee", 0.0) for r in rs]
         cols["st_ok"] = [int(bool(r.get("st_ok"))) for r in rs]
         cols["bars"] = [r.get("bars") for r in rs]
+        cols["sg"] = [r.get("sg") for r in rs]
         for ex in EXITS:   # trade-by-trade detail only while that exit is still open (the app shows it on open trades only); keeps the file small
             cols["I_" + ex] = [(r.get("info") or {}).get(ex) if ex not in r["done"] else None for r in rs]
         cols["wait"] = [int(bool(r.get("wait"))) if len(r["done"]) < len(EXITS) else 0 for r in rs]
