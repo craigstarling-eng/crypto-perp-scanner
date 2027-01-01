@@ -1,0 +1,22 @@
+{
+ "1D": {
+  "rows_before": 7028,
+  "rows_after": 7026,
+  "signal_count_matches": 1.0
+ },
+ "4H": {
+  "rows_before": 45318,
+  "rows_after": 45315,
+  "signal_count_matches": 1.0
+ },
+ "8H": {
+  "rows_before": 30144,
+  "rows_after": 30144,
+  "signal_count_matches": 1.0
+ },
+ "12H": {
+  "rows_before": 18214,
+  "rows_after": 18214,
+  "signal_count_matches": 1.0
+ }
+}

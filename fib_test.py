@@ -24,16 +24,21 @@ from indicators_test import supertrend
 from scanner import config as C
 from scanner.signals import compute
 
-SRC = Path(__file__).parent / "research" / "long"
+SRC = Path(__file__).parent / "research" / ("fib" if __import__("os").environ.get("FIB_SET") == "fixed" else "long")
 OUT = Path(__file__).parent / "research" / "fib"
 NS = (20, 50, 100)
 FIB = [(f"f127_{n}", 1.272, n, False) for n in NS] + [(f"f162_{n}", 1.618, n, False) for n in NS] + [(f"f162x_{n}", 1.618, n, True) for n in NS]
+# 3x test (his "Run the 3x test", 2 Jan): like "safer" but half off at a fixed multiple of the risk (k = None, n = multiple)
+FIXED = [("h2", None, 2.0, False), ("h25", None, 2.5, False), ("h3", None, 3.0, False), ("h4", None, 4.0, False)]
+import os as _os
+if _os.environ.get("FIB_SET") == "fixed":
+    FIB = FIXED
 
 
 def sim_fib(df, st_dir, i, side, k, n, full):
     o, h, l, c, a = (df[x].values for x in ("open", "high", "low", "close", "atr"))
     N = len(df)
-    if i + 1 >= N or not np.isfinite(a[i]) or i - n + 1 < 0:
+    if i + 1 >= N or not np.isfinite(a[i]) or (k is not None and i - n + 1 < 0):
         return None
     s = 1 if side == "LONG" else -1
     stop = c[i] - s * C.ATR_STOP_MULT * a[i]
@@ -42,10 +47,13 @@ def sim_fib(df, st_dir, i, side, k, n, full):
     if risk <= 0:
         return None
     R = lambda px: s * (px - e) / risk
-    lo, hi = l[i - n + 1:i + 1].min(), h[i - n + 1:i + 1].max()
-    lvl = lo + k * (hi - lo) if s == 1 else hi - k * (hi - lo)
-    if R(lvl) < 1:
-        lvl = e + s * 2 * risk
+    if k is None:
+        lvl = e + s * n * risk
+    else:
+        lo, hi = l[i - n + 1:i + 1].min(), h[i - n + 1:i + 1].max()
+        lvl = lo + k * (hi - lo) if s == 1 else hi - k * (hi - lo)
+        if R(lvl) < 1:
+            lvl = e + s * 2 * risk
     frac, got, cur, half = 1.0, 0.0, stop, False
     end = min(i + 1 + 60, N)
     for j in range(i + 1, end):
@@ -110,7 +118,7 @@ def coin(sym, tf, sigs):
 
 def main():
     tfs = sys.argv[1:] or ["1D", "4H", "8H", "12H"]
-    top = json.loads((SRC / "top100_by_month.json").read_text())
+    top = json.loads((Path(__file__).parent / "research" / "long" / "top100_by_month.json").read_text())
     full = {L.base_of(s): s for d in top.values() for s in d}
     OUT.mkdir(parents=True, exist_ok=True)
     checks = json.loads((OUT / "check.json").read_text()) if (OUT / "check.json").exists() else {}
