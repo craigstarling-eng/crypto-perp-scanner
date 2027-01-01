@@ -643,7 +643,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v89"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v90"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1109,7 +1109,15 @@ function liveRowsFor(cfg){
 }
 // Backfill (his ask 29 Dec): the top 10 bots also take the signals from the start of the month before they started.
 // Those trades carry a small grey "backfilled" mark, and the Scoreboard's honest checks use forward trades only.
-const BF_START = 1796083200;   // 1 Dec 2026 00:00 UTC
+const BF_START = 1796043600;   // 1 Dec 2026 00:00 Sydney (30 Nov 13:00 UTC); v90: was 00:00 UTC, moved so every list backfills from the same Sydney moment (his ask 2 Jan)
+// One start date for every list (his ask 2 Jan, "Line them up including mexc"): bots in the current MEXC and Binance top 10s that started
+// before 1 Feb 2027 count paper from 1 Jan 2027 00:00 Sydney. Their earlier trades become backfilled (grey mark). Later re-picks start from when they're picked.
+const LINEUP = 1798722000;   // 1 Jan 2027 00:00 Sydney (31 Dec 13:00 UTC)
+function lineUp(){ let ch = false; const ids = new Set([].concat(...Object.values(MODEL.picks||{}), ...Object.values((MODEL.bn&&MODEL.bn.picks)||{})));
+  STRATS.forEach(s=>{ if(!ids.has(s.id) || !s.dep || s.paused || s.dep < BF_START - 86400 || s.dep >= LINEUP + 31*86400) return;
+    if(s.dep !== LINEUP){ s.dep = LINEUP; ch = true; }
+    if(s.bf !== BF_START){ s.bf = BF_START; ch = true; } });   // every list backfills from the same moment too (his ask 2 Jan)
+  if(ch) saveStrats(); return ch; }
 function monthStart(ts){ const d = new Date(ts*1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)/1000; }
 function botRun(s, cfg, fwdOnly){
   cfg = Object.assign({}, cfg || s.cfg, {start: s.start || S.acct, flows: s.flows || []}); if(!s.dep) return null;
@@ -1561,7 +1569,7 @@ function modelApply(picks){
       MODEL.picks[tf].push(s.id); keep.add(s.id); }); });
   STRATS.forEach(s=>{ if(s.model && !keep.has(s.id) && !s.retired){ s.retired = now; entry.removed.push(s.name); } });   // keeps paper trading in Old bots
   MODEL.month = month; MODEL.log = [entry].concat(MODEL.log||[]).slice(0,24); MODEL.recs = modelRecs(picks); MODEL.seen = false;
-  saveStrats(); saveModel(); }
+  saveStrats(); saveModel(); lineUp(); }
 function modelRecs(picks){
   const L = picks["1D"].map(r=>r.cfg), n = L.length || 1, live = LAB_LIVE["1D"], out = [];
   const has = {oi: c=>c.oi, prem: c=>c.prem, vsz: c=>c.vsz, pd: c=>c.perDay, st: c=>(c.tmask||0)&1, obv: c=>(c.tmask||0)&2, ichi: c=>(c.tmask||0)&4, brk: c=>(c.tmask||0)&8};
@@ -1579,7 +1587,7 @@ async function modelEnsure(){
   const tnow = Math.floor(Date.now()/1000); let ch = false;   // old bots run for 24 full months after they drop out, then stop
   STRATS.forEach(s=>{ if(s.retired && !s.paused && tnow - s.retired > 731*86400){ s.paused = s.retired + 731*86400; ch = true; } }); if(ch) saveStrats();
   if(!MODEL.busy && modelLabMonth() && MODEL.month !== modelLabMonth()){ await LABS(); await modelBuild(); return true; }
-  labsSoon(); return false; }
+  lineUp(); labsSoon(); return false; }
 // One-time clean-up (29 Dec, his ask): back up everything, then clear the Live log and every old strategy.
 function modelCleanup(){
   const bk = {at:Date.now(), strats:localStorage.getItem("ps_strats"), real:localStorage.getItem("ps_real"), liveacc:localStorage.getItem("ps_liveacc")};
@@ -1608,7 +1616,7 @@ async function bnEnsure(){
     else if(!s.dep && apply){ Object.assign(s, {dep:now, bf:BF_START, paused:null}); ch = true; }
     if(s.bnTf !== tf){ s.bnTf = tf; ch = true; } BNS[s.id] = p; picks[tf].push(s.id); keep.add(s.id); }));
   if(apply){ STRATS.forEach(s=>{ if(s.bnTf && !keep.has(s.id)){ s.bnTf = null; ch = true; } }); MODEL.bn = {made:d.made, picks}; saveModel(); }
-  if(ch) saveStrats(); return apply; }
+  if(ch) saveStrats(); lineUp(); return apply; }
 const BN_TFS = ["1D","4H","8H","12H"];   // 31 Dec: 8 and 12 hour added to the Binance set (his "Add them")
 function bnBots(tf){ return ((MODEL.bn && MODEL.bn.picks[tf])||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean).map(bv); }
 function bv(s){ const p = BNS[s.id]; if(!p) return s; return Object.assign(Object.create(s), {score:p.score, rank:p.rank, bt:p.bt, _bn:true}); }
