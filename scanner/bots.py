@@ -202,8 +202,8 @@ def write(log):
         cols["fee"] = [r.get("fee", 0.0) for r in rs]
         cols["st_ok"] = [int(bool(r.get("st_ok"))) for r in rs]
         cols["bars"] = [r.get("bars") for r in rs]
-        for ex in EXITS:
-            cols["I_" + ex] = [(r.get("info") or {}).get(ex) for r in rs]
+        for ex in EXITS:   # trade-by-trade detail only while that exit is still open (the app shows it on open trades only); keeps the file small
+            cols["I_" + ex] = [(r.get("info") or {}).get(ex) if ex not in r["done"] else None for r in rs]
         cols["wait"] = [int(bool(r.get("wait"))) if len(r["done"]) < len(EXITS) else 0 for r in rs]
         for ex in EXITS:
             cols["R_" + ex] = [r["done"][ex][0] if ex in r["done"] else None for r in rs]

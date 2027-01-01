@@ -109,6 +109,13 @@ def write(tf, cols, cut, n_coins):
     if meta["rows"] < 500:
         print(tf, meta["rows"], "signals, too few, keeping the old file"); return False
     (APP / f"lab_{tf.lower()}.json").write_text(json.dumps({"meta": meta, "cols": out}, separators=(",", ":")))
+    try:   # tiny file the app checks on open, so it only downloads the big Lab files when they've changed or are needed
+        lm_p = APP / "lab_meta.json"
+        lm = json.loads(lm_p.read_text()) if lm_p.exists() else {"made": {}}
+        lm.setdefault("made", {})[tf] = meta["made"]
+        lm_p.write_text(json.dumps(lm))
+    except Exception as e:
+        print("lab meta warn", e)
     print(tf, meta["rows"], "signals"); return True
 
 
