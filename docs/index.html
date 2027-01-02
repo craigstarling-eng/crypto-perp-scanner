@@ -644,7 +644,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v93"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v94"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1606,7 +1606,7 @@ function modelExport(){
 // Binance picks (his ask 30 Dec): top 10s chosen on Binance perp data from 2020, judged on Dec 2021 onward. A fixed set until the test is rerun.
 // Each is a paper bot like the MEXC ones (backfilled from 1 Dec, counted from the day it started); one picked in both sets is the same bot, tagged Both.
 const BNS = {};
-UI.botTf = ["1D","4H","8H","12H","4HR","8HR"].includes(localStorage.getItem("ps_bottf"))? localStorage.getItem("ps_bottf") : "1D";
+UI.botTf = ["1D","4H","8H","12H","8HR"].includes(localStorage.getItem("ps_bottf"))? localStorage.getItem("ps_bottf") : "1D";
 UI.scoreSet = localStorage.getItem("ps_scoreset")==="bn"? "bn" : "mexc";
 async function bnEnsure(){
   if(!LABD.bnpicks){ try { LABD.bnpicks = await getJSON("data/binance_picks.json"); } catch(e){ return false; } }
@@ -1619,7 +1619,7 @@ async function bnEnsure(){
     if(s.bnTf !== tf){ s.bnTf = tf; ch = true; } BNS[s.id] = p; picks[tf].push(s.id); keep.add(s.id); }));
   if(apply){ STRATS.forEach(s=>{ if(s.bnTf && !keep.has(s.id)){ s.bnTf = null; ch = true; } }); MODEL.bn = {made:d.made, picks}; saveModel(); }
   if(ch) saveStrats(); lineUp(); return apply; }
-const BN_TFS = ["1D","4H","8H","12H","4HR","8HR"];   // 2 Jan: "RSI must agree" 4 and 8 hour lists (his "Add the RSI list")   // 31 Dec: 8 and 12 hour added to the Binance set (his "Add them")
+const BN_TFS = ["1D","4H","8H","12H","8HR"];   // 2 Jan: 4H RSI dropped (his "Drop 4H RSI"); add "4HR" back here, in tfSeg and on the Scoreboard to restore   // 2 Jan: "RSI must agree" 4 and 8 hour lists (his "Add the RSI list")   // 31 Dec: 8 and 12 hour added to the Binance set (his "Add them")
 function bnBots(tf){ return ((MODEL.bn && MODEL.bn.picks[tf])||[]).map(id=>STRATS.find(s=>s.id===id)).filter(Boolean).map(bv); }
 function bv(s){ const p = BNS[s.id]; if(!p) return s; return Object.assign(Object.create(s), {score:p.score, rank:p.rank, bt:p.bt, _bn:true}); }
 function inSets(s){ const inM = !!(s.model && !s.retired && (MODEL.picks[s.model]||[]).includes(s.id)), inB = !!(s.bnTf && MODEL.bn && (MODEL.bn.picks[s.bnTf]||[]).includes(s.id)); return {inM, inB}; }
@@ -1646,7 +1646,7 @@ function profitTag(s){ let P; try { P = profitLevels(); } catch(e){ return ""; }
 function setTag(s){ const {inM, inB} = inSets(s), k = inM && inB? "Both" : inB? "Binance" : "MEXC", col = k==="Both"? "var(--p)" : k==="Binance"? "var(--y)" : "var(--a)";
   return `<span class="tag" style="font-size:10px;color:${col};border:1px solid ${col};background:transparent;margin-left:4px">${k}</span>`; }
 function setSeg(attr, cur){ return `<div class="seg" style="margin-bottom:10px"><button class="${cur==="mexc"?"on paper":""}" data-${attr}="mexc">MEXC picks</button><button class="${cur==="bn"?"on paper":""}" data-${attr}="bn">Binance picks</button></div>`; }
-function tfSeg(set){ const tfs = set==="bn"? [["4H","4H"],["4HR","4H RSI"],["8H","8H"],["8HR","8H RSI"],["12H","12H"],["1D","Daily"]] : [["4H","4 Hour"],["1D","Daily"]], cur = tfs.some(x=>x[0]===UI.botTf)? UI.botTf : "1D";
+function tfSeg(set){ const tfs = set==="bn"? [["4H","4H"],["8H","8H"],["8HR","8H RSI"],["12H","12H"],["1D","Daily"]] : [["4H","4 Hour"],["1D","Daily"]], cur = tfs.some(x=>x[0]===UI.botTf)? UI.botTf : "1D";
   return `<div class="seg" style="margin-bottom:10px">${tfs.map(([v,l])=>`<button class="${cur===v?"on paper":""}" data-bottf="${v}">${l}</button>`).join("")}</div>`; }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-bottf]"); if(b){ UI.botTf = b.dataset.bottf; localStorage.setItem("ps_bottf", UI.botTf); render(); return; }
   const c = e.target.closest("[data-scoreset]"); if(c){ UI.scoreSet = c.dataset.scoreset; localStorage.setItem("ps_scoreset", UI.scoreSet); render(); } });
@@ -1813,7 +1813,7 @@ function scoreList(tf, set){
 function scoreHtml(){
   return `<div class="card stat"><h3>How the bots are really doing</h3><div style="font-size:12px;color:var(--mut)">Each bot started with a pretend $1,000 at 1% a trade. Backtest is what the same bot made on average in testing over the same number of days. Tap a bot for its trades.</div>
     <div style="font-size:12px;color:var(--mut);margin-top:6px"><b class="dn">Behind</b> means its paper drop is deeper than anything in testing, or it's well short of what the backtest made in the same time. A bot needs 5 closed trades before I call it, and a few months before it means much.</div></div>`
-    + setSeg("scoreset", UI.scoreSet) + (UI.scoreSet==="bn"? ["4H","4HR","8H","8HR","12H","1D"] : ["4H","1D"]).map(t=>scoreList(t, UI.scoreSet)).join(""); }
+    + setSeg("scoreset", UI.scoreSet) + (UI.scoreSet==="bn"? ["4H","8H","8HR","12H","1D"] : ["4H","1D"]).map(t=>scoreList(t, UI.scoreSet)).join(""); }
 async function renderModel(){
   const el = $("#v-model"); await modelEnsure(); await bnEnsure(); await LABS(); await Promise.all([labLoad("regime"), labLoad("lab_styles"), labLoad("breadth"), labLoad("market_picks")]); MODEL.seen = true; saveModel();
   const last = (MODEL.log||[])[0], live = LAB_LIVE["1D"];
