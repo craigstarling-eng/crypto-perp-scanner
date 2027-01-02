@@ -7,6 +7,7 @@ TIMEFRAMES = ["1D", "4H"]   # 1H dropped 29 Dec (his call: it lost money in ever
 ALERT_TFS = os.getenv("ALERT_TFS", "1D 4H").split()
 # Timeframes that go to Telegram. Push alerts (ntfy) have one topic per timeframe, so you pick them in the ntfy app.
 TELEGRAM_TFS = os.getenv("TELEGRAM_TFS", "1D").split()
+ALERT_SOURCE = os.getenv("ALERT_SOURCE", "bots")   # 2 Jan (his yes): "bots" = #1 Binance Daily/8H/12H bots push; "live" = the old live-rule alerts
 PUSH_TFS = {x for x in os.getenv("PUSH_TFS", "1D").split(",") if x}   # 2 Jan (his "Remove the 4h alert"): 4H pushes off; add 4H back here to restore
 TELEGRAM_ON = os.getenv("TELEGRAM_ON", "0") == "1"   # off for now; set to 1 (and add the bot token secret) to bring it back
 MIN_SIGNALS = int(os.getenv("MIN_SIGNALS", "3"))  # how many of the 5 indicators must agree

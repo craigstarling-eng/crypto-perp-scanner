@@ -271,6 +271,10 @@ def matches(cfg, r, br=None, st=None):
         return False
     if bin(r["tv"]).count("1") < cfg["tech"]:
         return False
+    if cfg.get("tmask") and (r["tv"] & cfg["tmask"]) != cfg["tmask"]:   # named trend filters must agree (as the app's rowsFor)
+        return False
+    if cfg.get("rsiv") and not ((r.get("sg") or 0) & 1):
+        return False
     if (cfg["oi"] and r["oi"] == 0) or (cfg["fu"] and r["fu"] == 0) or (cfg["fg"] and r["fg"] == 0):
         return False
     if cfg["A"] and not r["A"]:
@@ -333,3 +337,114 @@ def push_strategies(log, new_keys, base, app_url):
             print("bot push", tid, rq.status_code)
         except Exception as e:
             print("bot push error", e)
+
+
+# Alerts from the bots (his yes 2 Jan: "Yes, set it up"): the push alerts now come from the #1 bot of the Binance Daily,
+# 8 hour and 12 hour lists (C.ALERT_SOURCE = "bots"), in place of the live daily rule. At most 3 new-trade alerts a day across
+# all three; each names its bot and list. A close alert follows when that bot's exit fires. Setting ALERT_SOURCE = "live"
+# brings back the old live-rule alerts. Pushes go to the existing daily topic (<topic>-1d).
+ALERT_LISTS = ("1D", "8H", "12H")
+ALERT_MAX_PER_DAY = 3
+ALERT_STATE = ROOT / "signals" / "alert_bots.json"
+EXIT_TXT = {"st": "closes on a Supertrend flip", "safer": "stop to entry at 1x risk, half off at 2x, the rest closes on a Supertrend flip",
+            "targets": "stop to entry at 1x risk, half off at 2x, the rest at 3x", "trail": "half off at 1.5x, the rest on a trailing stop"}
+TF_NAME = {"1D": "Daily", "8H": "8 hour", "12H": "12 hour"}
+
+
+def alert_bots():
+    try:
+        picks = json.loads((APP / "binance_picks.json").read_text())["picks"]
+    except Exception as e:
+        print("alert bots warn", e); return []
+    out = []
+    for k in ALERT_LISTS:
+        lst = sorted(picks.get(k) or [], key=lambda p: p.get("rank", 99))
+        if lst:
+            out.append((k, lst[0]["cfg"]))
+    return out
+
+
+def _bot_name(cfg):
+    bits = [n for q, n in enumerate(["Supertrend", "OBV", "Ichimoku", "Breakout"]) if (cfg.get("tmask") or 0) & (1 << q)]
+    d = {"long": "Longs", "short": "Shorts"}.get(cfg["dir"], "Both ways")
+    return " ".join([("+".join(bits) or "3 of 5"), d])
+
+
+def _ap_median(log, tf):
+    if tf == "1D":
+        return 0.0685
+    a = sorted(r["ap"] for r in log.values() if r["tf"] == tf and r.get("ap"))
+    return a[len(a) // 2] if a else 0
+
+
+def push_alert_bots(log, new_keys, base, app_url, now=None):
+    import requests
+    if not base:
+        return
+    now = now or time.time()
+    st = json.loads(ALERT_STATE.read_text()) if ALERT_STATE.exists() else {"open": {}, "sent": []}
+    st["sent"] = [t for t in st["sent"] if now - t < 86400]
+    br, stb = _series("breadth.json"), _series("stables.json")
+    posts = []
+    # closes first, for trades we alerted on
+    for key, a in list(st["open"].items()):
+        r = log.get(key)
+        if r is None:
+            st["open"].pop(key); continue
+        ex = a["exit"]
+        if ex in r.get("done", {}):
+            R = r["done"][ex][0] - (r.get("fee") or 0) * 2
+            pct = R * a["risk"]
+            side = "long" if r["side"] > 0 else "short"
+            posts.append((f"CLOSE {side} {r['sym']} {r['tf']}: {a['bot']}",
+                          f"{a['list']} #1 bot's exit fired: close your {side} {r['sym']}. Paper result about {pct:+.1f}% of account "
+                          f"(${pct * C.ACCOUNT_SIZE / 100:+.0f} on ${C.ACCOUNT_SIZE:,.0f}).", "rotating_light", "high"))
+            st["open"].pop(key)
+    for lst, cfg in alert_bots():
+        tf = cfg["tf"]
+        hits = []
+        for k in new_keys:
+            r = log.get(k)
+            if not r or r["tf"] != tf or now - r["t"] > STEP[tf] * 1.2 or not matches(cfg, r, br, stb):
+                continue
+            if cfg.get("perDay"):
+                day = [x for x in log.values() if x["tf"] == tf and x["t"] // 86400 == r["t"] // 86400 and matches(cfg, x, br, stb)]
+                day.sort(key=lambda x: (-_score(x), x["rank"]))
+                if r not in day[:cfg["perDay"]]:
+                    continue
+            hits.append((k, r))
+        hits.sort(key=lambda kr: (-_score(kr[1]), kr[1]["rank"]))
+        med = _ap_median(log, tf)
+        for k, r in hits:
+            mine_open = sum(1 for a in st["open"].values() if a["list"] == TF_NAME.get(lst, lst))
+            if mine_open >= cfg.get("maxOpen", 5):
+                print("alert bot full", lst, r["sym"]); continue
+            if len(st["sent"]) >= ALERT_MAX_PER_DAY:
+                print("alert cap reached, skipping", lst, r["sym"]); continue
+            vm = min(2, max(0.5, med / r["ap"])) if cfg.get("vsz") and r.get("ap") and med else 1
+            risk = cfg.get("risk", 1) * vm
+            side = "LONG" if r["side"] > 0 else "SHORT"
+            name, lname = _bot_name(cfg), TF_NAME.get(lst, lst)
+            px, stp = r.get("last") or 0, r.get("stop")
+            body = (f"{side} {r['sym']} {tf} · entry about {px:.6g}" + (f" · stop {stp:.6g}" if stp else "") +
+                    f"\nRisk {risk:.1f}% of account. Exit: {EXIT_TXT.get(cfg['exit'], cfg['exit'])}."
+                    f"\nFrom the {lname} #1 bot ({name}), Binance picks.")
+            try:
+                from .security import flag_for
+                w = flag_for(r["sym"], int(now))
+                if w:
+                    body = "⚠ " + w + "\n" + body
+            except Exception:
+                pass
+            posts.append((f"{lname} bot: {side.lower()} {r['sym']}", body, "chart_with_upwards_trend", "high"))
+            st["sent"].append(now)
+            st["open"][k] = {"list": lname, "bot": f"{lname} #1 {name}", "exit": cfg["exit"], "risk": round(risk, 2), "t": int(now)}
+    for title, body, tags, prio in posts:
+        try:
+            rq = requests.post(f"https://ntfy.sh/{base}-1d", data=body.encode(), timeout=20,
+                               headers={"Title": title.encode("ascii", "ignore").decode(), "Priority": prio, "Tags": tags, "Click": app_url})
+            print("alert bot push", rq.status_code, title)
+        except Exception as e:
+            print("alert bot push error", e)
+    ALERT_STATE.parent.mkdir(parents=True, exist_ok=True)
+    ALERT_STATE.write_text(json.dumps(st, indent=1))

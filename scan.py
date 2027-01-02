@@ -536,6 +536,12 @@ def main():
             bots.push_strategies(botlog, set(botlog) - keys_before, os.getenv("NTFY_TOPIC"), APP_URL)
         except Exception as e:
             print("bot push warn", e)
+        if C.ALERT_SOURCE == "bots":
+            try:
+                from scanner.export import APP_URL
+                bots.push_alert_bots(botlog, set(botlog) - keys_before, os.getenv("NTFY_TOPIC"), APP_URL + "#today")
+            except Exception as e:
+                print("alert bots warn", e)
         print("bot log:", len(botlog), "signals")
     except Exception as e:
         print(f"bot log error: {e}")
@@ -557,9 +563,10 @@ def main():
     # Push: ntfy gets every timeframe on its own topic. Telegram only gets TELEGRAM_TFS (default daily).
     # 1D setups that fail a tested filter still show in the app but don't push.
     new_keys = {(r["tf"], r["symbol"], r["side"]) for r in fresh_rows}
-    send_ntfy([x for x in found if (x["tf"], x["sym"], x["p"]["side"]) in new_keys
-               and not (x["p"].get("filters") and not x["p"]["filters"]["pass"])], tfs)
-    if "1D" in tfs:
+    if C.ALERT_SOURCE == "live":   # 2 Jan: alerts now come from the #1 Binance bots (bots.push_alert_bots); "live" brings these back
+        send_ntfy([x for x in found if (x["tf"], x["sym"], x["p"]["side"]) in new_keys
+                   and not (x["p"].get("filters") and not x["p"]["filters"]["pass"])], tfs)
+    if "1D" in tfs and C.ALERT_SOURCE == "live":
         try:
             from scanner.export import daily_summary
             daily_summary()

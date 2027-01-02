@@ -227,7 +227,7 @@ def _push_steps(items):
                            f"{t['symbol']} {t['tf']} {t['side'].lower()} hit TP1 ({t['tp1']:.6g}). Take half off, stop stays at entry, "
                            f"the rest closes on the Supertrend flip.")
         print("step:", body)
-        if not topic or t["tf"] not in C.PUSH_TFS:
+        if not topic or t["tf"] not in C.PUSH_TFS or C.ALERT_SOURCE != "live":
             continue
         try:
             from .export import APP_URL
@@ -244,7 +244,7 @@ def _push_exits(trades):
         why = "Supertrend flipped" if t["exit"] == "Supertrend flip" else "60-candle time limit"
         body = f"Close {t['side'].lower()} {t['symbol']} {t['tf']}: {why} at the close ({t['R']*C.RISK_PCT:+.1f}% of account on paper, ${t['R']*C.RISK_PCT*C.ACCOUNT_SIZE/100:+.0f})."
         print("exit:", body)
-        if not topic or t["tf"] not in C.PUSH_TFS:
+        if not topic or t["tf"] not in C.PUSH_TFS or C.ALERT_SOURCE != "live":
             continue
         try:
             from .export import APP_URL
