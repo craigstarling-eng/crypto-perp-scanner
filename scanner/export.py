@@ -82,7 +82,10 @@ def send_ntfy(found, tfs):
     if not base:
         print("(ntfy not set up)")
         return
+    from . import config as _C
     for tf in tfs:
+        if tf not in _C.PUSH_TFS:
+            continue
         mine = [x for x in found if x["tf"] == tf]
         if mine:
             top = mine[:5]
