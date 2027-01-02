@@ -1,4 +1,30 @@
 {
- "open": {},
- "sent": []
+ "open": {
+  "8H|AVAX|SHORT|1798876800": {
+   "list": "8 hour",
+   "bot": "8 hour #1 Supertrend Both ways",
+   "exit": "st",
+   "risk": 1.31,
+   "t": 1798877527
+  },
+  "8H|SUI|SHORT|1798876800": {
+   "list": "8 hour",
+   "bot": "8 hour #1 Supertrend Both ways",
+   "exit": "st",
+   "risk": 1.05,
+   "t": 1798877527
+  },
+  "8H|ENA|SHORT|1798876800": {
+   "list": "8 hour",
+   "bot": "8 hour #1 Supertrend Both ways",
+   "exit": "st",
+   "risk": 0.69,
+   "t": 1798877527
+  }
+ },
+ "sent": [
+  1798877527.2088146,
+  1798877527.2088146,
+  1798877527.2088146
+ ]
 }
