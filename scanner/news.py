@@ -16,6 +16,16 @@ UA = {"User-Agent": "Mozilla/5.0 (perp-scanner news reader)"}
 FEEDS = [("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
          ("Cointelegraph", "https://cointelegraph.com/rss"),
          ("Decrypt", "https://decrypt.co/feed")]
+# World news that moves markets (his ask 2 Jan: "War political conflicts crisises"): free world feeds, kept only when the
+# headline is about war, conflict, sanctions, tariffs, coups, unrest, emergencies or big bank and market failures. Info only.
+WORLD_FEEDS = [("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+               ("The Guardian", "https://www.theguardian.com/world/rss"),
+               ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml")]
+WORLD_WORDS = re.compile(r"\b(war|wars|warfare|invasion|invade[sd]?|missile|missiles|airstrikes?|air strikes?|strikes? on|drone attack|bombing|shelling|"
+                         r"troops|military|ceasefire|truce|nuclear|conflict|clashes|insurgents?|militants?|rebels?|coup|martial law|"
+                         r"sanction(s|ed)?|tariffs?|trade war|embargo|blockade|crisis|crises|collapse[sd]?|default(s|ed)?|bank run|bailout|"
+                         r"recession|emergency|state of emergency|unrest|riots?|protests?|uprising|assassinat\w*|hostages?|terror\w*|"
+                         r"escalat\w*|mobilis\w*|mobiliz\w*|annex\w*|impeach\w*|snap election|government (falls|collapses)|shutdown)\b", re.I)
 MONTHS = {m: i + 1 for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"])}
 
 
@@ -37,6 +47,34 @@ def headlines():
             print("news feed warn", name, e)
     out.sort(key=lambda x: -x["t"])
     return out[:30]
+
+
+def world():
+    out, seen = [], set()
+    for name, url in WORLD_FEEDS:
+        try:
+            root = ET.fromstring(requests.get(url, headers=UA, timeout=20).content)
+            for it in root.iter("item"):
+                title, link, pub = it.findtext("title"), it.findtext("link"), it.findtext("pubDate")
+                desc = re.sub(r"<[^>]+>", " ", it.findtext("description") or "")
+                if not title or not link or not link.strip().startswith("https://"):
+                    continue
+                title = re.sub(r"\s+", " ", title).strip()
+                if not WORLD_WORDS.search(title + " " + desc):
+                    continue
+                k = re.sub(r"[^a-z0-9 ]", "", title.lower())[:60]
+                if k in seen:
+                    continue
+                seen.add(k)
+                try:
+                    ts = int(parsedate_to_datetime(pub).timestamp())
+                except Exception:
+                    ts = int(time.time())
+                out.append({"src": name, "title": title[:200], "url": link.strip(), "t": ts})
+        except Exception as e:
+            print("world feed warn", name, e)
+    out.sort(key=lambda x: -x["t"])
+    return out[:15]
 
 
 def fomc_dates():
@@ -91,12 +129,14 @@ def update(force=False):
         except Exception:
             pass
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    data = {"ts": int(time.time()), "news": headlines(),
+    data = {"ts": int(time.time()), "news": headlines(), "world": world(),
             "fomc": [d for d in fomc_dates() if d >= today][:4], "cpi": [d for d in cpi_dates() if d >= today][:4]}
     if OUT.exists() and not data["news"]:
         data["news"] = json.loads(OUT.read_text()).get("news", [])
+    if OUT.exists() and not data["world"]:
+        data["world"] = json.loads(OUT.read_text()).get("world", [])
     OUT.write_text(json.dumps(data, separators=(",", ":")))
-    print("news:", len(data["news"]), "headlines | next FOMC", data["fomc"][:1], "| next CPI", data["cpi"][:1])
+    print("news:", len(data["news"]), "headlines |", len(data["world"]), "world | next FOMC", data["fomc"][:1], "| next CPI", data["cpi"][:1])
 
 
 if __name__ == "__main__":

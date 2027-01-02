@@ -643,7 +643,7 @@ function renderStats(){
   $("#v-stats").innerHTML = labSeg() + h;
 }
 
-const APP_VER = "v91"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
+const APP_VER = "v92"; setTimeout(()=>{ const v = document.getElementById("ver"); if(v) v.textContent = "App "+APP_VER; }, 0);
 const TITLES = {today:"Today", mexc:"MEXC bots", bn:"Binance bots", daily:"Daily bots", h4:"4 hour bots", score:"Scoreboard", lab:"Lab", model:"Model", setups:"Setups", board:"Coins", hist:"Live", bots:"Bots"};
 const VIEWS = ["today","mexc","bn","daily","h4","score","model","setups","board","hist","stats","lab","bots"];
 UI.labView = localStorage.getItem("ps_labview") || "test";
@@ -1748,6 +1748,9 @@ async function renderToday(){
   const row = (o, isClosed) => { const t = o.t, p = t.stake*t.R, L = t.side>0;
     return `<div data-bot="${o.s.id}" data-set="${o.s._bn?"bn":"mexc"}" role="button" tabindex="0" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px"><b>${esc(t.sym||"?")}</b><span class="${L?"up":"dn"}" style="font-size:11px;font-weight:700">${L?"LONG":"SHORT"}</span><span style="font-size:11px;color:var(--dim)">${(o.s.model||o.s.bnTf||o.s.cfg.tf)==="4H"?"4H":"1D"}${t.bf?BFM:""}</span>${setTag(o.s)}<b class="${p>=0?"up":"dn"}" style="margin-left:auto">${sgnM(p)}</b></div>`; };
   let h = "";
+  // World news that moves markets (his asks 2 Jan: "War political conflicts crisises", "Global at top"): info only, the bots don't use it
+  const wn = ((NEWS && NEWS.world)||[]).filter(n=>/^https:\/\//.test(n.url||"")).slice(0,5);
+  if(wn.length) h += `<div class="sec bigsec" style="margin-top:6px">World news that moves markets</div><div class="card" style="padding:6px 14px">${wn.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="display:block;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><div style="font-size:13px;line-height:1.35">${esc(n.title)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${esc(n.src)} · ${ago(new Date(n.t*1000).toISOString())}</div></a>`).join("")}<div style="font-size:11px;color:var(--mut);padding:6px 0">War, conflict, sanctions, tariffs and crises from BBC, The Guardian and Al Jazeera world news, every 2 hours. Info only, the bots don't use it.</div></div>`;
   if(now) h += `<div class="card" style="margin-top:10px;padding:12px 14px"><span style="font-size:12px;color:var(--mut)">Market right now</span><b style="display:block;font-size:17px">${MV[now.label]||now.label}</b><span style="font-size:12px;color:var(--mut)">BTC ${now.r30>=0?"+":""}${now.r30}% over 30 days, ${now.r60>=0?"+":""}${now.r60}% over 60 days. The Lab's Market view shows which bots did best in markets like this.</span></div>`;
   UI.tf = "All"; UI.side = "All"; const sig = filtered();
   if(NEWS){ const dleft = d => Math.round((new Date(d+"T12:00:00Z") - Date.now())/86400000), when = d => { const n = dleft(d); return n<=0? "today" : n===1? "tomorrow" : "in "+n+" days"; },
