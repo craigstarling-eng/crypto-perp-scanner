@@ -79,7 +79,8 @@ def sim_live(df, st_dir, i, side, style):
 
 
 SG_TFS = ("4H", "8H")   # 2 Jan: "RSI must agree" paper lists (his "Add the RSI list") need which of the 5 signals agreed
-SG_FILL_PER_RUN = 60    # old signals get it filled in a few coins per hourly run, so the scan stays inside its time limit
+SG_FILL_PER_RUN = 20    # old signals get it filled in a few coins per hourly run, so the scan stays inside its time limit
+SG_FILL_SECONDS = 40    # and never more than this much time per run
 
 
 def sig_mask(df, i, side):
@@ -170,7 +171,7 @@ def update(log, get_frame, supertrend):
     for key, r in log.items():
         if r.get("sg") is None and r["tf"] in SG_TFS and now - r["t"] < 90 * 86400:
             fk = (r["contract"], r["tf"])
-            if fk in fetched or len(fetched) < SG_FILL_PER_RUN:
+            if fk in fetched or (len(fetched) < SG_FILL_PER_RUN and time.time() - now < SG_FILL_SECONDS):
                 fetched.add(fk)
                 try:
                     f = get_frame(r["contract"], r["tf"])
