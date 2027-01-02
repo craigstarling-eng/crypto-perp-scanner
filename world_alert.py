@@ -34,6 +34,15 @@ def words(title):
     return {w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) > 2 and w not in STOP}
 
 
+COMMON_NAMES = {"Live", "Breaking", "News", "Update", "Us", "Uk", "Eu", "Un", "Says", "The", "A", "As", "After", "New"}
+
+
+def names(title):
+    """Capitalised words after the first word (places, people, groups), used to spot the same story told in different words."""
+    ws = re.findall(r"[A-Za-z][A-Za-z'-]+", title)[1:]
+    return {w.capitalize() for w in ws if w[0].isupper() and w.capitalize() not in COMMON_NAMES}
+
+
 def fetch():
     items = []
     for name, url in WORLD_FEEDS:
@@ -50,10 +59,15 @@ def fetch():
                     continue
                 if time.time() - ts > WINDOW:
                     continue
-                items.append({"src": name, "title": title, "url": link.strip(), "t": ts, "w": words(title)})
+                items.append({"src": name, "title": title, "url": link.strip(), "t": ts, "w": words(title), "n": names(title)})
         except Exception as e:
             print("feed warn", name, e)
     return items
+
+
+def same_topic(a, b):
+    """Same running story: at least 2 names in common (eg Trump + Iran), even if the wording differs."""
+    return len(set(a.get("n") or ()) & set(b.get("n") or ())) >= 2
 
 
 def same_story(a, b):
@@ -76,9 +90,9 @@ def main():
         others = {b["src"] for b in items if b["src"] != a["src"] and same_story(a, b)}
         if not others:
             continue
-        if any(same_story(a, {"w": set(s["w"])}) for s in st["sent"]):
+        if any(same_story(a, {"w": set(s["w"])}) or (now - s["t"] < 86400 and same_topic(a, s)) for s in st["sent"]):
             continue
-        if any(same_story(a, p) for p in picked):
+        if any(same_story(a, p) or same_topic(a, p) for p in picked):
             continue
         a["also"] = sorted(others)
         picked.append(a)
@@ -94,7 +108,7 @@ def main():
             print("pushed", r.status_code, a["title"])
         except Exception as e:
             print("push fail", e); continue
-        st["sent"].append({"t": int(now), "title": a["title"], "w": sorted(a["w"])})
+        st["sent"].append({"t": int(now), "title": a["title"], "w": sorted(a["w"]), "n": sorted(a["n"])})
         sent_24h += 1; changed = True
     if changed or not STATE.exists():
         STATE.parent.mkdir(parents=True, exist_ok=True)
